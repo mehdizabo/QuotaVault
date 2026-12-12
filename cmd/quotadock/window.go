@@ -21,6 +21,9 @@ type windowShell struct {
 }
 
 func (shell *windowShell) show() {
+	// macOS hides the monitor list while the session is locked; showing the
+	// window then crashes Fyne's centering code, so all show paths wait.
+	platform.WaitForDisplay()
 	shell.window.Show()
 }
 

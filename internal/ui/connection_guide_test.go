@@ -19,7 +19,7 @@ func init() {
 }
 
 func TestConnectionGuideForProviderStates(t *testing.T) {
-	providers := []model.ProviderID{model.ProviderClaude, model.ProviderCodex, model.ProviderGrok}
+	providers := []model.ProviderID{model.ProviderClaude, model.ProviderCodex, model.ProviderGrok, model.ProviderOpencode}
 	cases := []struct {
 		name   string
 		status model.ConnectionStatus
@@ -241,7 +241,7 @@ func TestFirstRunCardFitsTwelveLocales(t *testing.T) {
 // Every guide's docs button opens its address through the browser allowlist,
 // which refuses silently; an address outside it makes the button look dead.
 func TestEveryInstallDocsAddressIsOpenable(t *testing.T) {
-	for _, id := range []model.ProviderID{model.ProviderClaude, model.ProviderCodex, model.ProviderGrok} {
+	for _, id := range []model.ProviderID{model.ProviderClaude, model.ProviderCodex, model.ProviderGrok, model.ProviderOpencode} {
 		if address := connectionInstallURL(id); !security.IsAllowedExternalURL(address) {
 			t.Errorf("%s docs address %q is not on the browser allowlist", id, address)
 		}
@@ -251,7 +251,7 @@ func TestEveryInstallDocsAddressIsOpenable(t *testing.T) {
 // The sign-in step hands over the CLI's sign-in command, not the bare program
 // name, and a tapped rescan button shows that it is working.
 func TestSignInGuideCopiesTheSignInCommandAndRescanShowsProgress(t *testing.T) {
-	for id, want := range map[model.ProviderID]string{model.ProviderClaude: "claude auth login", model.ProviderCodex: "codex login", model.ProviderGrok: "grok login"} {
+	for id, want := range map[model.ProviderID]string{model.ProviderClaude: "claude auth login", model.ProviderCodex: "codex login", model.ProviderGrok: "grok login", model.ProviderOpencode: "opencode auth login"} {
 		if got := connectionSignInCommand(id); got != want {
 			t.Errorf("%s sign-in command = %q, want %q", id, got, want)
 		}

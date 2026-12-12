@@ -53,6 +53,7 @@ func TestUnknownUsageKeepsMeterEmptyInRemainingMode(t *testing.T) {
 func TestGrokNanoCellAppearsWithToggle(t *testing.T) {
 	config := settings.Default()
 	config.ShowClaude, config.ShowCodex, config.ShowAGGemini, config.ShowAGClaude = false, false, false, false
+	config.ShowOpencode = false
 	config.ShowGrok = true
 	view := &View{config: config}
 	view.state = ViewState{Lanes: []LaneState{{Provider: model.ProviderGrok, Name: "Grok", Status: model.StatusConnected, Rows: []UsageRowState{grokWeeklyRow()}}}}

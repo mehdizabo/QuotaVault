@@ -68,6 +68,7 @@ const (
 	KeyShowAGGemini              = "settings.show_ag_gemini"
 	KeyShowAGClaude              = "settings.show_ag_claude"
 	KeyShowGrok                  = "settings.show_grok"
+	KeyShowOpencode              = "settings.show_opencode"
 	KeyUsageMode                 = "settings.usage_mode"
 	KeyUsageUsed                 = "settings.usage_used"
 	KeyUsageRemaining            = "settings.usage_remaining"
@@ -154,6 +155,9 @@ const (
 	KeyHelpGrokTitle             = "help.grok_title"
 	KeyHelpGrok                  = "help.grok"
 	KeyHelpGrokRetry             = "help.grok_retry"
+	KeyHelpOpencodeTitle         = "help.opencode_title"
+	KeyHelpOpencode              = "help.opencode"
+	KeyHelpOpencodeRetry         = "help.opencode_retry"
 	KeyHelpCredentials           = "help.credentials"
 )
 
@@ -356,6 +360,7 @@ var RequiredKeys = []string{
 	KeyShowAGGemini,
 	KeyShowAGClaude,
 	KeyShowGrok,
+	KeyShowOpencode,
 	KeyUsageMode,
 	KeyUsageUsed,
 	KeyUsageRemaining,
@@ -492,6 +497,9 @@ var RequiredKeys = []string{
 	KeyHelpGrokTitle,
 	KeyHelpGrok,
 	KeyHelpGrokRetry,
+	KeyHelpOpencodeTitle,
+	KeyHelpOpencode,
+	KeyHelpOpencodeRetry,
 	KeyHelpCredentials,
 }
 

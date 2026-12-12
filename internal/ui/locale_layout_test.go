@@ -85,8 +85,10 @@ func TestCompactNanoMinimumSizeAcrossTwelveLanguages(t *testing.T) {
 		screen Screen
 		want   fyne.Size
 	}{
-		{screen: CompactScreen, want: fyne.NewSize(312, 295)},
-		{screen: NanoScreen, want: fyne.NewSize(360, 77.125)},
+		// The demo fixture now carries four providers: its compact body is
+		// twelve rows, and the nano strip draws five cells (90px each).
+		{screen: CompactScreen, want: fyne.NewSize(312, 372)},
+		{screen: NanoScreen, want: fyne.NewSize(450, 77.125)},
 	}
 	for _, entry := range baseline {
 		view.Show(entry.screen)

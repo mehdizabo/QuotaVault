@@ -53,8 +53,13 @@ func TestNanoBarLabelsSpacingAndCenters(t *testing.T) {
 			previousLine = line
 		}
 	}
-	if size := v.MinimumSize(NanoScreen); size.Width != 360 || size.Height <= 75 || size.Height > 78 {
-		t.Fatalf("nano minimum size=%v, want width 360 and minimal height increase from 75 to at most 78", size)
+	// Each cell keeps its 90px minimum, so the strip width follows the cells
+	// the demo state draws rather than the old fixed five-cell width.
+	if want := float32(len(v.nanoCache.cells)) * NanoCellMinimumWidth; v.MinimumSize(NanoScreen).Width != want {
+		t.Fatalf("nano minimum width=%.1f, want %.1f for %d cells", v.MinimumSize(NanoScreen).Width, want, len(v.nanoCache.cells))
+	}
+	if size := v.MinimumSize(NanoScreen); size.Height <= 75 || size.Height > 78 {
+		t.Fatalf("nano minimum height=%.2f, want at most 78", size.Height)
 	}
 }
 

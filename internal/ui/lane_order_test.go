@@ -25,6 +25,7 @@ func orderedState() ViewState {
 		lane(model.ProviderCodex, "Codex", weekly),
 		lane(model.ProviderAntigravity, "Antigravity", gemini, agClaude),
 		lane(model.ProviderGrok, "Grok", weekly),
+		lane(model.ProviderOpencode, "OpenCode", session, weekly),
 		lane(model.ProviderClaudeAuth, "Claude Auth", session, weekly),
 	}}
 }
@@ -59,7 +60,7 @@ func laneIDs(lanes []LaneState) []string {
 func TestVisibleLanesFollowTheConfiguredOrder(t *testing.T) {
 	view := orderedView(t, []string{"grok", "antigravity", "codex", "claude-auth", "claude"})
 	got := strings.Join(laneIDs(view.visibleLanes()), ",")
-	want := "grok,antigravity,codex,claude-auth,claude"
+	want := "grok,antigravity,codex,claude-auth,claude,opencode"
 	if got != want {
 		t.Fatalf("visible lanes = %s, want %s", got, want)
 	}
@@ -75,7 +76,7 @@ func TestNanoKeepsTheAntigravityPairTogetherWhenReordered(t *testing.T) {
 		keys = append(keys, cell.key)
 	}
 	got := strings.Join(keys, ",")
-	want := "antigravity-gemini,antigravity,grok,claude,claude-auth,codex"
+	want := "antigravity-gemini,antigravity,grok,claude,claude-auth,codex,opencode"
 	if got != want {
 		t.Fatalf("nano cells = %s, want %s", got, want)
 	}
@@ -91,7 +92,7 @@ func TestConnectionCardsFollowTheConfiguredOrder(t *testing.T) {
 		ids = append(ids, string(card.id))
 	}
 	got := strings.Join(ids, ",")
-	want := "codex,claude,grok,claude-auth,antigravity"
+	want := "codex,claude,grok,claude-auth,antigravity,opencode"
 	if got != want {
 		t.Fatalf("connection cards = %s, want %s", got, want)
 	}
@@ -125,7 +126,7 @@ func TestTrayTooltipFollowsTheConfiguredOrder(t *testing.T) {
 func TestAnAbsentOrderStillDrawsEveryProvider(t *testing.T) {
 	view := orderedView(t, nil)
 	got := strings.Join(laneIDs(view.visibleLanes()), ",")
-	want := "claude,claude-auth,codex,antigravity,grok"
+	want := "claude,claude-auth,codex,antigravity,grok,opencode"
 	if got != want {
 		t.Fatalf("visible lanes = %s, want the shipped order %s", got, want)
 	}

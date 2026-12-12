@@ -57,7 +57,16 @@ func TestControllerPopulatesTheAdditionalClaudeAccount(t *testing.T) {
 		model.ProviderClaude: collection,
 	}}, settings.Default())
 	state := controller.Refresh(context.Background())
-	if len(state.Lanes) < 5 || len(state.Lanes[4].Rows) != 1 || state.Lanes[4].Rows[0].Percent != 22 {
+	// Find the lane by provider: the shipped lane order gained providers after
+	// this test was written, so a fixed index would pin an unrelated lane.
+	var additional *LaneState
+	for index := range state.Lanes {
+		if state.Lanes[index].Provider == model.ProviderClaudeAuth {
+			additional = &state.Lanes[index]
+			break
+		}
+	}
+	if additional == nil || len(additional.Rows) != 1 || additional.Rows[0].Percent != 22 {
 		t.Fatalf("additional Claude account was not populated: %+v", state.Lanes)
 	}
 }
@@ -188,21 +197,22 @@ func TestDualClaudeCompactGroupingAndNanoWidth(t *testing.T) {
 		t.Fatalf("default compact account headers=%v", got)
 	}
 	view.Show(NanoScreen)
-	if cells := len(view.nanoCellStates()); cells != 5 {
-		t.Fatalf("dual-account nano cells=%d, want 5", cells)
+	// Claude CLI, Claude Auth, Codex, the two Antigravity halves, OpenCode.
+	if cells := len(view.nanoCellStates()); cells != 6 {
+		t.Fatalf("dual-account nano cells=%d, want 6", cells)
 	}
-	if width := view.MinimumSize(NanoScreen).Width; width != 5*NanoCellMinimumWidth {
-		t.Fatalf("five-cell nano width=%.1f, want %.1f", width, 5*NanoCellMinimumWidth)
+	if width := view.MinimumSize(NanoScreen).Width; width != 6*NanoCellMinimumWidth {
+		t.Fatalf("six-cell nano width=%.1f, want %.1f", width, 6*NanoCellMinimumWidth)
 	}
 
 	config = view.config
 	config.ShowGrok = true
 	view.SetConfig(config)
-	if cells := len(view.nanoCellStates()); cells != 6 {
-		t.Fatalf("dual-account nano cells with Grok=%d, want 6", cells)
+	if cells := len(view.nanoCellStates()); cells != 7 {
+		t.Fatalf("dual-account nano cells with Grok=%d, want 7", cells)
 	}
-	if width := view.MinimumSize(NanoScreen).Width; width != 6*NanoCellMinimumWidth {
-		t.Fatalf("six-cell nano width=%.1f, want %.1f", width, 6*NanoCellMinimumWidth)
+	if width := view.MinimumSize(NanoScreen).Width; width != 7*NanoCellMinimumWidth {
+		t.Fatalf("seven-cell nano width=%.1f, want %.1f", width, 7*NanoCellMinimumWidth)
 	}
 }
 
@@ -333,11 +343,13 @@ func TestAbsentClaudeAccountSettingsPreserveSingleLaneAndNanoWidth(t *testing.T)
 	if len(lanes) != 3 || lanes[0].Provider != model.ProviderClaude || lanes[0].Name != "Claude" {
 		t.Fatalf("default visible lanes changed: %+v", lanes)
 	}
-	if cells := len(view.nanoCellStates()); cells != 4 {
-		t.Fatalf("default nano cells=%d, want 4", cells)
+	// Claude, Codex, the two Antigravity halves, and the OpenCode lane that is
+	// on by default.
+	if cells := len(view.nanoCellStates()); cells != 5 {
+		t.Fatalf("default nano cells=%d, want 5", cells)
 	}
-	if width := view.MinimumSize(NanoScreen).Width; width != NanoWidth {
-		t.Fatalf("default nano width=%.1f, want %.1f", width, NanoWidth)
+	if width := view.MinimumSize(NanoScreen).Width; width != 5*NanoCellMinimumWidth {
+		t.Fatalf("default nano width=%.1f, want %.1f", width, 5*NanoCellMinimumWidth)
 	}
 }
 

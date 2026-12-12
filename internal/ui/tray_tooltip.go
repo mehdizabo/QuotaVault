@@ -102,6 +102,10 @@ func highestVisibleUsageRow(lane LaneState, config settings.Config) (UsageRowSta
 		if !config.ShowGrok {
 			return UsageRowState{}, false
 		}
+	case model.ProviderOpencode:
+		if !config.ShowOpencode {
+			return UsageRowState{}, false
+		}
 	default:
 		return UsageRowState{}, false
 	}

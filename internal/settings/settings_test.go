@@ -111,6 +111,33 @@ func TestDecodeMissingFieldsPreservesDefaults(t *testing.T) {
 	})
 }
 
+// The OpenCode lane ships on, unlike Grok: the CLI stores its credential
+// whether or not the widget reads it, so a file written before this key must
+// read as "on" instead of as the zero value.
+func TestOpencodeLaneShipsOnAndSurvivesAnOlderFile(t *testing.T) {
+	if !Default().ShowOpencode {
+		t.Fatal("the OpenCode lane must ship visible")
+	}
+	config, err := Decode(strings.NewReader(`{"schemaVersion":7,"showGrok":true}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !config.ShowOpencode {
+		t.Fatal("a file without showOpencode turned the OpenCode lane off")
+	}
+	encoded, err := json.Marshal(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(encoded), `"showOpencode":true`) {
+		t.Fatalf("saved settings hide the OpenCode lane: %s", encoded)
+	}
+	config.ShowOpencode = false
+	if config.Validated().ShowOpencode {
+		t.Fatal("validation turned a hidden OpenCode lane back on")
+	}
+}
+
 func TestClaudeAuthLaneIsOptInAndPersists(t *testing.T) {
 	if Default().ShowClaudeAuth {
 		t.Fatal("the second Claude account must remain opt-in for existing users")
@@ -328,7 +355,7 @@ func TestConfigWithoutLaneOrderKeepsTheShippedOrder(t *testing.T) {
 // never rearrange it.
 func TestLaneOrderKeepsTheUserArrangement(t *testing.T) {
 	config := Config{LaneOrder: []string{"codex", "grok", "claude"}}.Validated()
-	want := []string{"codex", "codex-2", "codex-3", "codex-4", "codex-5", "grok", "claude", "claude-auth", "claude-3", "claude-4", "claude-5", "antigravity"}
+	want := []string{"codex", "codex-2", "codex-3", "codex-4", "codex-5", "grok", "claude", "claude-auth", "claude-3", "claude-4", "claude-5", "antigravity", "opencode"}
 	if !slices.Equal(config.LaneOrder, want) {
 		t.Fatalf("lane order = %v, want %v", config.LaneOrder, want)
 	}
@@ -339,7 +366,7 @@ func TestLaneOrderKeepsTheUserArrangement(t *testing.T) {
 // than hide a provider or draw one twice.
 func TestLaneOrderDropsUnknownAndRepeatedNames(t *testing.T) {
 	config := Config{LaneOrder: []string{"grok", "gemini-cli", "grok", "", "codex"}}.Validated()
-	want := []string{"grok", "codex", "codex-2", "codex-3", "codex-4", "codex-5", "claude", "claude-auth", "claude-3", "claude-4", "claude-5", "antigravity"}
+	want := []string{"grok", "codex", "codex-2", "codex-3", "codex-4", "codex-5", "claude", "claude-auth", "claude-3", "claude-4", "claude-5", "antigravity", "opencode"}
 	if !slices.Equal(config.LaneOrder, want) {
 		t.Fatalf("lane order = %v, want %v", config.LaneOrder, want)
 	}

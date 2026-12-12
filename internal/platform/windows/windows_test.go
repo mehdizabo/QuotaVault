@@ -1,3 +1,5 @@
+//go:build windows
+
 package windows
 
 import (
@@ -75,6 +77,7 @@ func TestAutoStartEnableDisableAndDuplicatePrevention(t *testing.T) {
 		t.Fatal("run entry remains")
 	}
 }
+
 // --hidden belongs in the Run entry only when the user asked for it, and
 // flipping the choice has to rewrite the entry rather than leave a stale one.
 func TestAutoStartRecordsTheMinimizedChoice(t *testing.T) {

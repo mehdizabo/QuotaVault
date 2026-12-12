@@ -81,6 +81,7 @@ func TestCodexAccountsRenderWithTheirOwnLabelsColorsAndLimits(t *testing.T) {
 	cfg.ShowClaude = false
 	cfg.ShowAGClaude = false
 	cfg.ShowAGGemini = false
+	cfg.ShowOpencode = false
 	cfg.AccountLabels = map[string]string{"codex": "Work", "codex-2": "Personal"}
 	v.SetConfig(cfg)
 	v.SetState(codexAccountsState())

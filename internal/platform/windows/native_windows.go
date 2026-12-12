@@ -539,3 +539,7 @@ func MonitorWorkAreas() []Rect {
 	enumDisplayMonitors.Call(0, 0, monitorEnumCallback, 0)
 	return append([]Rect{}, monitorAreas...)
 }
+
+// WaitForDisplay is a no-op on Windows: the monitor list stays available even
+// while the session is locked.
+func WaitForDisplay() {}

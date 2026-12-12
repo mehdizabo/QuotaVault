@@ -180,6 +180,11 @@ const (
 	// Grok is read from the CLI credential file rather than a located
 	// executable, so the search hint names the file the app actually reads.
 	grokSearchPaths        = `%USERPROFILE%\.grok\auth.json`
+	opencodeInstallURL     = "https://opencode.ai/docs/"
+	opencodeInstallCommand = "npm install -g opencode-ai"
+	// OpenCode is read from the CLI credential database rather than a located
+	// executable, so the search hint names the store the app actually reads.
+	opencodeSearchPaths    = `%USERPROFILE%\.local\share\opencode\opencode.db`
 	connectionMethodDotGap = float32(10)
 )
 
@@ -1081,6 +1086,12 @@ func (v *View) nanoCellStates() []nanoCellState {
 			}
 			lane := lanes[model.ProviderGrok]
 			cells = append(cells, nanoCellState{key: "grok", name: "Grok", kind: ProviderIconGrok, connected: lane.Status == model.StatusConnected, rows: selectNanoRows(lane.Rows, true)})
+		case model.ProviderOpencode:
+			if !v.config.ShowOpencode {
+				continue
+			}
+			lane := lanes[model.ProviderOpencode]
+			cells = append(cells, nanoCellState{key: "opencode", name: "OpenCode", kind: ProviderIconOpencode, connected: lane.Status == model.StatusConnected, rows: selectNanoRows(lane.Rows, false)})
 		}
 	}
 	return cells
@@ -1111,7 +1122,11 @@ func selectNanoRows(rows []UsageRowState, weeklyOnly bool) []nanoUsageState {
 		}
 		switch {
 		case row.WindowMinutes >= 6*24*60:
-			if weekly == nil || row.WindowMinutes > weekly.WindowMinutes {
+			// The longest window a provider reports may be a monthly one
+			// (OpenCode bills by the calendar month). The nano slot is the
+			// seven-day one, so keep the shortest qualifying window rather than
+			// whichever runs longest.
+			if weekly == nil || row.WindowMinutes < weekly.WindowMinutes {
 				weekly = row
 			}
 		case row.WindowMinutes > 0:
@@ -1423,6 +1438,8 @@ func connectionMethodsFor(id model.ProviderID) []connectionMethod {
 		return []connectionMethod{connectionMethodCLI, connectionMethodIDE}
 	case model.ProviderGrok:
 		return []connectionMethod{connectionMethodCLI}
+	case model.ProviderOpencode:
+		return []connectionMethod{connectionMethodCLI}
 	default:
 		return nil
 	}
@@ -1528,6 +1545,8 @@ func (v *View) connectionAccountName(id model.ProviderID) string {
 		return "Antigravity"
 	case model.ProviderGrok:
 		return "Grok"
+	case model.ProviderOpencode:
+		return "OpenCode"
 	default:
 		return string(id)
 	}
@@ -2213,6 +2232,9 @@ func connectionSignInCommand(id model.ProviderID) string {
 	if id == model.ProviderGrok {
 		return "grok login"
 	}
+	if id == model.ProviderOpencode {
+		return "opencode auth login"
+	}
 	return "codex login"
 }
 
@@ -2280,6 +2302,8 @@ func connectionInstallDetails(id model.ProviderID) (name, installCommand, signIn
 		return "Claude CLI", claudeInstallCommand, "claude auth login", "claude --version", claudeSearchPaths
 	case model.ProviderGrok:
 		return "Grok CLI", grokInstallCommand, "grok login", "grok --version", grokSearchPaths
+	case model.ProviderOpencode:
+		return "OpenCode CLI", opencodeInstallCommand, "opencode auth login", "opencode --version", opencodeSearchPaths
 	}
 	return "Codex CLI", codexInstallCommand, "codex login", "codex --version", codexSearchPaths
 }
@@ -2290,6 +2314,8 @@ func connectionInstallURL(id model.ProviderID) string {
 		return claudeInstallURL
 	case model.ProviderGrok:
 		return grokInstallURL
+	case model.ProviderOpencode:
+		return opencodeInstallURL
 	}
 	return codexInstallURL
 }

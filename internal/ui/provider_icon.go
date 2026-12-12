@@ -29,6 +29,7 @@ const (
 	ProviderIconGemini   ProviderIconKind = "antigravity-gemini"
 	ProviderIconAGClaude ProviderIconKind = "antigravity-claude"
 	ProviderIconGrok     ProviderIconKind = "grok"
+	ProviderIconOpencode ProviderIconKind = "opencode"
 )
 
 const providerIconSize float32 = 16
@@ -84,6 +85,8 @@ func providerIconAsset(kind ProviderIconKind) string {
 		return "claude.svg"
 	case ProviderIconGrok:
 		return "grok.svg"
+	case ProviderIconOpencode:
+		return "opencode.svg"
 	default:
 		return "claude-color.svg"
 	}
@@ -101,15 +104,18 @@ func providerIconTint(kind ProviderIconKind) string {
 		return "#6B7280"
 	case ProviderIconGrok:
 		return "#1F2328"
+	case ProviderIconOpencode:
+		return "#1F2328"
 	default:
 		return ""
 	}
 }
 
-// providerIconTintForTheme swaps the monochrome brand marks (OpenAI, Grok)
-// between near-black and near-white so they stay visible on both themes.
+// providerIconTintForTheme swaps the monochrome brand marks (OpenAI, Grok,
+// OpenCode) between near-black and near-white so they stay visible on both
+// themes.
 func providerIconTintForTheme(kind ProviderIconKind, mode settings.Theme, variant fyne.ThemeVariant) string {
-	if kind != ProviderIconCodex && kind != ProviderIconGrok {
+	if kind != ProviderIconCodex && kind != ProviderIconGrok && kind != ProviderIconOpencode {
 		return providerIconTint(kind)
 	}
 	if mode == settings.ThemeDark || mode == settings.ThemeSystem && variant == theme.VariantDark {
@@ -130,6 +136,7 @@ func providerIconResource(kind ProviderIconKind) fyne.Resource {
 			ProviderIconGemini,
 			ProviderIconAGClaude,
 			ProviderIconGrok,
+			ProviderIconOpencode,
 		} {
 			name := providerIconAsset(candidate)
 			data, err := providerassets.Read(name)
@@ -180,7 +187,7 @@ func providerIconImage(kind ProviderIconKind) image.Image {
 
 func providerIconImageForTheme(kind ProviderIconKind, mode settings.Theme) image.Image {
 	source := providerIconImage(kind)
-	if kind != ProviderIconCodex && kind != ProviderIconGrok {
+	if kind != ProviderIconCodex && kind != ProviderIconGrok && kind != ProviderIconOpencode {
 		return source
 	}
 	variant := theme.VariantLight
@@ -400,6 +407,8 @@ func rasterizeProviderMark(kind ProviderIconKind) image.Image {
 		return rasterizeCodexMark()
 	case ProviderIconGrok:
 		return rasterizeGrokMark()
+	case ProviderIconOpencode:
+		return rasterizeOpencodeMark()
 	case ProviderIconGemini:
 		return rasterizeGeminiMark()
 	case ProviderIconAGClaude:
@@ -443,6 +452,32 @@ func rasterizeGrokMark() image.Image {
 			destination.Set(x, y, color.NRGBA{R: 0x1F, G: 0x23, B: 0x28, A: alpha - cutout})
 		}
 	}
+	return destination
+}
+
+// rasterizeOpencodeMark is the last-resort stand-in when the official
+// OpenCode SVG fails the raster gates: the same pair of angle brackets drawn
+// directly, so a gate failure degrades the mark rather than swapping in
+// another provider's logo.
+func rasterizeOpencodeMark() image.Image {
+	destination := image.NewRGBA(image.Rect(0, 0, providerIconRenderSize, providerIconRenderSize))
+	raster := vector.NewRasterizer(providerIconRenderSize, providerIconRenderSize)
+	scale := float32(providerIconRenderSize) / 24
+	for _, chevron := range [][]float64{
+		{8.94, 1.84, 1.39, 12, 8.94, 22.16, 11.26, 20.44, 5.01, 12, 11.26, 3.56},
+		{12.74, 3.56, 18.99, 12, 12.74, 20.44, 15.06, 22.16, 22.61, 12, 15.06, 1.84},
+	} {
+		for index := 0; index < len(chevron); index += 2 {
+			x, y := float32(chevron[index])*scale, float32(chevron[index+1])*scale
+			if index == 0 {
+				raster.MoveTo(x, y)
+				continue
+			}
+			raster.LineTo(x, y)
+		}
+		raster.ClosePath()
+	}
+	raster.Draw(destination, destination.Bounds(), image.NewUniform(color.NRGBA{R: 0x1F, G: 0x23, B: 0x28, A: 0xFF}), image.Point{})
 	return destination
 }
 

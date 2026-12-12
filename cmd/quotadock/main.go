@@ -21,6 +21,7 @@ import (
 	claudeprovider "github.com/jungdosa/QuotaDock/internal/provider/claude"
 	codexprovider "github.com/jungdosa/QuotaDock/internal/provider/codex"
 	grokprovider "github.com/jungdosa/QuotaDock/internal/provider/grok"
+	opencodeprovider "github.com/jungdosa/QuotaDock/internal/provider/opencode"
 	"github.com/jungdosa/QuotaDock/internal/settings"
 	"github.com/jungdosa/QuotaDock/internal/ui"
 	updater "github.com/jungdosa/QuotaDock/internal/update"
@@ -176,6 +177,7 @@ func run(args []string, diagnosticRuntime *diagnostics.Runtime) error {
 		model.ProviderCodex:       codexAccounts,
 		model.ProviderAntigravity: agprovider.New(agprovider.NewLocalClient()),
 		model.ProviderGrok:        grokprovider.New(nil, ""),
+		model.ProviderOpencode:    opencodeprovider.New(nil),
 	}}
 	controller := ui.NewController(coordinator, cfg)
 	native := platform.NewWindowController(w)

@@ -203,10 +203,10 @@ func TestSettingsUsesRequiredTwoColumnRows(t *testing.T) {
 	}
 
 	usage := v.usageSettings().(*fyne.Container)
-	if len(usage.Objects) != 5 {
-		t.Fatalf("expanded usage rows=%d, want 5", len(usage.Objects))
+	if len(usage.Objects) != 6 {
+		t.Fatalf("expanded usage rows=%d, want 6", len(usage.Objects))
 	}
-	for index, name := range map[int]string{0: "provider row 1", 1: "provider row 2", 2: "grok row", 3: "display and alerts", 4: "thresholds"} {
+	for index, name := range map[int]string{0: "provider row 1", 1: "provider row 2", 2: "grok and opencode row", 3: "claude auth row", 4: "display and alerts", 5: "thresholds"} {
 		assertPair(name, usage.Objects[index])
 	}
 
@@ -884,7 +884,7 @@ func TestNormalEnglishLabelsMatchTerminology(t *testing.T) {
 			got = append(got, v.usageRowLabel(lane, row))
 		}
 	}
-	want := []string{"Session", "Weekly", "Fable Weekly", "Session", "Weekly", "Gemini Session", "Gemini Weekly", "Claude Session", "Claude Weekly"}
+	want := []string{"Session", "Weekly", "Fable Weekly", "Session", "Weekly", "Gemini Session", "Gemini Weekly", "Claude Session", "Claude Weekly", "Session", "Weekly", "Monthly"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("normal English labels=%v, want %v", got, want)
 	}
@@ -944,15 +944,15 @@ func TestProviderIconsUseMappedEmbeddedAssets(t *testing.T) {
 func TestCompactRowsHaveResetBarsAndProviderTints(t *testing.T) {
 	v, w := phase2DTestView(t)
 	defer w.Close()
-	if len(v.compactCache.rows) != 9 {
-		t.Fatalf("compact cache rows=%d, want 9", len(v.compactCache.rows))
+	if len(v.compactCache.rows) != 12 {
+		t.Fatalf("compact cache rows=%d, want 12", len(v.compactCache.rows))
 	}
 	for index, handles := range v.compactCache.rows {
 		if handles.reset == nil || handles.reset.Height < 1 || handles.reset.Height > 2 {
 			t.Fatalf("compact row %d reset bar=%v", index, handles.reset)
 		}
 	}
-	for _, pair := range [][2]int{{0, 3}, {3, 5}, {5, 7}} {
+	for _, pair := range [][2]int{{0, 3}, {3, 5}, {5, 9}, {9, 0}} {
 		if sameColor(v.compactCache.rows[pair[0]].background.FillColor, v.compactCache.rows[pair[1]].background.FillColor) {
 			t.Fatalf("provider row backgrounds %d/%d are identical", pair[0], pair[1])
 		}
@@ -986,8 +986,22 @@ func TestCompactLabelsUseCurrentLanguageDynamicWidth(t *testing.T) {
 	if got := v.MinimumSize(CompactScreen).Width; got != CompactWidth {
 		t.Fatalf("compact width=%v, want %v", got, CompactWidth)
 	}
-	if got, limit := v.MinimumSize(CompactScreen).Height, float32(263)+UsageHeaderRowHeight+1+4*CompactDividerPaddingY; got > limit {
-		t.Fatalf("compact height=%v exceeds divider+header budget %.0f", got, limit)
+	// The budget is the rows plus the header and the window's own chrome; a
+	// divider may add only its line and padding, never a duplicate row.
+	rowsHeight := float32(0)
+	for _, row := range compactTestRows(v) {
+		rowsHeight += row.MinSize().Height
+	}
+	dividerCount := len(v.compactCache.dividers)
+	rowsLayout := v.compactBody.Layout.(*CompactRowsLayout)
+	body := rowsHeight +
+		float32(dividerCount)*(1+2*CompactDividerPaddingY) +
+		rowsLayout.Gap*float32(max(0, len(v.compactBody.Objects)-1))
+	if got := v.compactBody.MinSize().Height; got > body {
+		t.Fatalf("compact body height=%v exceeds its rows plus divider allowance %.0f", got, body)
+	}
+	if got, limit := v.MinimumSize(CompactScreen).Height, v.compactBody.MinSize().Height+UsageHeaderRowHeight+TitleBarHeight; got <= limit {
+		t.Fatalf("compact height=%v does not account for the header and titlebar above %.0f", got, limit)
 	}
 	for _, language := range []settings.Language{settings.Language(i18n.English), settings.Language(i18n.Korean)} {
 		cfg := v.config
@@ -1065,11 +1079,11 @@ func TestConnectionActionButtonsMatchProviderCards(t *testing.T) {
 		})
 		return count
 	}
-	if got := countButtons(v.text(i18n.KeyReconnect)); got != 4 {
-		t.Fatalf("reconnect buttons=%d, want one per provider", got)
+	if got := countButtons(v.text(i18n.KeyReconnect)); got != len(v.connectionCache) {
+		t.Fatalf("reconnect buttons=%d, want one per provider (%d)", got, len(v.connectionCache))
 	}
-	if got := countButtons(v.text(i18n.KeyTestConnection)); got != 4 {
-		t.Fatalf("connection test buttons=%d, want one per provider", got)
+	if got := countButtons(v.text(i18n.KeyTestConnection)); got != len(v.connectionCache) {
+		t.Fatalf("connection test buttons=%d, want one per provider (%d)", got, len(v.connectionCache))
 	}
 	if got := countButtons(v.text(i18n.KeyConnect)); got != 0 {
 		t.Fatalf("legacy connect buttons=%d, want none", got)
@@ -1400,13 +1414,13 @@ func TestNanoStripUsesProviderCellsSeverityAndViewCache(t *testing.T) {
 	v.Show(NanoScreen)
 	w.Resize(v.MinimumSize(NanoScreen))
 
-	if got := v.MinimumSize(NanoScreen); got.Width != NanoWidth || got.Height > TitleBarHeight+40 {
+	if got := v.MinimumSize(NanoScreen); got.Width != float32(len(v.nanoCache.cells))*NanoCellMinimumWidth || got.Height > TitleBarHeight+40 {
 		t.Fatalf("nano minimum size=%v", got)
 	}
-	if len(v.nanoCache.cells) != 4 {
-		t.Fatalf("nano cells=%d, want Claude/Codex/Gemini/AG Claude", len(v.nanoCache.cells))
+	if len(v.nanoCache.cells) != 5 {
+		t.Fatalf("nano cells=%d, want Claude/Codex/Gemini/AG Claude/OpenCode", len(v.nanoCache.cells))
 	}
-	wantRows := []int{2, 1, 2, 2}
+	wantRows := []int{2, 1, 2, 2, 2}
 	for index, want := range wantRows {
 		if got := len(v.nanoCache.cells[index].rows); got != want {
 			t.Fatalf("nano cell %d rows=%d, want %d", index, got, want)
@@ -1742,13 +1756,16 @@ func countRingForeground(img image.Image, foreground color.Color) int {
 
 func TestDemoStateMatchesVisualReviewFixture(t *testing.T) {
 	state := DemoViewState()
-	if len(state.Lanes) != 3 {
-		t.Fatalf("lane count=%d, want 3", len(state.Lanes))
+	if len(state.Lanes) != 4 {
+		t.Fatalf("lane count=%d, want 4", len(state.Lanes))
 	}
 	if state.Lanes[0].Plan != "MAX 20X" || state.Lanes[1].Plan != "PLUS" || state.Lanes[2].Plan != "AI ULTRA" {
 		t.Fatalf("demo plans=%q/%q/%q", state.Lanes[0].Plan, state.Lanes[1].Plan, state.Lanes[2].Plan)
 	}
-	if len(state.Lanes[0].Rows) != 3 || len(state.Lanes[1].Rows) != 2 || len(state.Lanes[2].Rows) != 4 {
+	if state.Lanes[3].Provider != model.ProviderOpencode || state.Lanes[3].Name != "OpenCode" {
+		t.Fatalf("demo opencode lane=%+v", state.Lanes[3])
+	}
+	if len(state.Lanes[0].Rows) != 3 || len(state.Lanes[1].Rows) != 2 || len(state.Lanes[2].Rows) != 4 || len(state.Lanes[3].Rows) != 3 {
 		t.Fatal("demo row counts do not match the review fixture")
 	}
 	if state.Lanes[2].Rows[2].Percent != 91 || state.Lanes[2].Rows[3].Percent != 77 {
@@ -1846,8 +1863,8 @@ func TestSettingsExpandsWithoutScrollAndShowsConnections(t *testing.T) {
 	if scrolls != 0 {
 		t.Fatalf("settings contains %d scroll containers", scrolls)
 	}
-	if len(v.connectionCache) != 4 || len(v.connectionsBody.Objects) != 4 {
-		t.Fatalf("collapsed settings connection rows=%d/%d, want 4/4", len(v.connectionCache), len(v.connectionsBody.Objects))
+	if len(v.connectionCache) != 5 || len(v.connectionsBody.Objects) != 5 {
+		t.Fatalf("collapsed settings connection rows=%d/%d, want 5/5", len(v.connectionCache), len(v.connectionsBody.Objects))
 	}
 }
 func TestLightSeverityColorsMeetWCAGThreeToOneContrast(t *testing.T) {
@@ -2059,13 +2076,19 @@ func TestScreenCaptureArtifacts(t *testing.T) {
 				// Both AG Claude demo rows sit in warning/danger, so their icon
 				// keeping its fixed brand colour while the meter wears a
 				// severity colour proves the provider/severity role split.
-				agClaude := v.compactCache.rows[len(v.compactCache.rows)-1]
-				if agClaude.icon == nil {
-					t.Fatalf("%s compact AG Claude row has no provider icon", mode.name)
-				}
+				// Find the Antigravity Claude row by its ink: the fixture gained
+				// another provider, so "the last row" is no longer it.
 				brand := color.NRGBA{R: 0x6B, G: 0x72, B: 0x80, A: 0xFF}
-				if !iconInkMatches(agClaude.icon.Image, brand) {
-					t.Fatalf("%s compact AG Claude icon ink is not the fixed brand colour", mode.name)
+				var agClaude compactUsageView
+				found := false
+				for _, row := range v.compactCache.rows {
+					if row.icon != nil && iconInkMatches(row.icon.Image, brand) {
+						agClaude, found = row, true
+						break
+					}
+				}
+				if !found || agClaude.icon == nil {
+					t.Fatalf("%s compact AG Claude row has no provider icon", mode.name)
 				}
 				if sameColor(agClaude.meter.Active, mode.colors.PaletteColor("slate")) {
 					t.Fatalf("%s compact AG Claude meter did not switch to a severity colour", mode.name)
@@ -2291,8 +2314,8 @@ func TestHiddenBodyDefersStructuralRebuildUntilShown(t *testing.T) {
 	if v.compactCache == compactCache {
 		t.Fatal("compact body did not rebuild when its structure changed on display")
 	}
-	if len(v.compactCache.rows) != 9 {
-		t.Fatalf("compact cached rows=%d, want 9", len(v.compactCache.rows))
+	if len(v.compactCache.rows) != 12 {
+		t.Fatalf("compact cached rows=%d, want 12", len(v.compactCache.rows))
 	}
 }
 

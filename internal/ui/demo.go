@@ -22,11 +22,13 @@ func DemoConfig(config settings.Config) settings.Config {
 		"codex":              "gray",
 		"antigravity":        "slate",
 		"antigravity-gemini": "violet",
+		"opencode":           "cyan",
 	}
 	config.ShowClaude = true
 	config.ShowCodex = true
 	config.ShowAGGemini = true
 	config.ShowAGClaude = true
+	config.ShowOpencode = true
 	config.DisplayMode = settings.ModeNormal
 	return config.Validated()
 }
@@ -69,6 +71,16 @@ func DemoViewState() ViewState {
 					demoRow("Gemini Models", 24, 10080, "5d 2h", "초기화 7.29 15:00", 72.80),
 					demoRow("Claude/GPT Models", 91, 300, "0h 38m", "초기화 7.24 13:11", 12.67),
 					demoRow("Claude/GPT Models", 77, 10080, "5d 2h", "초기화 7.29 15:00", 72.80),
+				},
+			},
+			{
+				Provider: model.ProviderOpencode,
+				Name:     "OpenCode",
+				Status:   model.StatusConnected,
+				Rows: []UsageRowState{
+					demoRow("세션", 27, 300, "1h 52m", "초기화 7.24 14:25", 73.33),
+					demoRow("주간", 44, 10080, "4d 20h", "초기화 7.29 09:00", 56.00),
+					demoRow("월간", 61, 43200, "7d 11h", "초기화 8.01 00:00", 39.00),
 				},
 			},
 		},

@@ -113,6 +113,7 @@ func defaultViewState() ViewState {
 		{Provider: model.ProviderCodex, Name: "Codex", Status: model.StatusUnavailable},
 		{Provider: model.ProviderAntigravity, Name: "Antigravity", Status: model.StatusUnavailable},
 		{Provider: model.ProviderGrok, Name: "Grok", Status: model.StatusUnavailable},
+		{Provider: model.ProviderOpencode, Name: "OpenCode", Status: model.StatusUnavailable},
 		{Provider: model.ProviderClaudeAuth, Name: "Claude Auth", Status: model.StatusUnavailable},
 		{Provider: model.ProviderClaude3, Name: "Claude 3", Status: model.StatusUnavailable},
 		{Provider: model.ProviderClaude4, Name: "Claude 4", Status: model.StatusUnavailable},

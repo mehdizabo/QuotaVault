@@ -151,10 +151,10 @@ func TestCompactProviderDividersOnlyBetweenGroups(t *testing.T) {
 
 		// The caption strip lives in the header wrap above the padded body,
 		// so the body holds only rows and dividers.
-		if len(v.compactCache.dividers) != 2 || len(v.compactBody.Objects) != len(v.compactCache.rows)+2 {
-			t.Fatalf("%s dividers/body/rows=%d/%d/%d, want 2/%d/%d", mode, len(v.compactCache.dividers), len(v.compactBody.Objects), len(v.compactCache.rows), len(v.compactCache.rows)+2, len(v.compactCache.rows))
+		if len(v.compactCache.dividers) != 3 || len(v.compactBody.Objects) != len(v.compactCache.rows)+3 {
+			t.Fatalf("%s dividers/body/rows=%d/%d/%d, want 3/%d/%d", mode, len(v.compactCache.dividers), len(v.compactBody.Objects), len(v.compactCache.rows), len(v.compactCache.rows)+3, len(v.compactCache.rows))
 		}
-		wantIndexes := []int{3, 6}
+		wantIndexes := []int{3, 6, 11}
 		for dividerIndex, objectIndex := range wantIndexes {
 			divider := v.compactBody.Objects[objectIndex].(*fyne.Container)
 			line := v.compactCache.dividers[dividerIndex]

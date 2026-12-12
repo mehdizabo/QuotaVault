@@ -1024,6 +1024,8 @@ func (v *View) laneVisible(id model.ProviderID) bool {
 		return v.config.ShowAGGemini || v.config.ShowAGClaude
 	case model.ProviderGrok:
 		return v.config.ShowGrok
+	case model.ProviderOpencode:
+		return v.config.ShowOpencode
 	}
 	return false
 }
@@ -1154,6 +1156,9 @@ func providerColorKey(id model.ProviderID, row UsageRowState) string {
 	if id == model.ProviderGrok {
 		return "grok"
 	}
+	if id == model.ProviderOpencode {
+		return "opencode"
+	}
 	if antigravityRowIsGemini(row) {
 		return "antigravity-gemini"
 	}
@@ -1267,6 +1272,8 @@ func providerIconKind(lane LaneState, row UsageRowState) ProviderIconKind {
 		return ProviderIconAGClaude
 	case model.ProviderGrok:
 		return ProviderIconGrok
+	case model.ProviderOpencode:
+		return ProviderIconOpencode
 	}
 	return ProviderIconClaude
 }
@@ -1409,6 +1416,8 @@ func koreanUsagePeriodLabel(minutes int) string {
 	switch {
 	case minutes == 300:
 		return "세션"
+	case minutes >= 43200:
+		return "월간"
 	case minutes >= 10080:
 		return "주간"
 	default:
@@ -1454,6 +1463,8 @@ func usagePeriodLabel(minutes int) string {
 	switch {
 	case minutes == 300:
 		return "Session"
+	case minutes >= 43200:
+		return "Monthly"
 	case minutes >= 10080:
 		return "Weekly"
 	default:
@@ -1474,9 +1485,12 @@ func usageLabel(row UsageRowState, compact bool) string {
 		}
 	} else {
 		suffix := ""
-		if row.WindowMinutes == 300 {
+		switch {
+		case row.WindowMinutes == 300:
 			suffix = " 5H"
-		} else if row.WindowMinutes >= 10080 {
+		case row.WindowMinutes >= 43200:
+			suffix = " 30D"
+		case row.WindowMinutes >= 10080:
 			suffix = " 7D"
 		}
 		switch value {
@@ -1791,6 +1805,8 @@ func connectionHelpKeys(id model.ProviderID) (string, string, string) {
 		return i18n.KeyHelpAntigravityTitle, i18n.KeyHelpAntigravity, i18n.KeyHelpAntigravityRetry
 	case model.ProviderGrok:
 		return i18n.KeyHelpGrokTitle, i18n.KeyHelpGrok, i18n.KeyHelpGrokRetry
+	case model.ProviderOpencode:
+		return i18n.KeyHelpOpencodeTitle, i18n.KeyHelpOpencode, i18n.KeyHelpOpencodeRetry
 	default:
 		return i18n.KeyHelpClaudeTitle, i18n.KeyHelpClaude, i18n.KeyHelpClaudeRetry
 	}
@@ -1899,7 +1915,7 @@ const (
 // line for any translation, instead of the per-row hardcoded widths that kept
 // leaving single rows (e.g. "Start with Windows") out of alignment.
 var settingLabelKeys = []string{
-	i18n.KeyShowClaude, i18n.KeyShowClaudeAuth, i18n.KeyShowCodex, i18n.KeyShowAGGemini, i18n.KeyShowAGClaude, i18n.KeyShowGrok,
+	i18n.KeyShowClaude, i18n.KeyShowClaudeAuth, i18n.KeyShowCodex, i18n.KeyShowAGGemini, i18n.KeyShowAGClaude, i18n.KeyShowGrok, i18n.KeyShowOpencode,
 	i18n.KeyUsageMode, i18n.KeyWarnings,
 	i18n.KeyAutoStart, i18n.KeyAlwaysOnTop, i18n.KeyPromoteTray, i18n.KeyRefreshInterval,
 	i18n.KeyLanguage, i18n.KeyDateTime,
@@ -1968,6 +1984,9 @@ func (v *View) usageSettings() fyne.CanvasObject {
 		),
 		settingsPair(
 			v.halfToggleRow(i18n.KeyShowGrok, v.config.ShowGrok, v.settingLabelWidth(), func(c *settings.Config, b bool) { c.ShowGrok = b }),
+			v.halfToggleRow(i18n.KeyShowOpencode, v.config.ShowOpencode, v.settingLabelWidth(), func(c *settings.Config, b bool) { c.ShowOpencode = b }),
+		),
+		settingsPair(
 			v.halfToggleRow(i18n.KeyShowClaudeAuth, v.config.ShowClaudeAuth, v.settingLabelWidth(), func(c *settings.Config, b bool) {
 				// The toggle shows or hides every account past the first, so off
 				// drops to one account and on brings back at least the second.
@@ -1978,6 +1997,7 @@ func (v *View) usageSettings() fyne.CanvasObject {
 					c.ClaudeAccounts = 2
 				}
 			}),
+			layout.NewSpacer(),
 		),
 		settingsPair(
 			v.settingRowSized(v.text(i18n.KeyUsageMode), mode, v.settingLabelWidth(), halfSettingGap, 0),

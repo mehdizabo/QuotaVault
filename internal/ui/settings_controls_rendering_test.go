@@ -32,11 +32,13 @@ func TestSettingsLayoutMetrics(t *testing.T) {
 	cfg.Language = settings.Language(i18n.Korean)
 	v.SetConfig(cfg)
 	usage := v.usageSettings().(*fyne.Container)
-	if len(usage.Objects) != 5 {
-		t.Fatalf("usage rows=%d, want 5 two-column rows", len(usage.Objects))
+	if len(usage.Objects) != 6 {
+		t.Fatalf("usage rows=%d, want 6 two-column rows", len(usage.Objects))
 	}
-	controlStarts := make([][2]float32, 0, 4)
-	for rowIndex := 0; rowIndex < 4; rowIndex++ {
+	// The five plain label-and-control rows share the column line; the
+	// threshold row holds sliders and keeps its own internal layout.
+	controlStarts := make([][2]float32, 0, 5)
+	for rowIndex := 0; rowIndex < 5; rowIndex++ {
 		pair := usage.Objects[rowIndex].(*fyne.Container)
 		pair.Resize(fyne.NewSize(settingsInnerWidth, settingsRowHeight))
 		pair.Layout.Layout(pair.Objects, pair.Size())
@@ -52,9 +54,21 @@ func TestSettingsLayoutMetrics(t *testing.T) {
 		}
 		controlStarts = append(controlStarts, starts)
 	}
+	// A pair may leave its right column empty (a lone toggle with a spacer), so
+	// only the columns that hold a real setting row join the comparison.
+	line := float32(0)
+	for _, starts := range controlStarts {
+		for _, start := range starts {
+			if start != 0 && line == 0 {
+				line = start
+			}
+		}
+	}
 	for rowIndex, starts := range controlStarts {
-		if starts[0] != starts[1] || starts != controlStarts[0] {
-			t.Fatalf("usage row %d control starts=%v, want every control on the column line %v", rowIndex, starts, controlStarts[0])
+		for _, start := range starts {
+			if start != 0 && start != line {
+				t.Fatalf("usage row %d control starts=%v, want every control on the column line %.1f", rowIndex, starts, line)
+			}
 		}
 	}
 	for _, language := range []i18n.Language{i18n.English, i18n.German} {
