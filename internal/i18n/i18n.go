@@ -69,6 +69,7 @@ const (
 	KeyShowAGClaude              = "settings.show_ag_claude"
 	KeyShowGrok                  = "settings.show_grok"
 	KeyShowOpencode              = "settings.show_opencode"
+	KeyShowTokenHarbor           = "settings.show_tokenharbor"
 	KeyUsageMode                 = "settings.usage_mode"
 	KeyUsageUsed                 = "settings.usage_used"
 	KeyUsageRemaining            = "settings.usage_remaining"
@@ -158,6 +159,9 @@ const (
 	KeyHelpOpencodeTitle         = "help.opencode_title"
 	KeyHelpOpencode              = "help.opencode"
 	KeyHelpOpencodeRetry         = "help.opencode_retry"
+	KeyHelpTokenHarborTitle      = "help.tokenharbor_title"
+	KeyHelpTokenHarbor           = "help.tokenharbor"
+	KeyHelpTokenHarborRetry      = "help.tokenharbor_retry"
 	KeyHelpCredentials           = "help.credentials"
 )
 
@@ -361,6 +365,7 @@ var RequiredKeys = []string{
 	KeyShowAGClaude,
 	KeyShowGrok,
 	KeyShowOpencode,
+	KeyShowTokenHarbor,
 	KeyUsageMode,
 	KeyUsageUsed,
 	KeyUsageRemaining,
@@ -500,6 +505,9 @@ var RequiredKeys = []string{
 	KeyHelpOpencodeTitle,
 	KeyHelpOpencode,
 	KeyHelpOpencodeRetry,
+	KeyHelpTokenHarborTitle,
+	KeyHelpTokenHarbor,
+	KeyHelpTokenHarborRetry,
 	KeyHelpCredentials,
 }
 

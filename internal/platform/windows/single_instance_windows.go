@@ -15,6 +15,8 @@ const (
 	quotaDockWindowProperty               = "QuotaDock_MainWindow"
 	errorAlreadyExists      syscall.Errno = 183
 	swRestore                             = 9
+	swpNoSize                             = 0x0001
+	swpNoMove                             = 0x0002
 	swpShowWindow                         = 0x0040
 )
 
@@ -23,6 +25,7 @@ var (
 	closeHandle         = syscall.NewLazyDLL("kernel32.dll").NewProc("CloseHandle")
 	findWindowW         = syscall.NewLazyDLL("user32.dll").NewProc("FindWindowW")
 	showWindowInstance  = syscall.NewLazyDLL("user32.dll").NewProc("ShowWindow")
+	getForegroundWindow = syscall.NewLazyDLL("user32.dll").NewProc("GetForegroundWindow")
 	setForegroundWindow = syscall.NewLazyDLL("user32.dll").NewProc("SetForegroundWindow")
 	getWindowThreadID   = syscall.NewLazyDLL("user32.dll").NewProc("GetWindowThreadProcessId")
 	attachThreadInput   = syscall.NewLazyDLL("user32.dll").NewProc("AttachThreadInput")

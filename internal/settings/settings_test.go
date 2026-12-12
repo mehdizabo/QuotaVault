@@ -42,8 +42,13 @@ func TestSettingsSaveRestoreAndValidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The provider id "tokenharbor" is the one place the word "token" belongs in
+	// a saved file, so it is stripped before the credential scan: nothing else
+	// that contains these terms may appear, and a real token value still trips
+	// the check wherever it sits.
+	document := strings.ReplaceAll(strings.ToLower(string(data)), "tokenharbor", "")
 	for _, forbidden := range []string{"token", "cookie", "csrf", "email"} {
-		if strings.Contains(strings.ToLower(string(data)), forbidden) {
+		if strings.Contains(document, forbidden) {
 			t.Errorf("settings contain forbidden term %q", forbidden)
 		}
 	}
@@ -135,6 +140,32 @@ func TestOpencodeLaneShipsOnAndSurvivesAnOlderFile(t *testing.T) {
 	config.ShowOpencode = false
 	if config.Validated().ShowOpencode {
 		t.Fatal("validation turned a hidden OpenCode lane back on")
+	}
+}
+
+// Token Harbor follows OpenCode: its CLI keeps the key on disk whether or not
+// the widget reads it, so the lane ships on and an older file must not hide it.
+func TestTokenHarborLaneShipsOnAndSurvivesAnOlderFile(t *testing.T) {
+	if !Default().ShowTokenHarbor {
+		t.Fatal("the Token Harbor lane must ship visible")
+	}
+	config, err := Decode(strings.NewReader(`{"schemaVersion":7,"showGrok":true}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !config.ShowTokenHarbor {
+		t.Fatal("a file without showTokenHarbor turned the Token Harbor lane off")
+	}
+	encoded, err := json.Marshal(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(encoded), `"showTokenHarbor":true`) {
+		t.Fatalf("saved settings hide the Token Harbor lane: %s", encoded)
+	}
+	config.ShowTokenHarbor = false
+	if config.Validated().ShowTokenHarbor {
+		t.Fatal("validation turned a hidden Token Harbor lane back on")
 	}
 }
 
@@ -355,7 +386,7 @@ func TestConfigWithoutLaneOrderKeepsTheShippedOrder(t *testing.T) {
 // never rearrange it.
 func TestLaneOrderKeepsTheUserArrangement(t *testing.T) {
 	config := Config{LaneOrder: []string{"codex", "grok", "claude"}}.Validated()
-	want := []string{"codex", "codex-2", "codex-3", "codex-4", "codex-5", "grok", "claude", "claude-auth", "claude-3", "claude-4", "claude-5", "antigravity", "opencode"}
+	want := []string{"codex", "codex-2", "codex-3", "codex-4", "codex-5", "grok", "claude", "claude-auth", "claude-3", "claude-4", "claude-5", "antigravity", "opencode", "tokenharbor"}
 	if !slices.Equal(config.LaneOrder, want) {
 		t.Fatalf("lane order = %v, want %v", config.LaneOrder, want)
 	}
@@ -366,7 +397,7 @@ func TestLaneOrderKeepsTheUserArrangement(t *testing.T) {
 // than hide a provider or draw one twice.
 func TestLaneOrderDropsUnknownAndRepeatedNames(t *testing.T) {
 	config := Config{LaneOrder: []string{"grok", "gemini-cli", "grok", "", "codex"}}.Validated()
-	want := []string{"grok", "codex", "codex-2", "codex-3", "codex-4", "codex-5", "claude", "claude-auth", "claude-3", "claude-4", "claude-5", "antigravity", "opencode"}
+	want := []string{"grok", "codex", "codex-2", "codex-3", "codex-4", "codex-5", "claude", "claude-auth", "claude-3", "claude-4", "claude-5", "antigravity", "opencode", "tokenharbor"}
 	if !slices.Equal(config.LaneOrder, want) {
 		t.Fatalf("lane order = %v, want %v", config.LaneOrder, want)
 	}

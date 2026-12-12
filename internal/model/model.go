@@ -39,6 +39,7 @@ const (
 	ProviderAntigravity ProviderID = "antigravity"
 	ProviderGrok        ProviderID = "grok"
 	ProviderOpencode    ProviderID = "opencode"
+	ProviderTokenHarbor ProviderID = "tokenharbor"
 )
 
 // ClaudeAccountIDs lists the Claude accounts in display order. The first two
@@ -225,6 +226,9 @@ var planAllowlists = map[ProviderID]map[string]Plan{
 	ProviderClaude:      {"PRO": "PRO", "MAX": "MAX", "MAX 5X": "MAX 5X", "MAX 20X": "MAX 20X", "TEAM": "TEAM", "ENTERPRISE": "ENTERPRISE", "FREE": "FREE"},
 	ProviderClaudeAuth:  {"PRO": "PRO", "MAX": "MAX", "MAX 5X": "MAX 5X", "MAX 20X": "MAX 20X", "TEAM": "TEAM", "ENTERPRISE": "ENTERPRISE", "FREE": "FREE"},
 	ProviderAntigravity: {"AI PRO": "AI PRO", "AI ULTRA": "AI ULTRA", "AI ULTRA 5X": "AI ULTRA 5X", "AI ULTRA 20X": "AI ULTRA 20X", "ENTERPRISE": "ENTERPRISE", "STANDARD": "STANDARD", "FREE": "FREE"},
+	// Token Harbor names its subscription tiers in the allowance payload;
+	// only the tiers seen in the wild are listed, anything else stays UNKNOWN.
+	ProviderTokenHarbor: {"AGENT PASS": "AGENT PASS", "FREE": "FREE"},
 	ProviderCodex: {
 		"FREE":                            "FREE",
 		"GO":                              "GO",

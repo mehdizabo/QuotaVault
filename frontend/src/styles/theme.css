@@ -1,0 +1,159 @@
+/*
+ * QuotaDock theme tokens.
+ *
+ * Every colour below is taken from internal/ui/colors.go: the two BrandColors
+ * sets and the 17-entry dark/light palettes. Do not introduce ad-hoc hues here;
+ * a provider colour is always a --qd-palette-* reference so the swatch picker
+ * and the meters can never drift apart.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Brand surfaces (darkPaletteColors / DarkBrandColors) */
+  --qd-bg: #0c1521;
+  --qd-bg-elevated: #101c2a;
+  --qd-glass: rgba(14, 22, 34, 0.78);
+  --qd-glass-strong: rgba(12, 20, 31, 0.94);
+  --qd-title-top: #20364f;
+  --qd-title-bottom: #182b41;
+  --qd-title-divider: rgba(63, 102, 139, 0.82);
+  --qd-card: #182b41;
+  --qd-card-border: rgba(66, 87, 112, 0.75);
+  --qd-accent: #6e9ce8;
+  --qd-accent-soft: rgba(110, 156, 232, 0.16);
+  --qd-toggle-on: rgba(96, 165, 250, 0.78);
+  --qd-danger: #e0656c;
+  --qd-label: #91a4b8;
+  --qd-secondary: #75889c;
+  --qd-text: #e6edf5;
+  --qd-percent: #e2eaf3;
+  --qd-track: #253445;
+  --qd-connected: #5faf86;
+  --qd-disconnected: #617082;
+  --qd-plan-chip: #788ca3;
+  --qd-plan-chip-text: #0c1521;
+  --qd-radio-border: #74879e;
+  --qd-icon-color: #e6edf5;
+
+  /* Depth + hairlines */
+  --qd-hairline: rgba(255, 255, 255, 0.07);
+  --qd-hairline-strong: rgba(255, 255, 255, 0.12);
+  --qd-hover: rgba(255, 255, 255, 0.055);
+  --qd-hover-strong: rgba(255, 255, 255, 0.09);
+  --qd-pressed: rgba(255, 255, 255, 0.14);
+  --qd-scrim: rgba(0, 0, 0, 0.42);
+  --qd-shadow-window: 0 22px 60px rgba(0, 0, 0, 0.55), 0 2px 10px rgba(0, 0, 0, 0.35);
+  --qd-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --qd-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.48), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  --qd-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* Dark palette — internal/ui/colors.go darkPaletteColors */
+  --qd-palette-white: #f4f7fb;
+  --qd-palette-slate: #7e8fa6;
+  --qd-palette-gray: #9aa7b7;
+  --qd-palette-red: #e0656c;
+  --qd-palette-orange: #dd9a63;
+  --qd-palette-amber: #e0a94e;
+  --qd-palette-yellow: #d7bd5a;
+  --qd-palette-lime: #9bbe67;
+  --qd-palette-green: #5fb88a;
+  --qd-palette-emerald: #4fb397;
+  --qd-palette-teal: #45a9a5;
+  --qd-palette-cyan: #4fa6c1;
+  --qd-palette-sky: #5b9ccb;
+  --qd-palette-blue: #5b8def;
+  --qd-palette-indigo: #7c8aed;
+  --qd-palette-violet: #9b8cec;
+  --qd-palette-purple: #a78bd8;
+
+  /* Type */
+  --qd-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Inter", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  --qd-font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace;
+  --qd-text-2xs: 9.5px;
+  --qd-text-xs: 10.5px;
+  --qd-text-sm: 11.5px;
+  --qd-text-base: 12.5px;
+  --qd-text-md: 13.5px;
+  --qd-text-lg: 15px;
+
+  /* Geometry */
+  --qd-radius-window: 14px;
+  --qd-radius-card: 10px;
+  --qd-radius-control: 7px;
+  --qd-radius-pill: 999px;
+  --qd-titlebar-height: 38px;
+
+  /* Motion */
+  --qd-ease: cubic-bezier(0.22, 0.75, 0.24, 1);
+  --qd-fast: 120ms;
+  --qd-medium: 190ms;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* LightBrandColors */
+  --qd-bg: #f1f5fa;
+  --qd-bg-elevated: #edf2f8;
+  --qd-glass: rgba(248, 251, 255, 0.76);
+  --qd-glass-strong: rgba(255, 255, 255, 0.96);
+  --qd-title-top: #e3edf8;
+  --qd-title-bottom: #d6e4f3;
+  --qd-title-divider: rgba(135, 166, 200, 0.72);
+  --qd-card: #ffffff;
+  --qd-card-border: rgba(135, 155, 178, 0.32);
+  --qd-accent: #2e6fd6;
+  --qd-accent-soft: rgba(46, 111, 214, 0.12);
+  --qd-toggle-on: rgba(59, 130, 246, 0.8);
+  --qd-danger: #c94f5a;
+  --qd-label: #46586c;
+  --qd-secondary: #667587;
+  --qd-text: #1d2b3a;
+  --qd-percent: #1d2b3a;
+  --qd-track: #d7e1ec;
+  --qd-connected: #39845e;
+  --qd-disconnected: #7c8999;
+  --qd-plan-chip: #596d84;
+  --qd-plan-chip-text: #f7fafb;
+  --qd-radio-border: #7c8999;
+  --qd-icon-color: #1d2b3a;
+
+  --qd-hairline: rgba(29, 43, 58, 0.09);
+  --qd-hairline-strong: rgba(29, 43, 58, 0.16);
+  --qd-hover: rgba(29, 43, 58, 0.055);
+  --qd-hover-strong: rgba(29, 43, 58, 0.09);
+  --qd-pressed: rgba(29, 43, 58, 0.14);
+  --qd-scrim: rgba(16, 30, 48, 0.24);
+  --qd-shadow-window: 0 18px 40px rgba(23, 43, 70, 0.2), 0 1px 3px rgba(23, 43, 70, 0.12);
+  --qd-shadow-card: 0 1px 2px rgba(24, 42, 66, 0.06);
+  --qd-shadow-pop: 0 14px 34px rgba(23, 43, 70, 0.22), 0 0 0 0.5px rgba(23, 43, 70, 0.06);
+  --qd-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+
+  /* Light palette — internal/ui/colors.go lightPaletteColors */
+  --qd-palette-white: #354354;
+  --qd-palette-slate: #5f7086;
+  --qd-palette-gray: #727e90;
+  --qd-palette-red: #c94f5a;
+  --qd-palette-orange: #b86b3d;
+  --qd-palette-amber: #a66c16;
+  --qd-palette-yellow: #917320;
+  --qd-palette-lime: #69823b;
+  --qd-palette-green: #39845e;
+  --qd-palette-emerald: #338678;
+  --qd-palette-teal: #2f7e86;
+  --qd-palette-cyan: #347f9c;
+  --qd-palette-sky: #3e78a8;
+  --qd-palette-blue: #3f6fbe;
+  --qd-palette-indigo: #5d63b3;
+  --qd-palette-violet: #7560b0;
+  --qd-palette-purple: #875ba0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --qd-fast: 1ms;
+    --qd-medium: 1ms;
+  }
+}

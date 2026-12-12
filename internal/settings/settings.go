@@ -116,6 +116,12 @@ type Config struct {
 	// reads as false here, which is why load applies the shipped default to an
 	// absent key rather than trusting the zero value.
 	ShowOpencode bool `json:"showOpencode"`
+	// ShowTokenHarbor defaults to on for the same reason as OpenCode: the CLI
+	// keeps its key on disk either way, so anyone with the CLI gets the lane
+	// without hunting through Settings. A file written before this key reads as
+	// false here, which is why load applies the shipped default to an absent key
+	// rather than trusting the zero value.
+	ShowTokenHarbor bool `json:"showTokenHarbor"`
 	// Per-provider paid-credit visibility. Claude has no credit feed yet, but
 	// the toggle is wired so the surface lights up the moment data exists.
 	ShowClaudeCredits bool `json:"showClaudeCredits"`
@@ -154,7 +160,7 @@ type Config struct {
 // (An earlier draft banned warm provider hues; that reservation was withdrawn
 // when defaults were matched to the logos.)
 func Default() Config {
-	return Config{SchemaVersion: CurrentSchemaVersion, Language: LanguageSystem, DateTimeFormat: Format12HourDate, Theme: ThemeLight, UsageMode: UsageUsed, RefreshSeconds: 300, WarningsEnabled: true, WarningPercent: 80, DangerPercent: 90, WarningColor: "amber", DangerColor: "red", ProviderColors: map[string]string{"claude": "orange", "claude-auth": "slate", "claude-3": "teal", "claude-4": "indigo", "claude-5": "purple", "codex": "gray", "codex-2": "teal", "codex-3": "indigo", "codex-4": "purple", "codex-5": "sky", "antigravity": "slate", "antigravity-gemini": "violet", "grok": "sky", "opencode": "cyan"}, LaneOrder: DefaultLaneOrder(), ShowClaude: true, ShowClaudeAuth: false, ClaudeAccounts: 1, CodexAccounts: 1, ShowCodex: true, ShowAGGemini: true, ShowAGClaude: true, ShowGrok: false, ShowOpencode: true, ShowClaudeCredits: true, ShowCodexCredits: true, ShowInTaskbar: true, PromoteTrayIcon: true, DisplayMode: ModeNormal}
+	return Config{SchemaVersion: CurrentSchemaVersion, Language: LanguageSystem, DateTimeFormat: Format12HourDate, Theme: ThemeLight, UsageMode: UsageUsed, RefreshSeconds: 300, WarningsEnabled: true, WarningPercent: 80, DangerPercent: 90, WarningColor: "amber", DangerColor: "red", ProviderColors: map[string]string{"claude": "orange", "claude-auth": "slate", "claude-3": "teal", "claude-4": "indigo", "claude-5": "purple", "codex": "gray", "codex-2": "teal", "codex-3": "indigo", "codex-4": "purple", "codex-5": "sky", "antigravity": "slate", "antigravity-gemini": "violet", "grok": "sky", "opencode": "cyan", "tokenharbor": "emerald"}, LaneOrder: DefaultLaneOrder(), ShowClaude: true, ShowClaudeAuth: false, ClaudeAccounts: 1, CodexAccounts: 1, ShowCodex: true, ShowAGGemini: true, ShowAGClaude: true, ShowGrok: false, ShowOpencode: true, ShowTokenHarbor: true, ShowClaudeCredits: true, ShowCodexCredits: true, ShowInTaskbar: true, PromoteTrayIcon: true, DisplayMode: ModeNormal}
 }
 
 const MaxAccountLabelRunes = 20
@@ -218,7 +224,7 @@ var connectionMethodIDs = map[string]struct{}{
 }
 
 var connectionProviderIDs = map[string]struct{}{
-	"claude": {}, "claude-auth": {}, "claude-3": {}, "claude-4": {}, "claude-5": {}, "codex": {}, "codex-2": {}, "codex-3": {}, "codex-4": {}, "codex-5": {}, "antigravity": {}, "grok": {}, "opencode": {},
+	"claude": {}, "claude-auth": {}, "claude-3": {}, "claude-4": {}, "claude-5": {}, "codex": {}, "codex-2": {}, "codex-3": {}, "codex-4": {}, "codex-5": {}, "antigravity": {}, "grok": {}, "opencode": {}, "tokenharbor": {},
 }
 
 // IsConnectionMethodID reports whether a stored method identifier is one this
@@ -250,7 +256,7 @@ func ClaudeAccountIDs() []string {
 // its Gemini and Claude readings are one provider group that moves together,
 // even though the nano screen draws them as two cells.
 func DefaultLaneOrder() []string {
-	return []string{"claude", "claude-auth", "claude-3", "claude-4", "claude-5", "codex", "codex-2", "codex-3", "codex-4", "codex-5", "antigravity", "grok", "opencode"}
+	return []string{"claude", "claude-auth", "claude-3", "claude-4", "claude-5", "codex", "codex-2", "codex-3", "codex-4", "codex-5", "antigravity", "grok", "opencode", "tokenharbor"}
 }
 
 var laneOrderIDs = func() map[string]struct{} {
