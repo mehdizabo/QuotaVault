@@ -86,8 +86,8 @@ func TestAllLocalesHaveSameKeySet(t *testing.T) {
 		englishKeys = append(englishKeys, key)
 	}
 	slices.Sort(englishKeys)
-	if len(englishKeys) != 188 {
-		t.Fatalf("English key count = %d, want 188", len(englishKeys))
+	if len(englishKeys) != 207 {
+		t.Fatalf("English key count = %d, want 207", len(englishKeys))
 	}
 	for _, language := range Supported {
 		keys := make([]string, 0, len(catalog.translations[language]))

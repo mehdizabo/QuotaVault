@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { bridge } from "../api/bridge";
 import { ICON_PATHS } from "./iconPaths";
 
-type IconKey = "claude" | "openai" | "gemini" | "grok" | "opencode" | "tokenharbor";
+type IconKey = "claude" | "openai" | "gemini" | "grok" | "opencode" | "tokenharbor" | "sideren" | "opendesign" | "wallet";
 
 const ALLOWED_TAGS = new Set([
   "svg",
@@ -87,8 +87,14 @@ export function iconKey(kind: string): IconKey {
       return "opencode";
     case "tokenharbor":
       return "tokenharbor";
+    case "sideren":
+      return "sideren";
+    case "opendesign":
+    	return "opendesign";
+    case "wallet":
+    	return "wallet";
     default:
-      return "claude";
+    	return "claude";
   }
 }
 
@@ -134,7 +140,10 @@ const BACKEND_KEYS: Record<IconKey, string> = {
   grok: "grok",
   opencode: "opencode",
   tokenharbor: "tokenharbor",
-};
+  sideren: "sideren",
+  opendesign: "opendesign",
+  wallet: "wallet",
+  };
 
 function pickBackendSvg(svgs: Record<string, string>, kind: string): string | null {
   if (!svgs) return null;

@@ -35,7 +35,7 @@ type fakeTransport struct {
 func (f *fakeTransport) Version(context.Context) (string, error) {
 	return f.version, f.versionErr
 }
-func (f *fakeTransport) ExecutablePath() (string, error)         { return f.path, nil }
+func (f *fakeTransport) ExecutablePath() (string, error) { return f.path, nil }
 func (f *fakeTransport) Request(_ context.Context, method string, _ any) (json.RawMessage, error) {
 	f.ensureSession()
 	f.calls = append(f.calls, method)

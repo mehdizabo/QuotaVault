@@ -411,6 +411,12 @@ func laneBaseName(lane LaneState) string {
 		return "OpenCode"
 	case model.ProviderTokenHarbor:
 		return "Token Harbor"
+	case model.ProviderSideren:
+		return "Sideren"
+	case model.ProviderOpenDesign:
+		return "OpenDesign"
+	case model.ProviderWallet:
+		return "Wallet"
 	}
 	return string(lane.Provider)
 }
@@ -433,6 +439,10 @@ func laneDisplayName(lane LaneState, config settings.Config, severalClaude bool)
 		return "OpenCode"
 	case lane.Provider == model.ProviderTokenHarbor:
 		return "Token Harbor"
+	case lane.Provider == model.ProviderSideren:
+		return "Sideren"
+	case lane.Provider == model.ProviderOpenDesign:
+		return "OpenDesign"
 	}
 	return string(lane.Provider)
 }
@@ -452,6 +462,12 @@ func laneIsVisible(id model.ProviderID, config settings.Config, claudeShown bool
 		return config.ShowOpencode
 	case model.ProviderTokenHarbor:
 		return config.ShowTokenHarbor
+	case model.ProviderSideren:
+		return config.ShowSideren
+	case model.ProviderOpenDesign:
+		return config.ShowOpenDesign
+	case model.ProviderWallet:
+		return len(config.WalletEntries) > 0
 	}
 	return false
 }
@@ -474,6 +490,15 @@ func providerColorKey(id model.ProviderID, row UsageRowState) string {
 	if id == model.ProviderTokenHarbor {
 		return "tokenharbor"
 	}
+	if id == model.ProviderSideren {
+		return "sideren"
+	}
+	if id == model.ProviderOpenDesign {
+		return "opendesign"
+	}
+	if id == model.ProviderWallet {
+		return "wallet"
+	}
 	if id == model.ProviderAntigravity && antigravityRowIsGemini(row) {
 		return "antigravity-gemini"
 	}
@@ -495,6 +520,12 @@ const (
 	ProviderIconOpencode ProviderIconKind = "opencode"
 	// ProviderIconTokenHarbor is the lighthouse mark Token Harbor draws.
 	ProviderIconTokenHarbor ProviderIconKind = "tokenharbor"
+	// ProviderIconSideren is the Sideren glyph.
+	ProviderIconSideren ProviderIconKind = "sideren"
+	// ProviderIconOpenDesign is the OpenDesign Cloud mark.
+	ProviderIconOpenDesign ProviderIconKind = "opendesign"
+	// ProviderIconWallet is the wallet lane mark.
+	ProviderIconWallet ProviderIconKind = "wallet"
 )
 
 func providerIconKind(id model.ProviderID, row UsageRowState) ProviderIconKind {
@@ -514,6 +545,12 @@ func providerIconKind(id model.ProviderID, row UsageRowState) ProviderIconKind {
 		return ProviderIconOpencode
 	case model.ProviderTokenHarbor:
 		return ProviderIconTokenHarbor
+	case model.ProviderSideren:
+		return ProviderIconSideren
+	case model.ProviderOpenDesign:
+		return ProviderIconOpenDesign
+	case model.ProviderWallet:
+		return ProviderIconWallet
 	}
 	return ProviderIconClaude
 }
@@ -560,9 +597,19 @@ func creditsDTO(lane LaneState, config settings.Config, language i18n.Language) 
 	if lane.Credits == nil {
 		return nil
 	}
+	balanceText := i18n.FormatDecimal(language, lane.Credits.Balance)
+	if lane.Credits.Currency == "USD" {
+		// Two cents is too coarse for a wallet: a sub-cent balance keeps four
+		// decimals instead of rounding to $0.
+		decimals := 2
+		if lane.Credits.Balance > 0 && lane.Credits.Balance < 0.01 {
+			decimals = 4
+		}
+		balanceText = "$" + i18n.FixedDecimal(language, lane.Credits.Balance, decimals)
+	}
 	return &CreditsDTO{
 		Balance:         lane.Credits.Balance,
-		BalanceText:     i18n.FormatDecimal(language, lane.Credits.Balance),
+		BalanceText:     balanceText,
 		ResetCredits:    lane.Credits.ResetCredits,
 		HasResetCredits: lane.Credits.ResetCredits > 0,
 		Show:            laneCreditsVisible(lane.Provider, lane.Credits, config),
@@ -590,8 +637,10 @@ func connectionMethodsFor(id model.ProviderID) []string {
 		// Both routes are listed so the card can show which one is serving the
 		// lane. The provider picks between them itself.
 		return []string{connectionMethodCLI, connectionMethodIDE}
-	case model.ProviderGrok, model.ProviderOpencode, model.ProviderTokenHarbor:
+	case model.ProviderGrok, model.ProviderOpencode, model.ProviderTokenHarbor, model.ProviderSideren:
 		return []string{connectionMethodCLI}
+	case model.ProviderOpenDesign:
+		return []string{connectionMethodAuth}
 	}
 	return nil
 }
@@ -649,6 +698,14 @@ func connectionSignInCommand(id model.ProviderID) string {
 	if id == model.ProviderTokenHarbor {
 		return "tokenharbor auth login"
 	}
+	if id == model.ProviderSideren {
+		// The key is created in the dashboard; there is no CLI sign-in to print.
+		return ""
+	}
+	if id == model.ProviderOpenDesign {
+		// OpenDesign signs in through the embedded browser (Google SSO / web).
+		return ""
+	}
 	return "codex login"
 }
 
@@ -674,6 +731,12 @@ const (
 	// Token Harbor is read from the CLI key store rather than a located
 	// executable, so the search hint names the file the app actually reads.
 	tokenharborSearchPaths = `%USERPROFILE%\.tokenharbor\config.json`
+	// Sideren is read from the key stored for opencode, not from a CLI.
+	siderenInstallURL  = "https://docs.sideren.io/"
+	siderenSearchPaths = `~/.config/opencode/opencode.json · SIDEREN_API_KEY`
+	// OpenDesign reads its billing snapshot from the signed-in Cloud session.
+	opendesignInstallURL  = "https://open-design.ai/cloud/"
+	opendesignSearchPaths = `OpenDesign Cloud (Google / Web sign-in)`
 )
 
 func connectionInstallDetails(id model.ProviderID) (name, installCommand, signIn, verify, searchPaths string) {
@@ -691,6 +754,12 @@ func connectionInstallDetails(id model.ProviderID) (name, installCommand, signIn
 		return "OpenCode CLI", opencodeInstallCommand, "opencode auth login", "opencode --version", opencodeSearchPaths
 	case id == model.ProviderTokenHarbor:
 		return "Token Harbor CLI", tokenharborInstallCommand, "tokenharbor auth login", "tokenharbor --version", tokenharborSearchPaths
+	case id == model.ProviderSideren:
+		// The key is issued by the dashboard: nothing to install.
+		return "Sideren", "", "", "", siderenSearchPaths
+	case id == model.ProviderOpenDesign:
+		// Signed in through the embedded browser; no CLI to install.
+		return "OpenDesign", "", "", "", opendesignSearchPaths
 	}
 	return "Codex CLI", codexInstallCommand, "codex login", "codex --version", codexSearchPaths
 }
@@ -707,6 +776,10 @@ func connectionInstallURL(id model.ProviderID) string {
 		return opencodeInstallURL
 	case id == model.ProviderTokenHarbor:
 		return tokenharborInstallURL
+	case id == model.ProviderSideren:
+		return siderenInstallURL
+	case id == model.ProviderOpenDesign:
+		return opendesignInstallURL
 	}
 	return codexInstallURL
 }
@@ -723,18 +796,22 @@ func connectionHelpKeys(id model.ProviderID) (string, string, string) {
 		return i18n.KeyHelpOpencodeTitle, i18n.KeyHelpOpencode, i18n.KeyHelpOpencodeRetry
 	case id == model.ProviderTokenHarbor:
 		return i18n.KeyHelpTokenHarborTitle, i18n.KeyHelpTokenHarbor, i18n.KeyHelpTokenHarborRetry
+	case id == model.ProviderSideren:
+		return i18n.KeyHelpSiderenTitle, i18n.KeyHelpSideren, i18n.KeyHelpSiderenRetry
+	case id == model.ProviderOpenDesign:
+		return i18n.KeyHelpOpenDesignTitle, i18n.KeyHelpOpenDesign, i18n.KeyHelpOpenDesignRetry
 	}
 	return i18n.KeyHelpClaudeTitle, i18n.KeyHelpClaude, i18n.KeyHelpClaudeRetry
 }
 
 // supportsSignIn reports whether SignInProvider can actually start a sign-in
-// for this provider in this build. Codex has its own browser flow; Claude's
-// needs the embedded auth webview, which only exists when it is available.
+// for this provider in this build. Codex has its own browser flow; Claude and
+// OpenDesign use the embedded auth webview, which only exists when available.
 func supportsSignIn(id model.ProviderID, webAuthAvailable bool) bool {
 	if model.IsCodexAccount(id) {
 		return true
 	}
-	return model.IsClaudeAccount(id) && webAuthAvailable
+	return (model.IsClaudeAccount(id) || id == model.ProviderOpenDesign) && webAuthAvailable
 }
 
 func connectionInfo(id model.ProviderID, config settings.Config, catalog *i18n.Catalog, language, systemLanguage i18n.Language, webAuthAvailable bool) ConnectionInfoDTO {
@@ -1059,6 +1136,10 @@ func highestVisibleUsageRow(lane LaneState, config settings.Config) (UsageRowSta
 		}
 	case lane.Provider == model.ProviderTokenHarbor:
 		if !config.ShowTokenHarbor {
+			return UsageRowState{}, false
+		}
+	case lane.Provider == model.ProviderSideren:
+		if !config.ShowSideren {
 			return UsageRowState{}, false
 		}
 	default:

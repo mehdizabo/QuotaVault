@@ -121,6 +121,7 @@ button {
   gap: 7px;
   min-width: 0;
   flex: 0 1 auto;
+  overflow: hidden;
 }
 
 .app-mark {
@@ -133,6 +134,9 @@ button {
   font-weight: 600;
   letter-spacing: 0.005em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
   color: var(--qd-text);
 }
 
@@ -140,6 +144,14 @@ button {
   font-weight: 500;
   color: var(--qd-secondary);
   font-variant-numeric: tabular-nums;
+}
+
+/* The compact window is too narrow for the version next to eight tool icons:
+   keep the name whole instead of truncating it. */
+@media (max-width: 380px) {
+  .app-version {
+    display: none;
+  }
 }
 
 .titlebar-tools {
@@ -251,6 +263,11 @@ button {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  /* Bounded so the provider list scrolls instead of being clipped by the
+     window's 900 px height clamp (maxWindowHeight in service.go). */
+  max-height: 780px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .provider-card {
@@ -601,14 +618,18 @@ button {
 
 .compact-meter {
   flex: 1 1 auto;
-  min-width: 40px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
 .compact-percent {
-  width: 26px;
+  /* No fixed width: the right-aligned "100%" would overflow left onto the
+     meter with a wider font. */
+  flex: none;
+  min-width: 26px;
+  padding-left: 2px;
   text-align: right;
   font-size: var(--qd-text-sm);
   font-weight: 600;
@@ -624,7 +645,8 @@ button {
 }
 
 .compact-until {
-  width: 52px;
+  flex: none;
+  min-width: 52px;
   text-align: right;
   font-size: var(--qd-text-xs);
   font-weight: 500;
@@ -656,6 +678,7 @@ button {
 
 .nano-view.is-horizontal {
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: stretch;
 }
 
@@ -668,8 +691,9 @@ button {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1 1 108px;
+  min-width: 108px;
+  max-width: 148px;
   border-radius: 8px;
   background: var(--qd-card);
   border: 1px solid var(--qd-card-border);
@@ -714,7 +738,7 @@ button {
 .nano-row {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -730,13 +754,15 @@ button {
 
 .nano-meter {
   flex: 1 1 auto;
-  min-width: 12px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .nano-percent {
-  width: 21px;
   flex: none;
-  padding-left: 2px;
+  /* No fixed width: a three-digit reading must get the room it needs, or a
+     right-aligned overflow eats the meter's last ticks. */
+  min-width: 20px;
   text-align: right;
   font-size: 9.5px;
   font-weight: 600;
@@ -821,6 +847,8 @@ button {
 .widget.is-vertical .nano-cell {
   flex: 0 0 auto;
   width: 100%;
+  min-width: 0;
+  max-width: none;
   padding: 3px 5px;
 }
 
@@ -853,6 +881,10 @@ button {
 
 .nano-meter.segmented-meter {
   gap: 1px;
+}
+
+.nano-meter.segmented-meter .meter-segment {
+  min-width: 1px;
 }
 
 .meter-segment {
@@ -1257,15 +1289,35 @@ button {
   padding: 2px 12px 14px;
 }
 
+/* Apple-style overlay scrollbar: a hairline translucent pill floating over a
+   fully transparent track, nearly invisible until hovered. */
+.lane-list::-webkit-scrollbar,
+.popover-body::-webkit-scrollbar,
 .settings-body::-webkit-scrollbar {
-  width: 8px;
+  width: 10px;
+  height: 10px;
 }
 
+.lane-list::-webkit-scrollbar-track,
+.popover-body::-webkit-scrollbar-track,
+.settings-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lane-list::-webkit-scrollbar-thumb,
+.popover-body::-webkit-scrollbar-thumb,
 .settings-body::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--qd-label) 34%, transparent);
-  border-radius: 8px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--qd-text) 14%, transparent);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+  min-height: 40px;
+}
+
+.lane-list::-webkit-scrollbar-thumb:hover,
+.popover-body::-webkit-scrollbar-thumb:hover,
+.settings-body::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--qd-text) 26%, transparent);
 }
 
 .settings-section {
@@ -1522,6 +1574,104 @@ button {
 .text-input:focus {
   border-color: var(--qd-accent);
   box-shadow: 0 0 0 2px var(--qd-accent-soft);
+}
+
+.account-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.account-remove {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--qd-secondary);
+  transition: background var(--qd-fast) var(--qd-ease), color var(--qd-fast) var(--qd-ease);
+}
+
+.account-remove:hover {
+  background: var(--qd-hover-strong);
+  color: var(--qd-danger);
+}
+
+.wallet-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 1px;
+  border-top: 1px solid var(--qd-hairline);
+}
+
+.wallet-entry-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.wallet-entry-label {
+  font-size: var(--qd-text-sm);
+  font-weight: 600;
+}
+
+.wallet-entry-endpoint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--qd-font-mono);
+  font-size: var(--qd-text-2xs);
+  color: var(--qd-secondary);
+}
+
+.wallet-entry-preview {
+  flex: none;
+  font-family: var(--qd-font-mono);
+  font-size: var(--qd-text-2xs);
+  color: var(--qd-label);
+}
+
+.wallet-entry-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--tile);
+  background: color-mix(in srgb, var(--tile) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tile) 34%, transparent);
+}
+
+.wallet-entry-balance {
+  flex: none;
+  font-size: var(--qd-text-2xs);
+  font-weight: 600;
+  color: var(--qd-connected);
+  font-variant-numeric: tabular-nums;
+}
+
+.wallet-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--qd-hairline);
+}
+
+.wallet-add .text-input {
+  width: 118px;
+}
+
+.wallet-error {
+  margin: 6px 0 0;
+  font-size: var(--qd-text-xs);
+  color: var(--qd-danger);
 }
 
 .swatch-grid {
@@ -1871,26 +2021,32 @@ button {
 }
 
 .popover-body {
-  padding: 12px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  max-height: 520px;
+  overflow-y: auto;
 }
 
 .ring-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, 106px);
   justify-content: center;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.ring-grid.is-single {
+  grid-template-columns: 228px;
 }
 
 .ring-card {
-  width: 160px;
+  min-height: 118px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 11px 9px 10px;
+  padding: 6px 5px 5px;
   border-radius: var(--qd-radius-card);
   background: var(--qd-card);
   border: 1px solid var(--qd-card-border);
@@ -1899,7 +2055,8 @@ button {
 }
 
 .ring-grid.is-single .ring-card {
-  width: 228px;
+  min-height: 0;
+  padding: 10px 9px 9px;
 }
 
 .ring-card.has-hover {
@@ -1909,15 +2066,22 @@ button {
 
 .ring-gauge {
   position: relative;
-  width: 108px;
-  height: 108px;
+  width: 58px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+.ring-grid.is-single .ring-gauge {
+  width: 76px;
+  height: 76px;
+}
+
 .ring-svg {
   display: block;
+  width: 100%;
+  height: 100%;
   overflow: visible;
 }
 
@@ -1958,59 +2122,8 @@ button {
   pointer-events: none;
 }
 
-.ring-center-idle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0.92;
-  transition: opacity 140ms var(--qd-ease), transform 140ms var(--qd-ease);
-}
-
-.ring-center-hover {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1.05;
-  text-align: center;
-  animation: qd-ring-pop 140ms var(--qd-ease);
-}
-
-@keyframes qd-ring-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.ring-center-pct {
-  font-size: 14px;
-  font-weight: 720;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-}
-
-.ring-center-slot {
-  margin-top: 1px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.ring-center-reset {
-  margin-top: 2px;
-  font-size: 8.5px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--qd-label);
-}
-
 .ring-card-header {
-  margin-top: 6px;
+  margin-top: 3px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2020,7 +2133,7 @@ button {
 }
 
 .ring-card-name {
-  font-size: 12px;
+  font-size: 10.5px;
   font-weight: 640;
   letter-spacing: -0.01em;
   color: var(--qd-text);
@@ -2029,35 +2142,26 @@ button {
   text-overflow: ellipsis;
 }
 
-.ring-card-plan {
-  font-size: 9px;
-  font-weight: 620;
-  padding: 1px 4.5px;
-  border-radius: 4px;
-  background: var(--qd-plan-chip);
-  color: var(--qd-plan-chip-text);
-  letter-spacing: 0.02em;
-  flex-shrink: 0;
-}
-
 .ring-legend {
-  margin-top: 7px;
+  margin-top: 3px;
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   width: 100%;
+  min-height: 30px;
 }
 
 .ring-pill {
   display: inline-flex;
   align-items: center;
-  gap: 3.5px;
-  padding: 2px 5.5px;
-  border-radius: 6px;
+  gap: 2.5px;
+  padding: 1px 3.5px;
+  border-radius: 5px;
   background: var(--qd-hover);
   border: 1px solid var(--qd-hairline);
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-variant-numeric: tabular-nums;
   color: var(--qd-secondary);
   cursor: pointer;
@@ -2080,8 +2184,8 @@ button {
 }
 
 .ring-pill-dot {
-  width: 5.5px;
-  height: 5.5px;
+  width: 4.5px;
+  height: 4.5px;
   border-radius: 999px;
   background: var(--ring-color);
   flex-shrink: 0;

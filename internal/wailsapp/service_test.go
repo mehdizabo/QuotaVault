@@ -18,6 +18,7 @@ import (
 	"github.com/jungdosa/QuotaDock/internal/model"
 	"github.com/jungdosa/QuotaDock/internal/provider"
 	"github.com/jungdosa/QuotaDock/internal/settings"
+	"github.com/jungdosa/QuotaDock/internal/wallet"
 )
 
 func testCatalog(t *testing.T) *i18n.Catalog {
@@ -496,6 +497,23 @@ func TestConnectionInfoMetadata(t *testing.T) {
 	if tokenharbor.SupportsSignIn {
 		t.Error("tokenharbor has no in-app sign-in")
 	}
+
+	opendesign := byProvider["opendesign"].Connection
+	if len(opendesign.SupportedMethods) != 1 || opendesign.SupportedMethods[0] != settings.ConnectionMethodAuth {
+		t.Errorf("opendesign methods = %v, want [auth]", opendesign.SupportedMethods)
+	}
+	if opendesign.DocsURL != "https://open-design.ai/cloud/" {
+		t.Errorf("opendesign docs = %q", opendesign.DocsURL)
+	}
+	if opendesign.SignInCommand != "" || opendesign.InstallCommand != "" {
+		t.Errorf("opendesign commands = %q/%q, want empty", opendesign.InstallCommand, opendesign.SignInCommand)
+	}
+	if opendesign.HelpTitle == "" || opendesign.HelpBody == "" || opendesign.HelpRetry == "" {
+		t.Error("opendesign help text is incomplete")
+	}
+	if opendesign.SupportsSignIn {
+		t.Error("opendesign sign-in needs the embedded webview, so it must report unsupported when webAuthAvailable is false")
+	}
 }
 
 func TestGetProviderSVGs(t *testing.T) {
@@ -503,7 +521,7 @@ func TestGetProviderSVGs(t *testing.T) {
 	svgs := service.GetProviderSVGs()
 	for _, key := range []string{
 		"claude", "codex", "antigravity-gemini", "antigravity-claude",
-		"grok", "opencode", "tokenharbor", "claude-color", "gemini-color",
+		"grok", "opencode", "tokenharbor", "sideren", "opendesign", "claude-color", "gemini-color",
 	} {
 		svg, ok := svgs[key]
 		if !ok {
@@ -940,6 +958,112 @@ func TestServiceInspectWithoutProviders(t *testing.T) {
 	}
 }
 
+// TestWalletLaneFollowsTheSavedEntries checks the lane wiring: no saved key
+// means no lane, one saved key draws it with its own name and mark.
+func TestWalletLaneFollowsTheSavedEntries(t *testing.T) {
+	if laneIsVisible(model.ProviderWallet, settings.Default(), false) {
+		t.Fatal("an empty wallet must not draw a lane")
+	}
+	config := settings.Default()
+	config.WalletEntries = []wallet.Entry{{ID: "prova", Label: "Prova", Endpoint: "https://example.com"}}
+	if !laneIsVisible(model.ProviderWallet, config, false) {
+		t.Fatal("a saved key must draw the wallet lane")
+	}
+	dto := buildLane(
+		LaneState{Provider: model.ProviderWallet, Status: model.StatusConnected},
+		config, testCatalog(t), i18n.English, i18n.English, time.Now(), false, false, SnapshotMeta{},
+	)
+	if dto.Name != "Wallet" || dto.IconKind != "wallet" {
+		t.Fatalf("lane = %+v", dto)
+	}
+}
+
+// TestClearAccountSessionWipesOneSlot checks that clearing an account erases
+// only that slot's browser profile, works for OpenDesign, and that an id
+// outside the app-owned sessions is refused (it becomes a path component).
+func TestClearAccountSessionWipesOneSlot(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	service, _ := newPersistentService(t)
+
+	dataDir := filepath.Join(home, "Library", "Caches", "QuotaDock")
+	slot := webviewProfileDir(dataDir, model.ProviderClaude3)
+	other := webviewProfileDir(dataDir, model.ProviderClaude4)
+	design := webviewProfileDir(dataDir, model.ProviderOpenDesign)
+	for _, dir := range []string{slot, other, design} {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatalf("seed %s: %v", dir, err)
+		}
+	}
+
+	if err := service.ClearAccountSession(string(model.ProviderClaude3)); err != nil {
+		t.Fatalf("clear: %v", err)
+	}
+	if _, err := os.Stat(slot); !os.IsNotExist(err) {
+		t.Fatalf("cleared slot still present: %v", err)
+	}
+	if _, err := os.Stat(other); err != nil {
+		t.Fatalf("another slot was touched: %v", err)
+	}
+	if err := service.ClearAccountSession(string(model.ProviderOpenDesign)); err != nil {
+		t.Fatalf("clear opendesign: %v", err)
+	}
+	if _, err := os.Stat(design); !os.IsNotExist(err) {
+		t.Fatalf("opendesign session still present: %v", err)
+	}
+	for _, refused := range []string{string(model.ProviderCodex), "../../etc"} {
+		if err := service.ClearAccountSession(refused); err == nil {
+			t.Fatalf("%s must be refused", refused)
+		}
+	}
+}
+
+// TestWalletEntriesStoreSecretsOutsideTheSettingsFile checks the split: the
+// keychain keeps the secret, the settings file keeps only its preview.
+func TestWalletEntriesStoreSecretsOutsideTheSettingsFile(t *testing.T) {
+	store := wallet.NewMemoryStore()
+	settingsPath := filepath.Join(t.TempDir(), "settings.json")
+	service := NewService(ServiceOptions{
+		Catalog:        testCatalog(t),
+		SystemLanguage: i18n.English,
+		Config:         settings.Default(),
+		SettingsPath:   settingsPath,
+		WalletStore:    store,
+	})
+
+	snapshot, err := service.SaveWalletEntry("OpenRouter", "https://openrouter.ai/api/v1", "sk-or-abcdefgh1234")
+	if err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	entries := snapshot.Config.WalletEntries
+	if len(entries) != 1 || entries[0].ID != "openrouter" || entries[0].Preview != "sk••••1234" {
+		t.Fatalf("entries = %+v", entries)
+	}
+	raw, err := os.ReadFile(settingsPath)
+	if err != nil {
+		t.Fatalf("read settings: %v", err)
+	}
+	if strings.Contains(string(raw), "abcdefgh1234") {
+		t.Fatal("the secret leaked into the settings file")
+	}
+	if secret, err := store.Load("openrouter"); err != nil || secret != "sk-or-abcdefgh1234" {
+		t.Fatalf("stored secret = %q, %v", secret, err)
+	}
+	if _, err := service.SaveWalletEntry("OpenRouter", "https://other.example", "another"); !errors.Is(err, wallet.ErrDuplicate) {
+		t.Fatalf("duplicate err = %v", err)
+	}
+	snapshot, err = service.DeleteWalletEntry("openrouter")
+	if err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if len(snapshot.Config.WalletEntries) != 0 {
+		t.Fatalf("entries after delete = %+v", snapshot.Config.WalletEntries)
+	}
+	if _, err := store.Load("openrouter"); !errors.Is(err, wallet.ErrNotFound) {
+		t.Fatalf("secret after delete = %v", err)
+	}
+}
+
 // TestBoundMethodSurface pins the exact method set the frontend calls through
 // Call.ByName. A renamed or newly exported method would silently break the
 // bridge, so the surface is asserted rather than assumed.
@@ -973,6 +1097,12 @@ func TestBoundMethodSurface(t *testing.T) {
 		"RebuildAndRelaunch":  {in: 0, out: 1, errors: true},
 		"QuitApp":             {in: 0, out: 0},
 		"GetProviderSVGs":     {in: 0, out: 1},
+		"ClearAccountSession": {in: 1, out: 1, errors: true},
+		"OpenSettings":        {in: 0, out: 0},
+		"SaveWalletEntry":     {in: 3, out: 2, errors: true},
+		"DeleteWalletEntry":   {in: 1, out: 2, errors: true},
+		"CopyWalletEntryKey":  {in: 1, out: 1, errors: true},
+		"CheckWalletEntry":    {in: 1, out: 2, errors: true},
 	}
 
 	serviceType := reflect.TypeOf(&Service{})
@@ -982,7 +1112,7 @@ func TestBoundMethodSurface(t *testing.T) {
 		method := serviceType.Method(i)
 		expected, ok := want[method.Name]
 		if !ok {
-			t.Errorf("unexpected exported method %q: the bound surface must stay at 23", method.Name)
+			t.Errorf("unexpected exported method %q: the bound surface must stay at 29", method.Name)
 			continue
 		}
 		seen[method.Name] = true
@@ -1005,8 +1135,8 @@ func TestBoundMethodSurface(t *testing.T) {
 			t.Errorf("bound method %q is missing", name)
 		}
 	}
-	if len(want) != 23 {
-		t.Fatalf("the contract is 23 methods, the test knows %d", len(want))
+	if len(want) != 29 {
+		t.Fatalf("the contract is 29 methods, the test knows %d", len(want))
 	}
 }
 
@@ -1174,5 +1304,143 @@ func TestLookPathInResolvesPnpm(t *testing.T) {
 	}
 	if _, err := lookPathIn("definitely-not-a-real-binary", rebuildPathEnv(os.Environ())); err == nil {
 		t.Fatal("an unknown binary must not resolve")
+	}
+}
+
+type fakeWebSignIn struct {
+	started chan model.ProviderID
+	block   chan struct{}
+	result  error
+}
+
+func (f *fakeWebSignIn) SignIn(ctx context.Context, id model.ProviderID) error {
+	f.started <- id
+	select {
+	case <-f.block:
+		return f.result
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func TestWebAuthSignInAndCancel(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	web := &fakeWebSignIn{
+		started: make(chan model.ProviderID, 2),
+		block:   make(chan struct{}),
+	}
+	service := NewService(ServiceOptions{
+		WebSignIn:        web,
+		WebAuthAvailable: true,
+		Catalog:          testCatalog(t),
+		SystemLanguage:   i18n.English,
+		Config:           settings.Default(),
+		SettingsPath:     path,
+		Platform:         "darwin",
+	})
+
+	snapshot := service.GetSnapshot()
+	if !snapshot.WebAuthAvailable {
+		t.Fatal("expected WebAuthAvailable=true in snapshot")
+	}
+	for _, lane := range snapshot.Lanes {
+		if lane.Provider == string(model.ProviderClaude) && !lane.Connection.SupportsSignIn {
+			t.Fatal("claude must report SupportsSignIn when webAuthAvailable is true")
+		}
+	}
+
+	if err := service.SignInProvider(string(model.ProviderClaudeAuth)); err != nil {
+		t.Fatalf("SignInProvider(claude-auth): %v", err)
+	}
+	select {
+	case id := <-web.started:
+		if id != model.ProviderClaudeAuth {
+			t.Fatalf("started id = %q, want claude-auth", id)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("web sign-in did not start")
+	}
+
+	if err := service.SignInProvider(string(model.ProviderClaude)); !errors.Is(err, ErrSignInInProgress) {
+		t.Fatalf("concurrent SignInProvider err = %v, want ErrSignInInProgress", err)
+	}
+
+	service.CancelSignIn(string(model.ProviderClaudeAuth))
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		service.signInMu.Lock()
+		busy := service.signingIn
+		service.signInMu.Unlock()
+		if !busy {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	// OpenDesign also dispatches through WebSignIn when the webview runtime is available.
+	if err := service.SignInProvider(string(model.ProviderOpenDesign)); err != nil {
+		t.Fatalf("SignInProvider(opendesign): %v", err)
+	}
+	select {
+	case id := <-web.started:
+		if id != model.ProviderOpenDesign {
+			t.Fatalf("started id = %q, want opendesign", id)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("opendesign sign-in did not start")
+	}
+
+	// Finish the OpenDesign sign-in and wait for the slot to clear before
+	// starting the Claude sign-in.
+	close(web.block)
+	deadline = time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		service.signInMu.Lock()
+		busy := service.signingIn
+		service.signInMu.Unlock()
+		if !busy {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	// Signing into claude (account #1) switches it to Auth on success.
+	if err := service.SignInProvider(string(model.ProviderClaude)); err != nil {
+		t.Fatalf("SignInProvider(claude): %v", err)
+	}
+	select {
+	case id := <-web.started:
+		if id != model.ProviderClaude {
+			t.Fatalf("started id = %q, want claude", id)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("claude sign-in did not start")
+	}
+	deadline = time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if SelectedConnectionMethod(service.configValue(), model.ProviderClaude) == settings.ConnectionMethodAuth {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("claude method after browser sign-in = %q, want auth", SelectedConnectionMethod(service.configValue(), model.ProviderClaude))
+}
+
+func TestWebviewProfileDirsAreDisjoint(t *testing.T) {
+	base := t.TempDir()
+	ids := append([]model.ProviderID{}, model.ClaudeAccountIDs()...)
+	ids = append(ids, model.ProviderOpenDesign)
+	dirs := make([]string, 0, len(ids))
+	for _, id := range ids {
+		dir := webviewProfileDir(base, id)
+		if dir == "" {
+			t.Fatalf("empty profile dir for %q", id)
+		}
+		for _, other := range dirs {
+			if dir == other || strings.HasPrefix(dir, other+string(os.PathSeparator)) || strings.HasPrefix(other, dir+string(os.PathSeparator)) {
+				t.Fatalf("profile dirs overlap: %q vs %q", dir, other)
+			}
+		}
+		dirs = append(dirs, dir)
 	}
 }

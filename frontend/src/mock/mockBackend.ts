@@ -152,6 +152,51 @@ const LANE_SEEDS: LaneSeed[] = [
     ],
   },
   {
+    provider: "sideren",
+    name: "Sideren",
+    displayName: "Sideren",
+    plan: "GO",
+    status: "connected",
+    colorKey: "sideren",
+    iconKind: "sideren",
+    credits: { balance: 4.25, balanceText: "$4.25", resetCredits: 0, hasResetCredits: false, show: true },
+    rows: [
+      { label: "5h", percent: 12, windowMinutes: 300 },
+      { label: "Weekly", percent: 34, windowMinutes: 10080 },
+      { label: "Monthly", percent: 56, windowMinutes: 43200 },
+    ],
+  },
+  {
+    provider: "opendesign",
+    name: "OpenDesign",
+    displayName: "OpenDesign",
+    plan: "PRO",
+    status: "connected",
+    colorKey: "opendesign",
+    iconKind: "opendesign",
+    methods: ["auth"],
+    activeMethod: "auth",
+    credits: { balance: 12.5, balanceText: "$12.50", resetCredits: 0, hasResetCredits: false, show: true },
+    rows: [
+      { label: "5h", percent: 24, windowMinutes: 300 },
+      { label: "Weekly", percent: 48, windowMinutes: 10080 },
+    ],
+  },
+  {
+    provider: "wallet",
+    name: "Wallet",
+    displayName: "Wallet",
+    plan: "UNKNOWN",
+    status: "connected",
+    colorKey: "wallet",
+    iconKind: "wallet",
+    credits: { balance: 40, balanceText: "$40.00", resetCredits: 0, hasResetCredits: false, show: true },
+    rows: [
+      { label: "OpenRouter $30.00", percent: 75, windowMinutes: 300 },
+      { label: "DeepSeek $10.00", percent: 25, windowMinutes: 10080 },
+    ],
+  },
+  {
     provider: "grok",
     name: "Grok",
     displayName: "Grok",
@@ -198,6 +243,16 @@ const CONNECTION_HELP: Record<string, { title: string; body: string; retry: stri
     body: "The official Token Harbor CLI must be installed and signed in. QuotaDock reads only the key the CLI already stored.",
     retry: "Run tokenharbor --version, sign in with tokenharbor auth login, then reconnect.",
   },
+  sideren: {
+    title: "Sideren",
+    body: "QuotaDock reads your Sideren key from ~/.config/opencode/opencode.json or SIDEREN_API_KEY and asks api.sideren.io for the plan windows and wallet balance.",
+    retry: "Check the key on sideren.io/dashboard, then reconnect.",
+  },
+  opendesign: {
+    title: "OpenDesign",
+    body: "Sign in to OpenDesign Cloud (including Google SSO) inside QuotaDock to read your Coding Plan windows (5h, 7d) and wallet balance.",
+    retry: "Sign in again if the session expired, then reconnect.",
+  },
 };
 
 function classify(
@@ -228,7 +283,14 @@ function humanCountdown(minutesLeft: number): string {
 }
 
 class MockBackend {
-  private config: Config = { ...DEFAULT_CONFIG, providerColors: { ...DEFAULT_CONFIG.providerColors }, laneOrder: [...(DEFAULT_CONFIG.laneOrder ?? [])] };
+  private config: Config = {
+    ...DEFAULT_CONFIG,
+    providerColors: { ...DEFAULT_CONFIG.providerColors },
+    laneOrder: [...(DEFAULT_CONFIG.laneOrder ?? [])],
+    walletEntries: [
+      { id: "openrouter", label: "OpenRouter", endpoint: "https://openrouter.ai/api/v1", preview: "sk••••abcd" },
+    ],
+  };
   private listeners = new Set<(snapshot: AppSnapshot) => void>();
   private jitter = 0;
   private updateStatus: UpdateStatusDTO = {
@@ -339,7 +401,9 @@ class MockBackend {
                 ? "opencode auth login"
                 : seed.provider === "tokenharbor"
                   ? "tokenharbor auth login"
-                  : "claude",
+                  : seed.provider === "sideren" || seed.provider === "opendesign"
+                    ? ""
+                    : "claude",
         installCommand:
           seed.provider === "codex"
             ? "npm install -g @openai/codex"
@@ -349,13 +413,15 @@ class MockBackend {
                 ? "npm install -g opencode-ai"
                 : seed.provider === "tokenharbor"
                   ? "npm install -g tokenharbor"
-                  : "npm install -g @anthropic-ai/claude-code",
+                  : seed.provider === "sideren" || seed.provider === "opendesign"
+                    ? ""
+                    : "npm install -g @anthropic-ai/claude-code",
         searchPaths: "/opt/homebrew/bin, /usr/local/bin, ~/.local/bin",
         docsURL: "https://github.com/jungdosa/QuotaDock#connections",
         helpTitle: t(`help.${helpKey}_title`, help.title),
         helpBody: t(`help.${helpKey}`, help.body),
         helpRetry: t(`help.${helpKey}_retry`, help.retry),
-        supportsSignIn: seed.provider === "codex" || seed.provider === "claude",
+        supportsSignIn: seed.provider === "codex" || seed.provider === "claude" || seed.provider === "opendesign",
       },
     };
   }
@@ -397,6 +463,10 @@ class MockBackend {
         return this.config.showOpencode;
       case "tokenharbor":
         return this.config.showTokenHarbor;
+      case "sideren":
+        return this.config.showSideren;
+      case "opendesign":
+        return this.config.showOpenDesign;
       default:
         return true;
     }
@@ -468,6 +538,34 @@ class MockBackend {
       connectionMethods: { ...this.config.connectionMethods, [provider]: method },
     };
     return this.publish();
+  }
+
+  saveWalletEntry(label: string, endpoint: string, secret: string): AppSnapshot {
+    const trimmed = label.trim();
+    const id = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const preview = secret.length > 6 ? secret.slice(0, 2) + "••••" + secret.slice(-4) : "••••";
+    this.config = {
+      ...this.config,
+      walletEntries: [
+        ...(this.config.walletEntries ?? []),
+        { id, label: trimmed, endpoint: endpoint.trim(), preview },
+      ],
+    };
+    return this.publish();
+  }
+
+  deleteWalletEntry(id: string): AppSnapshot {
+    this.config = {
+      ...this.config,
+      walletEntries: (this.config.walletEntries ?? []).filter((entry) => entry.id !== id),
+    };
+    return this.publish();
+  }
+
+  copyWalletEntryKey(_id: string): void {}
+
+  checkWalletEntry(_id: string): string {
+    return "$12.34";
   }
 
   checkUpdate(): Promise<UpdateStatusDTO> {

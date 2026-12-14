@@ -45,8 +45,9 @@ type allowance struct {
 
 // NormalizeAllowance maps the endpoint's document onto the two allowance
 // windows QuotaDock renders. The plan limit exists only while the account is
-// on a plan; the free limit is the sub-allowance that keeps answering when it
-// is not, so it is always emitted for a free account or once it has been used.
+// on a plan; the free limit is a separate bucket, emitted whenever the
+// endpoint reports it (a zero is a real reading), when it is exhausted, or
+// when the account is not on a plan at all.
 func NormalizeAllowance(raw []byte, fetchedAt time.Time) (model.UsageSnapshot, error) {
 	var document allowance
 	if err := json.Unmarshal(raw, &document); err != nil {
@@ -74,11 +75,7 @@ func NormalizeAllowance(raw []byte, fetchedAt time.Time) (model.UsageSnapshot, e
 			"plan", "Plan", document.PlanUsedPercent, windowMinutes, resetsAt))
 	}
 
-	usedPercent := 0.0
-	if document.UsedPercent != nil {
-		usedPercent = *document.UsedPercent
-	}
-	if usedPercent > 0 || document.Exhausted || !document.OnPlan {
+	if document.UsedPercent != nil || document.Exhausted || !document.OnPlan {
 		limit := allowanceLimit("free", "Free", document.UsedPercent, windowMinutes, resetsAt)
 		// The free tier is reported as unavailable and carries no figure:
 		// show a dash instead of a confident zero.

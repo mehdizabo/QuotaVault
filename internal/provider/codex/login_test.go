@@ -94,7 +94,16 @@ func TestIsolatedCodexProcessesAndBrowserLoginProtocol(t *testing.T) {
 			t.Fatal(err)
 		}
 		var got struct{ Home, Cwd string }
-		if json.Unmarshal(raw, &got) != nil || !strings.EqualFold(filepath.Clean(got.Home), filepath.Clean(home)) || !strings.EqualFold(filepath.Clean(got.Cwd), filepath.Clean(home)) {
+		// The child reports the path it actually runs in; on macOS t.TempDir()
+		// sits under /var, a symlink to /private/var, so both sides are
+		// resolved before comparing.
+		resolved := func(path string) string {
+			if real, err := filepath.EvalSymlinks(path); err == nil {
+				path = real
+			}
+			return filepath.Clean(path)
+		}
+		if json.Unmarshal(raw, &got) != nil || !strings.EqualFold(resolved(got.Home), resolved(home)) || !strings.EqualFold(resolved(got.Cwd), resolved(home)) {
 			t.Fatal("child home or working directory was not isolated")
 		}
 	}

@@ -124,6 +124,12 @@ func TestAuthWebNavigationAllowlist(t *testing.T) {
 		"https://challenges.cloudflare.com.claude.ai/",
 		"https://accounts.x.ai/sign-in",
 		"https://grok.com/?_s=usage",
+		"https://open-design.ai/cloud/login",
+		"https://amr-api.open-design.ai/api/v1/auth/google/start",
+		"https://accounts.google.com/o/oauth2/v2/auth",
+		"https://gds.google.com/web/chip",
+		"https://consent.google.com/",
+		"https://accounts.youtube.com/accounts/SetSID",
 	} {
 		if !IsAllowedAuthWebNavigationURL(value) {
 			t.Errorf("expected auth navigation URL to be allowed: %s", value)
@@ -137,6 +143,7 @@ func TestAuthWebNavigationAllowlist(t *testing.T) {
 		"https://claude.ai:8443/",
 		"https://192.168.0.1/",
 		"https://openai.com/",
+		"https://www.google.com/search?q=test",
 	} {
 		if IsAllowedAuthWebNavigationURL(value) {
 			t.Errorf("expected auth navigation URL to be rejected: %s", value)
@@ -148,6 +155,9 @@ func TestAuthWebFetchAllowlistIsExactHost(t *testing.T) {
 	for _, value := range []string{
 		"https://claude.ai/api/organizations",
 		"https://grok.com/api/usage",
+		"https://open-design.ai/cloud/",
+		"https://amr-api.open-design.ai/api/v1/workspaces",
+		"https://amr-api.open-design.ai/api/v1/workspaces/ws_1/billing/snapshot",
 	} {
 		if !IsAllowedAuthWebFetchURL(value) {
 			t.Errorf("expected auth fetch URL to be allowed: %s", value)
@@ -159,6 +169,8 @@ func TestAuthWebFetchAllowlistIsExactHost(t *testing.T) {
 		"https://auth.anthropic.com/oauth",
 		"https://www.claude.ai/api/organizations",
 		"https://accounts.x.ai/",
+		"https://accounts.google.com/o/oauth2/v2/auth",
+		"https://www.open-design.ai/cloud/",
 		"http://claude.ai/api/organizations",
 		"https://claude.ai.evil.invalid/api/organizations",
 		"https://user@claude.ai/api/organizations",

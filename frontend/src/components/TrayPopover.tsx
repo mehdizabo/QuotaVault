@@ -101,6 +101,20 @@ export function TrayPopover() {
 
   const width = active.length <= 1 ? 268 : 356;
 
+  // Cmd+, opens settings in the main window: the popover has no settings of
+  // its own. The native key binding may consume the press first; this covers
+  // the webview-first case.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === ",") {
+        event.preventDefault();
+        void bridge.openSettings();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;

@@ -25,6 +25,8 @@ func DemoConfig(config settings.Config) settings.Config {
 		"antigravity-gemini": "violet",
 		"opencode":           "cyan",
 		"tokenharbor":        "emerald",
+		"sideren":            "sky",
+		"opendesign":         "indigo",
 	}
 	config.ShowClaude = true
 	config.ShowCodex = true
@@ -32,6 +34,8 @@ func DemoConfig(config settings.Config) settings.Config {
 	config.ShowAGClaude = true
 	config.ShowOpencode = true
 	config.ShowTokenHarbor = true
+	config.ShowSideren = true
+	config.ShowOpenDesign = true
 	config.DisplayMode = settings.ModeNormal
 	return config.Validated()
 }
@@ -104,6 +108,32 @@ func DemoViewState() ViewState {
 				Rows: []UsageRowState{
 					demoRow("주간", 42, 10080, "4d 12h", "초기화 7.29 00:00", 64.29),
 					demoRow("무료", 12, 10080, "4d 12h", "초기화 7.29 00:00", 88.00),
+				},
+			},
+			{
+				Provider:  model.ProviderSideren,
+				Name:      "Sideren",
+				Plan:      model.Plan("GO"),
+				Status:    model.StatusConnected,
+				FetchedAt: time.Date(2026, time.July, 24, 12, 33, 0, 0, time.Local),
+				Credits:   &model.Credits{Balance: 4.25, Currency: "USD", HasCredits: true},
+				Rows: []UsageRowState{
+					demoRow("5h", 12, 300, "4h 10m", "reset 7.24 16:43", 30.00),
+					demoRow("Weekly", 34, 10080, "4d 12h", "reset 7.29 00:00", 64.29),
+					demoRow("Monthly", 56, 43200, "12d", "reset 8.12 00:00", 40.00),
+				},
+			},
+			{
+				Provider:  model.ProviderOpenDesign,
+				Name:      "OpenDesign",
+				Plan:      model.Plan("PRO"),
+				Status:    model.StatusConnected,
+				Source:    model.SourceWebSignIn,
+				FetchedAt: time.Date(2026, time.July, 24, 12, 33, 0, 0, time.Local),
+				Credits:   &model.Credits{Balance: 12.50, Currency: "USD", HasCredits: true},
+				Rows: []UsageRowState{
+					demoRow("5h", 18, 300, "3h 40m", "reset 7.24 16:13", 82.00),
+					demoRow("Weekly", 41, 10080, "4d 12h", "reset 7.29 00:00", 59.00),
 				},
 			},
 		},

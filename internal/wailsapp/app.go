@@ -24,8 +24,13 @@ import (
 	codexprovider "github.com/jungdosa/QuotaDock/internal/provider/codex"
 	grokprovider "github.com/jungdosa/QuotaDock/internal/provider/grok"
 	opencodeprovider "github.com/jungdosa/QuotaDock/internal/provider/opencode"
+	opendesignprovider "github.com/jungdosa/QuotaDock/internal/provider/opendesign"
+	siderenprovider "github.com/jungdosa/QuotaDock/internal/provider/sideren"
 	tokenharborprovider "github.com/jungdosa/QuotaDock/internal/provider/tokenharbor"
+	walletprovider "github.com/jungdosa/QuotaDock/internal/provider/wallet"
 	"github.com/jungdosa/QuotaDock/internal/settings"
+	"github.com/jungdosa/QuotaDock/internal/wallet"
+	"github.com/jungdosa/QuotaDock/internal/webview"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -40,6 +45,9 @@ const (
 	popoverOffset        = 6
 	popoverToggleGuard   = 250 * time.Millisecond
 	windowMoveDebounce   = 400 * time.Millisecond
+	// providerWarmupRefresh delays the post-startup second measurement so a
+	// background CLI probe (Antigravity's agy) has time to publish.
+	providerWarmupRefresh = 12 * time.Second
 )
 
 // RunOptions is everything the host supplies that the backend cannot know: the
@@ -105,13 +113,17 @@ func Run(opts RunOptions) error {
 
 	// In demo mode no provider is ever constructed: the fixture is the only
 	// source of data, so a review run cannot touch a real account.
+	webAuthAvailable := webview.DetectRuntime().Present
 	var (
 		controller  *Controller
 		codexSignIn CodexSignIn
+		webSignIn   WebSignIn
 		providerSet Coordinator
 	)
+	walletSource := wallet.NewSource(wallet.NewKeyringStore(appID))
+	walletSource.Set(config.WalletEntries)
 	if !flags.demo {
-		providerSet, codexSignIn, err = buildProviders(config)
+		providerSet, codexSignIn, webSignIn, err = buildProviders(config, walletSource)
 		if err != nil {
 			return err
 		}
@@ -119,22 +131,21 @@ func Run(opts RunOptions) error {
 	}
 
 	service := NewService(ServiceOptions{
-		Controller:     controller,
-		CodexSignIn:    codexSignIn,
-		Catalog:        catalog,
-		SystemLanguage: systemLanguage,
-		Config:         config,
-		SettingsPath:   settingsPath,
-		Demo:           flags.demo,
-		FirstRun:       firstRun,
-		Version:        opts.Version,
-		Platform:       platformName(),
-		DevMode:        devMode,
-		DevRepoDir:     devRepoDir,
-		// The embedded auth webview that serves the Claude browser sign-in is
-		// not part of this backend yet, so the Auth route reports itself as
-		// unavailable instead of failing at the last step.
-		WebAuthAvailable: false,
+		Controller:       controller,
+		CodexSignIn:      codexSignIn,
+		WebSignIn:        webSignIn,
+		WalletStore:      walletSource.Store(),
+		Catalog:          catalog,
+		SystemLanguage:   systemLanguage,
+		Config:           config,
+		SettingsPath:     settingsPath,
+		Demo:             flags.demo,
+		FirstRun:         firstRun,
+		Version:          opts.Version,
+		Platform:         platformName(),
+		DevMode:          devMode,
+		DevRepoDir:       devRepoDir,
+		WebAuthAvailable: webAuthAvailable,
 	})
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -349,6 +360,13 @@ func Run(opts RunOptions) error {
 		tray.SetTooltip(BuildTrayTooltip(service.stateValue(), cfg, systemLanguage, time.Now()))
 	}
 
+	// Cmd+, is the macOS Settings shortcut: it toggles the settings surface in
+	// the main window from whichever QuotaDock window has focus.
+	app.KeyBinding.Add("cmd+,", func(application.Window) {
+		app.Event.Emit(ToggleSettingsEvent)
+		showWindow()
+	})
+
 	syncAutostart := func(cfg settings.Config) {
 		if flags.demo || flags.portable {
 			return
@@ -393,6 +411,7 @@ func Run(opts RunOptions) error {
 		ApplyAutostart: syncAutostart,
 		SyncTray:       syncTray,
 		ApplySchedule:  scheduledRefresh,
+		ApplyWallet:    walletSource.Set,
 		UpdateTooltip: func(tooltip string) {
 			tray.SetTooltip(tooltip)
 		},
@@ -404,6 +423,11 @@ func Run(opts RunOptions) error {
 		},
 		ShowWindow:     showWindow,
 		OpenMainWindow: openMainFromPopover,
+		OpenSettings: func() {
+			emitSettings(app)
+			showWindow()
+			hidePopover()
+		},
 		ResizePopover: func(width, height int) {
 			if popover == nil {
 				return
@@ -467,6 +491,18 @@ func Run(opts RunOptions) error {
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		if !flags.demo {
 			go service.Refresh()
+			// Providers that warm up asynchronously (the Antigravity agy
+			// probe publishes only when its process finishes) miss the first
+			// pass. One extra pass a few seconds later lands their reading
+			// without a manual rescan and without waiting a whole interval.
+			go func() {
+				select {
+				case <-time.After(providerWarmupRefresh):
+				case <-ctx.Done():
+					return
+				}
+				service.Refresh()
+			}()
 		}
 	})
 	if flags.demo {
@@ -591,22 +627,71 @@ func activationPolicy(config settings.Config) application.ActivationPolicy {
 	return application.ActivationPolicyAccessory
 }
 
-// buildProviders constructs the five provider families.
-func buildProviders(config settings.Config) (Coordinator, CodexSignIn, error) {
+type webSignInRouter map[model.ProviderID]func(context.Context) error
+
+func (r webSignInRouter) SignIn(ctx context.Context, id model.ProviderID) error {
+	fn, ok := r[id]
+	if !ok || fn == nil {
+		return fmt.Errorf("%w: %s", ErrSignInUnsupported, id)
+	}
+	return fn(ctx)
+}
+
+func webviewProfileDir(dataDir string, id model.ProviderID) string {
+	if dataDir == "" {
+		return ""
+	}
+	// Keep the original second-account folder so existing browser sessions stay
+	// signed in. Every other lane gets its own disjoint sibling folder so
+	// os.Stat(dir) never confuses one account's profile with another.
+	if id == model.ProviderClaudeAuth {
+		return filepath.Join(dataDir, webview.DefaultUserDataDir)
+	}
+	return filepath.Join(dataDir, "webview-accounts", string(id))
+}
+
+// buildProviders constructs the provider families and their browser sign-in hooks.
+func buildProviders(config settings.Config, walletSource *wallet.Source) (Coordinator, CodexSignIn, WebSignIn, error) {
 	// Provider stdout/stderr can contain response bodies, account data, and
 	// absolute CLI paths. Structured provider events are the safe record.
 	processLog := func(string) {}
 
+	dataDir := ""
+	if resolved, err := diagnostics.LocalDataDirectory(); err == nil {
+		dataDir = resolved
+	}
+
+	webSignIns := make(webSignInRouter)
 	claudeProvider := claudeprovider.New(claudeprovider.NewCLIClient(processLog), claudeprovider.MinimumCLIVersion)
 	claudeProvider.SetSourceMode(config.ConnectionMethods[string(model.ProviderClaude)])
+	if webview.DetectRuntime().Present && dataDir != "" {
+		claude2 := claudeprovider.NewWebAuthFetcher(webviewProfileDir(dataDir, model.ProviderClaudeAuth))
+		claudeProvider.SetWebAuth(claude2)
+		webSignIns[model.ProviderClaudeAuth] = claude2.SignIn
+
+		for _, id := range []model.ProviderID{model.ProviderClaude, model.ProviderClaude3, model.ProviderClaude4, model.ProviderClaude5} {
+			fetcher := claudeprovider.NewWebAuthFetcher(webviewProfileDir(dataDir, id))
+			claudeProvider.SetAccountWebAuth(id, fetcher)
+			webSignIns[id] = fetcher.SignIn
+		}
+	}
 
 	codexRoot := ""
-	if dataDir, err := diagnostics.LocalDataDirectory(); err == nil {
+	if dataDir != "" {
 		codexRoot = filepath.Join(dataDir, "codex-accounts")
 	}
 	codexAccounts := codexprovider.NewAccounts(codexRoot, processLog)
 	for _, id := range model.CodexAccountIDs() {
 		codexAccounts.SetSourceMode(id, config.ConnectionMethods[string(id)])
+	}
+
+	openDesignDir := ""
+	if dataDir != "" {
+		openDesignDir = webviewProfileDir(dataDir, model.ProviderOpenDesign)
+	}
+	openDesignProvider := opendesignprovider.New(openDesignDir)
+	if webview.DetectRuntime().Present && openDesignDir != "" {
+		webSignIns[model.ProviderOpenDesign] = openDesignProvider.SignIn
 	}
 
 	coordinator := provider.Coordinator{Providers: map[model.ProviderID]model.Provider{
@@ -616,8 +701,15 @@ func buildProviders(config settings.Config) (Coordinator, CodexSignIn, error) {
 		model.ProviderGrok:        grokprovider.New(nil, ""),
 		model.ProviderOpencode:    opencodeprovider.New(nil),
 		model.ProviderTokenHarbor: tokenharborprovider.New(nil),
+		model.ProviderSideren:     siderenprovider.New(nil),
+		model.ProviderOpenDesign:  openDesignProvider,
+		model.ProviderWallet:      walletprovider.New(walletSource),
 	}}
-	return coordinator, codexAccounts, nil
+	var webSignIn WebSignIn
+	if len(webSignIns) > 0 {
+		webSignIn = webSignIns
+	}
+	return coordinator, codexAccounts, webSignIn, nil
 }
 
 type runFlags struct {

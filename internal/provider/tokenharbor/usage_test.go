@@ -40,9 +40,9 @@ func TestNormalizeAllowanceMapsPlanAndFree(t *testing.T) {
 	}
 }
 
-func TestNormalizeAllowanceOmitsUnusedFreeTier(t *testing.T) {
-	// The live free-tier figure for a paying account is zero; that is not a
-	// window worth rendering next to the plan.
+func TestNormalizeAllowanceShowsZeroFreeTier(t *testing.T) {
+	// The free tier is its own bucket: a zero is a real reading and stays
+	// visible next to the plan.
 	body := `{"plan_name":"Agent Pass","on_plan":true,"used_pct":0,"plan_used_pct":42,` +
 		`"reset_at":"2026-12-19T12:00:00+00:00","period_started_at":"2026-12-12T12:00:00+00:00",` +
 		`"period_ends_at":"2026-12-19T12:00:00+00:00"}`
@@ -50,8 +50,11 @@ func TestNormalizeAllowanceOmitsUnusedFreeTier(t *testing.T) {
 	if err != nil {
 		t.Fatalf("normalize: %v", err)
 	}
-	if len(snapshot.Limits) != 1 || snapshot.Limits[0].ID != "plan" {
+	if len(snapshot.Limits) != 2 || snapshot.Limits[0].ID != "plan" || snapshot.Limits[1].ID != "free" {
 		t.Fatalf("limits = %+v", snapshot.Limits)
+	}
+	if free := snapshot.Limits[1]; free.UsedPercent != 0 || free.RemainingPercent != 100 {
+		t.Fatalf("free limit = %+v", free)
 	}
 }
 

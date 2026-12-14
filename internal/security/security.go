@@ -57,7 +57,7 @@ func isModulePath(match string) bool {
 
 // External URL matching is boundary-aware suffix matching, so allowing
 // github.com also allows its *.github.com subdomains.
-var officialDomains = []string{"anthropic.com", "claude.ai", "claude.com", "openai.com", "chatgpt.com", "google.com", "github.com", "x.ai", "opencode.ai", "tokenharbor.ai"}
+var officialDomains = []string{"anthropic.com", "claude.ai", "claude.com", "openai.com", "chatgpt.com", "google.com", "github.com", "x.ai", "opencode.ai", "tokenharbor.ai", "open-design.ai"}
 var providerRequestHosts = map[string]struct{}{
 	"api.anthropic.com":   {},
 	"grok.com":            {},
@@ -75,16 +75,32 @@ var updateRequestHosts = map[string]struct{}{
 }
 
 // authWebNavigationDomains are the domains an embedded auth WebView may
-// navigate to while the user signs in. Suffix matching admits the login and
-// Cloudflare-challenge subdomains claude.ai bounces through; it never widens
-// to where credentials are sent, which stays the exact-host fetch allowlist.
-var authWebNavigationDomains = []string{"claude.ai", "anthropic.com", "grok.com", "x.ai"}
+// navigate to while the user signs in. Suffix matching admits the login,
+// Google OAuth SSO, and Cloudflare-challenge subdomains providers bounce
+// through; it never widens to where credentials are sent, which stays the
+// exact-host fetch allowlist.
+var authWebNavigationDomains = []string{
+	"claude.ai",
+	"claude.com",
+	"anthropic.com",
+	"grok.com",
+	"x.ai",
+	"open-design.ai",
+	"accounts.google.com",
+	"gds.google.com",
+	"consent.google.com",
+	"accounts.youtube.com",
+	"myaccount.google.com",
+	"oauth2.googleapis.com",
+}
 
 // authWebFetchHosts are the exact hosts the hidden auth fetch may call. This
 // is the credentialed surface, so it is a closed set, not suffix-matched.
 var authWebFetchHosts = map[string]struct{}{
-	"claude.ai": {},
-	"grok.com":  {},
+	"claude.ai":              {},
+	"grok.com":               {},
+	"open-design.ai":         {},
+	"amr-api.open-design.ai": {},
 }
 
 // IsAllowedAuthWebNavigationURL gates where the visible sign-in WebView may

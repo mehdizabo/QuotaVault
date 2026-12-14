@@ -187,6 +187,16 @@ func NewSession(userDataDir string) *Session {
 	return &Session{userDataDir: userDataDir, messages: make(chan string, 16)}
 }
 
+// ClearProfile erases the saved browser session behind one profile directory.
+// The WebView2 user data folder is the directory itself, so removing it signs
+// the slot out; a window still holding it makes the removal fail instead.
+func ClearProfile(userDataDir string) error {
+	if userDataDir == "" {
+		return nil
+	}
+	return os.RemoveAll(userDataDir)
+}
+
 // reportScript posts every document's URL back to Go so navigation can be
 // observed without reaching into COM for the source address.
 const reportScript = `(function(){try{window.chrome.webview.postMessage(JSON.stringify({kind:"url",value:location.href}));}catch(e){}})();`
@@ -404,12 +414,34 @@ func (s *Session) Fetch(ctx context.Context, next func(index int, previous strin
 	if next == nil {
 		return nil, errors.New("no request was described")
 	}
-	first, ok := next(0, "")
+	return s.FetchRequests(ctx, FetchOptions{}, func(index int, previous string) (FetchRequest, bool) {
+		addr, ok := next(index, previous)
+		if !ok {
+			return FetchRequest{}, false
+		}
+		return FetchRequest{URL: addr}, true
+	})
+}
+
+// FetchRequests runs a chain of same-session requests with optional origin
+// override and extra request headers inside one hidden window.
+func (s *Session) FetchRequests(ctx context.Context, opts FetchOptions, next func(index int, previous string) (FetchRequest, bool)) ([]FetchResult, error) {
+	if next == nil {
+		return nil, errors.New("no request was described")
+	}
+	first, ok, allowed := nextFetchRequest(next, 0, "")
 	if !ok {
 		return nil, nil
 	}
-	if !IsAllowedFetch(first) {
+	if !allowed {
 		return nil, fmt.Errorf("request address is not allowed")
+	}
+	startURL := opts.StartURL
+	if startURL == "" {
+		startURL = originOf(first.URL)
+	}
+	if !IsAllowedNavigation(startURL) {
+		return nil, fmt.Errorf("origin address is not allowed")
 	}
 	var (
 		mu        sync.Mutex
@@ -428,7 +460,7 @@ func (s *Session) Fetch(ctx context.Context, next func(index int, previous strin
 				done <- fmt.Errorf("fetch window failed: %v", recovered)
 			}
 		}()
-		err := s.open(windowOptions{title: "QuotaDock", width: 480, height: 360, visible: false, startURL: originOf(first)}, func(message string) bool {
+		err := s.open(windowOptions{title: "QuotaDock", width: 480, height: 360, visible: false, startURL: startURL}, func(message string) bool {
 			// This callback runs on the pump thread, which is the only thread
 			// allowed to call the browser, so every request is issued from here
 			// once the origin has loaded and its cookies are in scope.
@@ -438,7 +470,7 @@ func (s *Session) Fetch(ctx context.Context, next func(index int, previous strin
 					mu.Lock()
 					navMillis = time.Since(started).Milliseconds()
 					mu.Unlock()
-					s.chromium.Eval(fetchScript(pending))
+					s.chromium.Eval(fetchScriptRequest(pending))
 				}
 				return false
 			}
@@ -462,19 +494,19 @@ func (s *Session) Fetch(ctx context.Context, next func(index int, previous strin
 			if value.Status != 0 && (value.Status < 200 || value.Status >= 300) {
 				return true
 			}
-			address, more, allowed := nextRequest(next, len(bodies), value.Body)
+			nextReq, more, nextAllowed := nextFetchRequest(next, len(bodies), value.Body)
 			if !more {
 				return true
 			}
-			if !allowed {
+			if !nextAllowed {
 				refused = true
 				return true
 			}
-			pending = address
+			pending = nextReq
 			if s.chromium == nil {
 				return true
 			}
-			s.chromium.Eval(fetchScript(address))
+			s.chromium.Eval(fetchScriptRequest(nextReq))
 			return false
 		})
 		done <- err
@@ -510,26 +542,6 @@ func (s *Session) Fetch(ctx context.Context, next func(index int, previous strin
 		s.logFetch("deadline", navMillis, started, 0)
 		return nil, ctx.Err()
 	}
-}
-
-// nextRequest asks the caller for the address to request after a response and
-// reports whether it may be requested at all.
-//
-// Only the first address in a chain is fixed by the caller; every later one is
-// built from a response, which makes it the address an unexpected reply could
-// steer. The allow list is what keeps this window on the sites the sign-in was
-// granted for, so it is applied to each of them. The decision lives here rather
-// than inline in the message callback because that callback only runs on the
-// browser's pump thread, where no test can reach it.
-func nextRequest(next func(index int, previous string) (string, bool), index int, previous string) (url string, more, allowed bool) {
-	if next == nil {
-		return "", false, false
-	}
-	address, more := next(index, previous)
-	if !more {
-		return "", false, false
-	}
-	return address, true, IsAllowedFetch(address)
 }
 
 // slowFetch is the point past which one browser round trip is worth a log
@@ -570,8 +582,13 @@ func (s *Session) Close() error {
 // fetchScript performs the request with the session's own cookies and posts
 // the result back through the same channel the URL reporter uses.
 func fetchScript(requestURL string) string {
-	escaped := strings.ReplaceAll(requestURL, `"`, `\"`)
-	return `(function(){fetch("` + escaped + `",{credentials:"include",headers:{"Accept":"application/json"}})` +
+	return fetchScriptRequest(FetchRequest{URL: requestURL})
+}
+
+func fetchScriptRequest(req FetchRequest) string {
+	escaped := strings.ReplaceAll(req.URL, `"`, `\"`)
+	headersJSON := mergedFetchHeaders(req.Headers)
+	return `(function(){fetch("` + escaped + `",{credentials:"include",headers:` + headersJSON + `})` +
 		`.then(function(r){return r.text().then(function(t){window.chrome.webview.postMessage(JSON.stringify({kind:"body",status:r.status,cf:r.headers.get("cf-mitigated")||"",value:t}));});})` +
 		`.catch(function(e){window.chrome.webview.postMessage(JSON.stringify({kind:"error",value:String(e)}));});})();`
 }

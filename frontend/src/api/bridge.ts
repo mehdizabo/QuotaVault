@@ -13,6 +13,7 @@ const FQN = "github.com/jungdosa/QuotaDock/internal/wailsapp.Service";
 export interface BridgeHandlers {
   onState: (snapshot: AppSnapshot) => void;
   onOpenSettings: () => void;
+  onToggleSettings?: () => void;
   onRebuildStatus?: (status: RebuildStatusDTO) => void;
 }
 
@@ -103,6 +104,9 @@ class QuotaDockBridge {
     const offSettings = Events.On("quotadock:open-settings", () => {
       handlers.onOpenSettings();
     });
+    const offToggle = Events.On("quotadock:toggle-settings", () => {
+      handlers.onToggleSettings?.();
+    });
     const offRebuild = Events.On("quotadock:rebuild-status", (event: unknown) => {
       if (!handlers.onRebuildStatus) return;
       const envelope = event as { data?: unknown };
@@ -121,6 +125,7 @@ class QuotaDockBridge {
     });
     if (typeof offState === "function") this.detaching.push(offState);
     if (typeof offSettings === "function") this.detaching.push(offSettings);
+    if (typeof offToggle === "function") this.detaching.push(offToggle);
     if (typeof offRebuild === "function") this.detaching.push(offRebuild);
 
     return this.getSnapshot();
@@ -212,6 +217,31 @@ class QuotaDockBridge {
     await this.wailsCall<void>("ResizeWindow", width, height);
   }
 
+  async clearAccountSession(providerID: string): Promise<void> {
+    if (this.mockMode) return;
+    await this.wailsCall<void>("ClearAccountSession", providerID);
+  }
+
+  async saveWalletEntry(label: string, endpoint: string, secret: string): Promise<AppSnapshot> {
+    if (this.mockMode) return this.mock.saveWalletEntry(label, endpoint, secret);
+    return this.wailsCall<AppSnapshot>("SaveWalletEntry", label, endpoint, secret);
+  }
+
+  async deleteWalletEntry(id: string): Promise<AppSnapshot> {
+    if (this.mockMode) return this.mock.deleteWalletEntry(id);
+    return this.wailsCall<AppSnapshot>("DeleteWalletEntry", id);
+  }
+
+  async copyWalletEntryKey(id: string): Promise<void> {
+    if (this.mockMode) return this.mock.copyWalletEntryKey(id);
+    await this.wailsCall<void>("CopyWalletEntryKey", id);
+  }
+
+  async checkWalletEntry(id: string): Promise<string> {
+    if (this.mockMode) return this.mock.checkWalletEntry(id);
+    return this.wailsCall<string>("CheckWalletEntry", id);
+  }
+
   async minimizeWindow(): Promise<void> {
     if (this.mockMode) return;
     await this.wailsCall<void>("MinimizeWindow");
@@ -225,6 +255,11 @@ class QuotaDockBridge {
   async openMainWindow(): Promise<void> {
     if (this.mockMode) return;
     await this.wailsCall<void>("OpenMainWindow");
+  }
+
+  async openSettings(): Promise<void> {
+    if (this.mockMode) return;
+    await this.wailsCall<void>("OpenSettings");
   }
 
   async resizePopover(width: number, height: number): Promise<void> {

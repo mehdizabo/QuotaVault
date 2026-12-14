@@ -16,6 +16,7 @@ import (
 	"github.com/jungdosa/QuotaDock/internal/i18n"
 	"github.com/jungdosa/QuotaDock/internal/model"
 	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/jungdosa/QuotaDock/internal/wallet"
 )
 
 const (
@@ -122,6 +123,12 @@ type Config struct {
 	// false here, which is why load applies the shipped default to an absent key
 	// rather than trusting the zero value.
 	ShowTokenHarbor bool `json:"showTokenHarbor"`
+	// ShowSideren defaults to on for the same reason as Token Harbor: the key
+	// lives in the OpenCode config whether or not the lane is drawn.
+	ShowSideren bool `json:"showSideren"`
+	// ShowOpenDesign defaults to on so users can sign in with Google directly
+	// from the main widget without hunting through Settings.
+	ShowOpenDesign bool `json:"showOpenDesign"`
 	// Per-provider paid-credit visibility. Claude has no credit feed yet, but
 	// the toggle is wired so the surface lights up the moment data exists.
 	ShowClaudeCredits bool `json:"showClaudeCredits"`
@@ -132,7 +139,11 @@ type Config struct {
 	// they did. Validation drops unknown providers and unknown methods rather
 	// than failing the load: a stale value must never lock someone out.
 	ConnectionMethods map[string]string `json:"connectionMethods"`
-	AutoStart         bool              `json:"autoStart"`
+	// WalletEntries are the non-secret halves of the API keys saved in the
+	// wallet. The secrets themselves live in the OS keychain, never in this
+	// file.
+	WalletEntries []wallet.Entry `json:"walletEntries,omitempty"`
+	AutoStart     bool           `json:"autoStart"`
 	// StartMinimized controls whether a launch at Windows startup goes straight
 	// to the tray. It defaults to false: a widget the user asked to start with
 	// Windows should be on screen, and the old always-hidden behaviour left
@@ -160,7 +171,7 @@ type Config struct {
 // (An earlier draft banned warm provider hues; that reservation was withdrawn
 // when defaults were matched to the logos.)
 func Default() Config {
-	return Config{SchemaVersion: CurrentSchemaVersion, Language: LanguageSystem, DateTimeFormat: Format12HourDate, Theme: ThemeLight, UsageMode: UsageUsed, RefreshSeconds: 300, WarningsEnabled: true, WarningPercent: 80, DangerPercent: 90, WarningColor: "amber", DangerColor: "red", ProviderColors: map[string]string{"claude": "orange", "claude-auth": "slate", "claude-3": "teal", "claude-4": "indigo", "claude-5": "purple", "codex": "gray", "codex-2": "teal", "codex-3": "indigo", "codex-4": "purple", "codex-5": "sky", "antigravity": "slate", "antigravity-gemini": "violet", "grok": "sky", "opencode": "cyan", "tokenharbor": "emerald"}, LaneOrder: DefaultLaneOrder(), ShowClaude: true, ShowClaudeAuth: false, ClaudeAccounts: 1, CodexAccounts: 1, ShowCodex: true, ShowAGGemini: true, ShowAGClaude: true, ShowGrok: false, ShowOpencode: true, ShowTokenHarbor: true, ShowClaudeCredits: true, ShowCodexCredits: true, ShowInTaskbar: true, PromoteTrayIcon: true, DisplayMode: ModeNormal}
+	return Config{SchemaVersion: CurrentSchemaVersion, Language: LanguageSystem, DateTimeFormat: Format12HourDate, Theme: ThemeLight, UsageMode: UsageUsed, RefreshSeconds: 300, WarningsEnabled: true, WarningPercent: 80, DangerPercent: 90, WarningColor: "amber", DangerColor: "red", ProviderColors: map[string]string{"claude": "orange", "claude-auth": "slate", "claude-3": "teal", "claude-4": "indigo", "claude-5": "purple", "codex": "gray", "codex-2": "teal", "codex-3": "indigo", "codex-4": "purple", "codex-5": "sky", "antigravity": "slate", "antigravity-gemini": "violet", "grok": "sky", "opencode": "cyan", "tokenharbor": "emerald", "sideren": "sky", "opendesign": "indigo"}, LaneOrder: DefaultLaneOrder(), ShowClaude: true, ShowClaudeAuth: false, ClaudeAccounts: 1, CodexAccounts: 1, ShowCodex: true, ShowAGGemini: true, ShowAGClaude: true, ShowGrok: false, ShowOpencode: true, ShowTokenHarbor: true, ShowSideren: true, ShowOpenDesign: true, ShowClaudeCredits: true, ShowCodexCredits: true, ShowInTaskbar: true, PromoteTrayIcon: true, DisplayMode: ModeNormal}
 }
 
 const MaxAccountLabelRunes = 20
@@ -224,7 +235,7 @@ var connectionMethodIDs = map[string]struct{}{
 }
 
 var connectionProviderIDs = map[string]struct{}{
-	"claude": {}, "claude-auth": {}, "claude-3": {}, "claude-4": {}, "claude-5": {}, "codex": {}, "codex-2": {}, "codex-3": {}, "codex-4": {}, "codex-5": {}, "antigravity": {}, "grok": {}, "opencode": {}, "tokenharbor": {},
+	"claude": {}, "claude-auth": {}, "claude-3": {}, "claude-4": {}, "claude-5": {}, "codex": {}, "codex-2": {}, "codex-3": {}, "codex-4": {}, "codex-5": {}, "antigravity": {}, "grok": {}, "opencode": {}, "tokenharbor": {}, "sideren": {}, "opendesign": {},
 }
 
 // IsConnectionMethodID reports whether a stored method identifier is one this
@@ -256,7 +267,7 @@ func ClaudeAccountIDs() []string {
 // its Gemini and Claude readings are one provider group that moves together,
 // even though the nano screen draws them as two cells.
 func DefaultLaneOrder() []string {
-	return []string{"claude", "claude-auth", "claude-3", "claude-4", "claude-5", "codex", "codex-2", "codex-3", "codex-4", "codex-5", "antigravity", "grok", "opencode", "tokenharbor"}
+	return []string{"claude", "claude-auth", "claude-3", "claude-4", "claude-5", "codex", "codex-2", "codex-3", "codex-4", "codex-5", "antigravity", "grok", "opencode", "tokenharbor", "sideren", "opendesign", "wallet"}
 }
 
 var laneOrderIDs = func() map[string]struct{} {
@@ -430,6 +441,7 @@ func (c Config) Validated() Config {
 	} else {
 		c.ConnectionMethods = nil
 	}
+	c.WalletEntries = wallet.NormalizeEntryList(c.WalletEntries)
 	return c
 }
 

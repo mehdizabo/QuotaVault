@@ -38,9 +38,12 @@ export interface Config {
   showGrok: boolean;
   showOpencode: boolean;
   showTokenHarbor: boolean;
+  showSideren: boolean;
+  showOpenDesign: boolean;
   showClaudeCredits: boolean;
   showCodexCredits: boolean;
   connectionMethods: Record<string, string>;
+  walletEntries?: WalletEntryDTO[];
   autoStart: boolean;
   startMinimized: boolean;
   nanoVertical?: boolean;
@@ -51,6 +54,15 @@ export interface Config {
   windowX?: number;
   windowY?: number;
   windowPositioned?: boolean;
+}
+
+// WalletEntryDTO is the non-secret half of a saved API key: the secret itself
+// stays in the OS keychain and never crosses the bridge.
+export interface WalletEntryDTO {
+  id: string;
+  label: string;
+  endpoint: string;
+  preview?: string;
 }
 
 export interface LanguageOption {
@@ -185,6 +197,9 @@ export const DEFAULT_CONFIG: Config = {
     grok: "sky",
     opencode: "cyan",
     tokenharbor: "emerald",
+    sideren: "teal",
+    opendesign: "indigo",
+    wallet: "emerald",
   },
   laneOrder: [
     "claude",
@@ -201,6 +216,9 @@ export const DEFAULT_CONFIG: Config = {
     "grok",
     "opencode",
     "tokenharbor",
+    "sideren",
+    "opendesign",
+    "wallet",
   ],
   showClaude: true,
   showClaudeAuth: false,
@@ -212,9 +230,12 @@ export const DEFAULT_CONFIG: Config = {
   showGrok: false,
   showOpencode: true,
   showTokenHarbor: true,
+  showSideren: true,
+  showOpenDesign: true,
   showClaudeCredits: true,
   showCodexCredits: true,
   connectionMethods: {},
+  walletEntries: [],
   autoStart: false,
   startMinimized: false,
   nanoVertical: false,

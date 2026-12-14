@@ -13,11 +13,15 @@ import (
 	"time"
 
 	"github.com/jungdosa/QuotaDock/assets/providers"
+	"github.com/jungdosa/QuotaDock/internal/clipboard"
+	"github.com/jungdosa/QuotaDock/internal/diagnostics"
 	"github.com/jungdosa/QuotaDock/internal/i18n"
 	"github.com/jungdosa/QuotaDock/internal/model"
 	"github.com/jungdosa/QuotaDock/internal/security"
 	"github.com/jungdosa/QuotaDock/internal/settings"
 	updater "github.com/jungdosa/QuotaDock/internal/update"
+	"github.com/jungdosa/QuotaDock/internal/wallet"
+	"github.com/jungdosa/QuotaDock/internal/webview"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -26,6 +30,9 @@ const (
 	StateEvent = "quotadock:state"
 	// SettingsEvent asks the frontend to open the settings surface.
 	SettingsEvent = "quotadock:open-settings"
+	// ToggleSettingsEvent asks the frontend to flip the settings surface, so
+	// the same shortcut opens and closes it.
+	ToggleSettingsEvent = "quotadock:toggle-settings"
 	// RebuildStatusEvent reports dev-mode rebuild progress to all webviews.
 	RebuildStatusEvent = "quotadock:rebuild-status"
 
@@ -61,6 +68,8 @@ var (
 	ErrDevModeDisabled = errors.New("dev mode is not active")
 	// ErrRebuildInProgress is returned while a rebuild is already running.
 	ErrRebuildInProgress = errors.New("a rebuild is already in progress")
+	// ErrWalletUnavailable is returned when no secret store was wired in.
+	ErrWalletUnavailable = errors.New("wallet storage is unavailable")
 )
 
 // CodexSignIn is the browser sign-in surface the Codex account manager offers.
@@ -68,6 +77,13 @@ var (
 type CodexSignIn interface {
 	SignIn(ctx context.Context, id model.ProviderID, open func(string) error) error
 	CancelSignIn(id model.ProviderID)
+}
+
+// WebSignIn is the embedded-browser sign-in surface for web-authenticated
+// providers (Claude browser accounts and OpenDesign). Cancelling ctx closes
+// the sign-in window.
+type WebSignIn interface {
+	SignIn(ctx context.Context, id model.ProviderID) error
 }
 
 // UpdateCheckFunc performs one release check. It returns the wire status so
@@ -86,6 +102,8 @@ type ServiceHooks struct {
 	SyncTray func(settings.Config)
 	// ApplySchedule restarts the background refresh ticker.
 	ApplySchedule func(settings.Config)
+	// ApplyWallet hands the saved wallet entries to the wallet lane.
+	ApplyWallet func([]wallet.Entry)
 	// UpdateTooltip sets the live tray hover text.
 	UpdateTooltip func(string)
 	// Emit publishes a frontend event. name is StateEvent or SettingsEvent.
@@ -96,6 +114,8 @@ type ServiceHooks struct {
 	ShowWindow func()
 	// OpenMainWindow hides the tray popover and shows the main widget.
 	OpenMainWindow func()
+	// OpenSettings shows the main widget with the settings surface open.
+	OpenSettings func()
 	// ResizePopover updates the tray popover dimensions and re-anchors it.
 	ResizePopover func(width, height int)
 	// ReloadFrontend reloads the webview(s) from disk in live-dev mode.
@@ -111,6 +131,8 @@ type ServiceHooks struct {
 type ServiceOptions struct {
 	Controller       *Controller
 	CodexSignIn      CodexSignIn
+	WebSignIn        WebSignIn
+	WalletStore      wallet.Store
 	Catalog          *i18n.Catalog
 	SystemLanguage   i18n.Language
 	Config           settings.Config
@@ -133,6 +155,9 @@ type Service struct {
 	mu             sync.RWMutex
 	controller     *Controller
 	codexSignIn    CodexSignIn
+	webSignIn      WebSignIn
+	walletStore    wallet.Store
+	walletMu       sync.Mutex
 	catalog        *i18n.Catalog
 	systemLanguage i18n.Language
 	config         settings.Config
@@ -174,6 +199,8 @@ func NewService(options ServiceOptions) *Service {
 	service := &Service{
 		controller:     options.Controller,
 		codexSignIn:    options.CodexSignIn,
+		webSignIn:      options.WebSignIn,
+		walletStore:    options.WalletStore,
 		catalog:        options.Catalog,
 		systemLanguage: options.SystemLanguage,
 		config:         options.Config.Validated(),
@@ -372,6 +399,9 @@ func (s *Service) applyConfig(config settings.Config) error {
 	if hooks.SyncTray != nil {
 		hooks.SyncTray(config)
 	}
+	if hooks.ApplyWallet != nil {
+		hooks.ApplyWallet(config.WalletEntries)
+	}
 	return nil
 }
 
@@ -469,11 +499,14 @@ func (s *Service) ReconnectProvider(providerID string) AppSnapshot {
 	return s.publish()
 }
 
-// SignInProvider starts the browser sign-in for a Codex account. The callback
-// it hands the provider opens the verification page in the system browser.
+// SignInProvider starts the browser sign-in for Codex (system browser) or
+// for web-authenticated providers such as Claude accounts and OpenDesign
+// (embedded WebView).
 func (s *Service) SignInProvider(providerID string) error {
 	id := model.ProviderID(providerID)
-	if !model.IsCodexAccount(id) {
+	isCodex := model.IsCodexAccount(id)
+	isWeb := !isCodex && supportsSignIn(id, s.webAuth)
+	if !isCodex && !isWeb {
 		return fmt.Errorf("%w: %s", ErrSignInUnsupported, providerID)
 	}
 	if s.demo {
@@ -484,10 +517,25 @@ func (s *Service) SignInProvider(providerID string) error {
 		s.signInMu.Unlock()
 		return ErrSignInInProgress
 	}
-	signIn := s.codexSignIn
-	if signIn == nil {
-		s.signInMu.Unlock()
-		return fmt.Errorf("%w: %s", ErrSignInUnsupported, providerID)
+	var runSignIn func(context.Context) error
+	if isCodex {
+		signIn := s.codexSignIn
+		if signIn == nil {
+			s.signInMu.Unlock()
+			return fmt.Errorf("%w: %s", ErrSignInUnsupported, providerID)
+		}
+		runSignIn = func(ctx context.Context) error {
+			return signIn.SignIn(ctx, id, func(raw string) error { return s.openAllowedURL(raw) })
+		}
+	} else {
+		webSignIn := s.webSignIn
+		if webSignIn == nil {
+			s.signInMu.Unlock()
+			return fmt.Errorf("%w: %s", ErrSignInUnsupported, providerID)
+		}
+		runSignIn = func(ctx context.Context) error {
+			return webSignIn.SignIn(ctx, id)
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), signInTimeout)
 	s.signInCancel = cancel
@@ -508,9 +556,12 @@ func (s *Service) SignInProvider(providerID string) error {
 			s.signInCancel = nil
 			s.signInMu.Unlock()
 		}()
-		err := signIn.SignIn(ctx, id, func(raw string) error { return s.openAllowedURL(raw) })
+		err := runSignIn(ctx)
 		userCanceled := errors.Is(ctx.Err(), context.Canceled)
 		slog.Info("web.signin", "provider", string(id), "ok", err == nil, "canceled", userCanceled)
+		if err == nil && isWeb && id == model.ProviderClaude && SelectedConnectionMethod(s.configValue(), id) != settings.ConnectionMethodAuth {
+			_, _ = s.SetConnectionMethod(string(id), settings.ConnectionMethodAuth)
+		}
 		if controller != nil {
 			controller.ForgetAccount(id)
 		}
@@ -533,9 +584,143 @@ func (s *Service) CancelSignIn(providerID string) {
 	if cancel != nil {
 		cancel()
 	}
-	if s.codexSignIn != nil {
+	if s.codexSignIn != nil && model.IsCodexAccount(id) {
 		s.codexSignIn.CancelSignIn(id)
 	}
+}
+
+// ClearAccountSession erases the saved browser login of one account slot, so
+// the slot can be signed in with a different account. Only ids whose session is
+// owned by the app are accepted: the id is a path component under the data
+// directory, and the Codex accounts keep their own credential store.
+func (s *Service) ClearAccountSession(providerID string) error {
+	id := model.ProviderID(providerID)
+	if !model.IsClaudeAccount(id) && id != model.ProviderOpenDesign {
+		return fmt.Errorf("%w: %s", ErrUnknownProvider, providerID)
+	}
+	dataDir, err := diagnostics.LocalDataDirectory()
+	if err != nil {
+		return err
+	}
+	if s.controller != nil {
+		s.controller.ForgetAccount(id)
+	}
+	return webview.ClearProfile(webviewProfileDir(dataDir, id))
+}
+
+// SaveWalletEntry stores a new API key: the secret goes to the system
+// keychain, while the label and endpoint stay in the settings file. The label
+// is the identifier, so a second key for the same endpoint only needs a
+// different one.
+func (s *Service) SaveWalletEntry(label, endpoint, secret string) (AppSnapshot, error) {
+	s.walletMu.Lock()
+	defer s.walletMu.Unlock()
+	entry, err := wallet.Prepare(label, endpoint, secret)
+	if err != nil {
+		return s.snapshot(), err
+	}
+	if s.walletStore == nil {
+		return s.snapshot(), ErrWalletUnavailable
+	}
+	config := s.configValue().Validated()
+	for _, existing := range config.WalletEntries {
+		if existing.ID == entry.ID {
+			return s.snapshot(), wallet.ErrDuplicate
+		}
+	}
+	if len(config.WalletEntries) >= wallet.MaxEntries {
+		return s.snapshot(), wallet.ErrTooMany
+	}
+	if err := s.walletStore.Save(entry.ID, strings.TrimSpace(secret)); err != nil {
+		return s.snapshot(), err
+	}
+	config.WalletEntries = append(config.WalletEntries, entry)
+	if err := s.applyConfig(config); err != nil {
+		// Do not leave a secret behind that no entry points at.
+		_ = s.walletStore.Delete(entry.ID)
+		return s.snapshot(), err
+	}
+	return s.publish(), nil
+}
+
+// DeleteWalletEntry removes one entry and the secret saved for it.
+func (s *Service) DeleteWalletEntry(id string) (AppSnapshot, error) {
+	s.walletMu.Lock()
+	defer s.walletMu.Unlock()
+	config := s.configValue().Validated()
+	kept := make([]wallet.Entry, 0, len(config.WalletEntries))
+	found := false
+	for _, entry := range config.WalletEntries {
+		if entry.ID == id {
+			found = true
+			continue
+		}
+		kept = append(kept, entry)
+	}
+	if !found {
+		return s.snapshot(), wallet.ErrNotFound
+	}
+	if s.walletStore == nil {
+		return s.snapshot(), ErrWalletUnavailable
+	}
+	if err := s.walletStore.Delete(id); err != nil {
+		return s.snapshot(), err
+	}
+	if len(kept) == 0 {
+		kept = nil
+	}
+	config.WalletEntries = kept
+	if err := s.applyConfig(config); err != nil {
+		return s.snapshot(), err
+	}
+	return s.publish(), nil
+}
+
+// CopyWalletEntryKey puts the saved secret on the clipboard without returning
+// it to the frontend: a key that never crosses the bridge cannot be logged.
+func (s *Service) CopyWalletEntryKey(id string) error {
+	s.walletMu.Lock()
+	defer s.walletMu.Unlock()
+	if s.walletStore == nil {
+		return ErrWalletUnavailable
+	}
+	secret, err := s.walletStore.Load(id)
+	if err != nil {
+		return err
+	}
+	return clipboard.Write(secret)
+}
+
+// CheckWalletEntry asks the service behind one saved key for its balance and
+// returns the formatted figure. The key stays in this process: only the
+// balance text crosses the bridge.
+func (s *Service) CheckWalletEntry(id string) (string, error) {
+	s.walletMu.Lock()
+	defer s.walletMu.Unlock()
+	if s.walletStore == nil {
+		return "", ErrWalletUnavailable
+	}
+	entry, found := wallet.Entry{}, false
+	for _, candidate := range s.configValue().Validated().WalletEntries {
+		if candidate.ID == id {
+			entry, found = candidate, true
+			break
+		}
+	}
+	if !found {
+		return "", wallet.ErrNotFound
+	}
+	secret, err := s.walletStore.Load(id)
+	if err != nil {
+		return "", err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), actionTimeout)
+	defer cancel()
+	balance, err := wallet.Probe(ctx, nil, entry.Endpoint, secret)
+	if err != nil {
+		return "", err
+	}
+	return balance.Text, nil
 }
 
 // SetConnectionMethod records which sign-in route an account uses.
@@ -706,6 +891,19 @@ func (s *Service) OpenMainWindow() {
 	}
 }
 
+// OpenSettings surfaces the main widget with the settings surface open. The
+// tray popover has no settings of its own, so it asks the main window.
+func (s *Service) OpenSettings() {
+	hooks := s.hooksValue()
+	if hooks.OpenSettings != nil {
+		hooks.OpenSettings()
+		return
+	}
+	if hooks.ShowWindow != nil {
+		hooks.ShowWindow()
+	}
+}
+
 // ResizePopover adjusts the menu bar popover to fit its content.
 func (s *Service) ResizePopover(width, height int) {
 	width = clampInt(width, minPopoverWidth, maxPopoverWidth)
@@ -762,6 +960,8 @@ var providerSVGNames = map[string]string{
 	"grok":               "grok.svg",
 	"opencode":           "opencode.svg",
 	"tokenharbor":        "tokenharbor.svg",
+	"sideren":            "sideren.svg",
+	"opendesign":         "opendesign.svg",
 	"claude-color":       "claude-color.svg",
 	"gemini-color":       "gemini-color.svg",
 }

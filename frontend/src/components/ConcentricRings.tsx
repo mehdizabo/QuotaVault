@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import type { Config, UsageRowDTO } from "../types/quotadock";
-import { meterColor, severityColor } from "./SegmentedMeter";
+import { meterColor } from "./SegmentedMeter";
 import { ProviderIcon } from "./ProviderIcon";
 
 export type RingSlot = "5h" | "7D" | "30D";
 
 export interface RingDatum {
+  /** Unique per card: one slot can carry several rings (plan + free). */
+  id: string;
   slot: RingSlot;
   row: UsageRowDTO;
   percent: number;
@@ -18,6 +20,7 @@ export interface RingDatum {
 const SVG_SIZE = 116;
 const CENTER = SVG_SIZE / 2;
 const RING_RADII = [46, 35, 25.5] as const;
+const SLOT_ORDER: RingSlot[] = ["5h", "7D", "30D"];
 
 function formatExactPercent(value: number): string {
   const clamped = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
@@ -25,47 +28,62 @@ function formatExactPercent(value: number): string {
   return Number.isInteger(rounded1) ? `${rounded1}%` : `${rounded1.toFixed(1)}%`;
 }
 
+function slotOf(row: UsageRowDTO): RingSlot | null {
+  switch (row.nanoSlot) {
+    case "session":
+      return "5h";
+    case "weekly":
+      return "7D";
+    case "monthly":
+      return "30D";
+  }
+  if (row.windowMinutes > 0 && row.windowMinutes < 6 * 24 * 60) return "5h";
+  if (row.windowMinutes >= 6 * 24 * 60 && row.windowMinutes < 20 * 24 * 60) return "7D";
+  if (row.windowMinutes >= 20 * 24 * 60) return "30D";
+  return null;
+}
+
+/** The free allowance is a separate bucket that can share a plan's window. */
+function isFreeRow(row: UsageRowDTO): boolean {
+  return /free/i.test(row.label || row.displayLabel || "");
+}
+
 /**
- * Dynamically detects which time windows a provider actually exposes (5h, 7D, 30D)
- * and builds only the rings backed by real, known readings.
- * The 5h ring (when present) is rendered slightly thicker than the inner rings.
+ * Dynamically detects which time windows a provider actually exposes (5h, 7D,
+ * 30D) and builds one ring per real, known reading. When several readings share
+ * a window (Token Harbor's plan and free buckets are both weekly) they all get
+ * a ring, with the free bucket outermost.
  */
 export function extractRings(rows: UsageRowDTO[], config: Config): RingDatum[] {
   const usable = rows.filter(
     (row) => !row.usageUnknown && !/fable/i.test(row.label),
   );
-
-  const session = usable
-    .filter(
-      (row) =>
-        row.nanoSlot === "session" ||
-        (row.windowMinutes > 0 && row.windowMinutes < 6 * 24 * 60),
-    )
-    .sort((a, b) => a.windowMinutes - b.windowMinutes)[0];
-
-  const weekly = usable
-    .filter(
-      (row) =>
-        row.nanoSlot === "weekly" ||
-        (row.windowMinutes >= 6 * 24 * 60 && row.windowMinutes < 20 * 24 * 60),
-    )
-    .sort((a, b) => a.windowMinutes - b.windowMinutes)[0];
-
-  const monthly = usable
-    .filter(
-      (row) =>
-        row.nanoSlot === "monthly" || row.windowMinutes >= 20 * 24 * 60,
-    )
-    .sort((a, b) => a.windowMinutes - b.windowMinutes)[0];
+  const bySlot = new Map<RingSlot, UsageRowDTO[]>();
+  for (const row of usable) {
+    const slot = slotOf(row);
+    if (!slot) continue;
+    const group = bySlot.get(slot) ?? [];
+    group.push(row);
+    bySlot.set(slot, group);
+  }
 
   const candidates: Array<{ slot: RingSlot; row: UsageRowDTO }> = [];
-  if (session) candidates.push({ slot: "5h", row: session });
-  if (weekly) candidates.push({ slot: "7D", row: weekly });
-  if (monthly) candidates.push({ slot: "30D", row: monthly });
+  for (const slot of SLOT_ORDER) {
+    const group = (bySlot.get(slot) ?? []).sort(
+      (a, b) => a.windowMinutes - b.windowMinutes,
+    );
+    // Stable sort: free rows first (outermost), window order kept inside.
+    group.sort((a, b) => Number(isFreeRow(b)) - Number(isFreeRow(a)));
+    for (const row of group) candidates.push({ slot, row });
+  }
+  // The radius table defines how many rings fit; extra rows stay as pills.
+  const capped = candidates.slice(0, RING_RADII.length);
+  const hasSession = capped.some((entry) => entry.slot === "5h");
 
-  const hasSession = Boolean(session);
-
-  return candidates.map((entry, index) => {
+  return capped.map((entry, index) => {
+    const indexInSlot = capped
+      .slice(0, index)
+      .filter((other) => other.slot === entry.slot).length;
     const base = meterColor(
       entry.row.severity,
       entry.row.colorKey,
@@ -77,11 +95,17 @@ export function extractRings(rows: UsageRowDTO[], config: Config): RingDatum[] {
     let color = base;
     if (entry.row.severity === "normal") {
       const coolBase = /cyan|sky|blue|indigo|violet|purple/.test(base);
-      if (entry.slot === "7D" && hasSession) {
+      if (indexInSlot > 0) {
+        // A second ring in the same slot must not be the same colour as the
+        // first, or the two circles read as one thick band.
+        color = coolBase
+          ? `color-mix(in srgb, ${base} 55%, var(--qd-palette-violet) 45%)`
+          : `color-mix(in srgb, ${base} 55%, var(--qd-palette-teal) 45%)`;
+      } else if (entry.slot === "7D" && hasSession) {
         color = coolBase
           ? `color-mix(in srgb, ${base} 62%, var(--qd-palette-indigo) 38%)`
           : `color-mix(in srgb, ${base} 66%, var(--qd-palette-sky) 34%)`;
-      } else if (entry.slot === "30D" && candidates.length > 1) {
+      } else if (entry.slot === "30D" && capped.length > 1) {
         color = coolBase
           ? `color-mix(in srgb, ${base} 52%, var(--qd-palette-violet) 48%)`
           : `color-mix(in srgb, ${base} 54%, var(--qd-palette-teal) 46%)`;
@@ -89,12 +113,13 @@ export function extractRings(rows: UsageRowDTO[], config: Config): RingDatum[] {
     }
 
     const is5h = entry.slot === "5h";
-    const isSingle = candidates.length === 1;
+    const isSingle = capped.length === 1;
     const strokeWidth = is5h ? 8.5 : isSingle ? 7.2 : entry.slot === "7D" ? 6.0 : 5.4;
     const hoverStrokeWidth = strokeWidth + 1.5;
     const radius = isSingle ? 44 : RING_RADII[index];
 
     return {
+      id: `${entry.slot}:${entry.row.group}:${entry.row.label}:${entry.row.windowMinutes}`,
       slot: entry.slot,
       row: entry.row,
       percent: Math.max(0, Math.min(100, entry.row.displayPercent)),
@@ -104,6 +129,19 @@ export function extractRings(rows: UsageRowDTO[], config: Config): RingDatum[] {
       hoverStrokeWidth,
     };
   });
+}
+
+/**
+ * Rows that did not fit in the ring table (unknown readings, or more rows than
+ * the three radii can carry) are still real readings, so they become extra
+ * legend entries instead of disappearing. Unknown rows are kept: a dash is
+ * honest, silence is not.
+ */
+export function extractExtraRows(rows: UsageRowDTO[], rings: RingDatum[]): UsageRowDTO[] {
+  const represented = new Set(rings.map((ring) => ring.row));
+  return rows.filter(
+    (row) => !/fable/i.test(row.label) && !represented.has(row),
+  );
 }
 
 interface ConcentricRingsProps {
@@ -123,27 +161,31 @@ export function ConcentricRings({
   config,
   svgs,
 }: ConcentricRingsProps) {
-  const [hoveredSlot, setHoveredSlot] = useState<RingSlot | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const rings = useMemo(() => extractRings(rows, config), [rows, config]);
-  const hovered = hoveredSlot ? rings.find((r) => r.slot === hoveredSlot) ?? null : null;
+  const extras = useMemo(() => extractExtraRows(rows, rings), [rows, rings]);
+  const slotCounts = useMemo(() => {
+    const counts = new Map<RingSlot, number>();
+    for (const ring of rings) counts.set(ring.slot, (counts.get(ring.slot) ?? 0) + 1);
+    return counts;
+  }, [rings]);
 
-  const hoveredTextColor = hovered
-    ? hovered.row.severity === "normal"
-      ? hovered.color
-      : severityColor(hovered.row.severity, config.warningColor, config.dangerColor)
-    : undefined;
+  // Two rows in one window are indistinguishable by slot alone: fall back to
+  // the provider's own label ("Plan", "Free") whenever it is not unique.
+  const ringTag = (ring: RingDatum): string =>
+    (slotCounts.get(ring.slot) ?? 0) > 1 || extras.length > 0
+      ? ring.row.label || ring.row.displayLabel || ring.slot
+      : ring.slot;
 
   return (
     <div
-      className={`ring-card ${hovered ? "has-hover" : ""}`}
-      onMouseLeave={() => setHoveredSlot(null)}
+      className={`ring-card ${hoveredId ? "has-hover" : ""}`}
+      onMouseLeave={() => setHoveredId(null)}
     >
       <div className="ring-gauge">
         <svg
           className="ring-svg"
           viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
-          width={108}
-          height={108}
           role="img"
           aria-label={name}
         >
@@ -151,13 +193,13 @@ export function ConcentricRings({
             const circumference = 2 * Math.PI * ring.radius;
             const visualPct = ring.percent > 0 ? Math.max(1.5, ring.percent) : 0;
             const dashOffset = circumference * (1 - visualPct / 100);
-            const isHovered = hoveredSlot === ring.slot;
-            const isDimmed = hoveredSlot !== null && !isHovered;
+            const isHovered = hoveredId === ring.id;
+            const isDimmed = hoveredId !== null && !isHovered;
             const activeStroke = isHovered ? ring.hoverStrokeWidth : ring.strokeWidth;
 
             return (
               <g
-                key={ring.slot}
+                key={ring.id}
                 className={`ring-group ${isHovered ? "is-hovered" : ""} ${isDimmed ? "is-dimmed" : ""}`}
                 style={{ ["--ring-color" as string]: ring.color }}
               >
@@ -194,64 +236,71 @@ export function ConcentricRings({
                   stroke="transparent"
                   strokeWidth={ring.strokeWidth + 4.5}
                   pointerEvents="stroke"
-                  onMouseEnter={() => setHoveredSlot(ring.slot)}
-                  onMouseLeave={() => setHoveredSlot((cur) => (cur === ring.slot ? null : cur))}
+                  onMouseEnter={() => setHoveredId(ring.id)}
+                  onMouseLeave={() => setHoveredId((cur) => (cur === ring.id ? null : cur))}
                 />
               </g>
             );
           })}
         </svg>
 
-        <div className="ring-center" aria-live="polite">
-          {hovered ? (
-            <div className="ring-center-hover">
-              <span className="ring-center-pct" style={{ color: hoveredTextColor }}>
-                {formatExactPercent(hovered.percent)}
-              </span>
-              <span className="ring-center-slot" style={{ color: hovered.color }}>
-                {hovered.slot}
-              </span>
-              {hovered.row.countdown && (
-                <span className="ring-center-reset">{hovered.row.countdown}</span>
-              )}
-            </div>
-          ) : (
-            <div className="ring-center-idle">
-              <ProviderIcon kind={iconKind} size={22} svgs={svgs} />
-            </div>
-          )}
+        <div className="ring-center" aria-hidden="true">
+          <ProviderIcon kind={iconKind} size={12} svgs={svgs} />
         </div>
       </div>
 
       <div className="ring-card-header">
-        <span className="ring-card-name" title={name}>
+        <span className="ring-card-name" title={plan ? `${name} · ${plan}` : name}>
           {name}
         </span>
-        {plan && plan !== "UNKNOWN" && (
-          <span className="ring-card-plan">{plan}</span>
-        )}
       </div>
 
       <div className="ring-legend">
         {rings.map((ring) => {
-          const isHovered = hoveredSlot === ring.slot;
-          const isDimmed = hoveredSlot !== null && !isHovered;
+          const isHovered = hoveredId === ring.id;
+          const isDimmed = hoveredId !== null && !isHovered;
           return (
             <button
-              key={ring.slot}
+              key={ring.id}
               type="button"
               className={`ring-pill ${isHovered ? "is-hovered" : ""} ${isDimmed ? "is-dimmed" : ""}`}
               style={{ ["--ring-color" as string]: ring.color }}
-              onMouseEnter={() => setHoveredSlot(ring.slot)}
-              onMouseLeave={() => setHoveredSlot((cur) => (cur === ring.slot ? null : cur))}
-              onFocus={() => setHoveredSlot(ring.slot)}
-              onBlur={() => setHoveredSlot((cur) => (cur === ring.slot ? null : cur))}
+              onMouseEnter={() => setHoveredId(ring.id)}
+              onMouseLeave={() => setHoveredId((cur) => (cur === ring.id ? null : cur))}
+              onFocus={() => setHoveredId(ring.id)}
+              onBlur={() => setHoveredId((cur) => (cur === ring.id ? null : cur))}
               title={`${ring.row.displayLabel || ring.row.label} · ${formatExactPercent(ring.percent)}${ring.row.countdown ? ` (${ring.row.countdown})` : ""}`}
             >
               <span className="ring-pill-dot" />
-              <span className="ring-pill-slot">{ring.slot}</span>
+              <span className="ring-pill-slot">{ringTag(ring)}</span>
               <span className="ring-pill-val">{Math.round(ring.percent)}%</span>
             </button>
+          );
+        })}
+        {extras.map((row) => {
+          const color = meterColor(
+            row.severity,
+            row.colorKey,
+            config.warningColor,
+            config.dangerColor,
+            config.providerColors,
+          );
+          // The raw label ("Free", "Plan") is what tells two same-window rows
+          // apart; the display label is often just the window name for both.
+          const label = row.label || row.displayLabel;
+          return (
+            <span
+              key={`${row.group}-${row.label}-${row.windowMinutes}`}
+              className={`ring-pill is-extra ${row.usageUnknown ? "is-unknown" : ""}`}
+              style={{ ["--ring-color" as string]: color }}
+              title={`${label} · ${row.usageUnknown ? "?" : formatExactPercent(row.displayPercent)}${row.countdown ? ` (${row.countdown})` : ""}`}
+            >
+              <span className="ring-pill-dot" />
+              <span className="ring-pill-slot">{label}</span>
+              <span className="ring-pill-val">
+                {row.usageUnknown ? "—" : `${Math.round(row.displayPercent)}%`}
+              </span>
+            </span>
           );
         })}
       </div>

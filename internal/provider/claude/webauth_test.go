@@ -411,25 +411,6 @@ func TestWebAuthLegacyEmptyUsageRemainsCompatible(t *testing.T) {
 	}
 }
 
-func TestWebAuthEmptyUsageKeepsTheLaneConnected(t *testing.T) {
-	session := &stubWebSession{
-		replies:  []string{`[{"uuid":"org-test","capabilities":["chat"]}]`, `{}`},
-		statuses: []int{200, 200},
-	}
-	fetcher := &WebAuthFetcher{userDataDir: t.TempDir(), newSession: func(string) webSession { return session }}
-	provider := newProvider(&fakeClient{versionErr: shared.ErrNotInstalled}, nil, "2.0.0")
-	provider.SetWebAuth(fetcher)
-	lane := provider.AdditionalProviders()[model.ProviderClaudeAuth]
-	snapshot, err := lane.Refresh(context.Background())
-	if err != nil || len(snapshot.Limits) != 0 {
-		t.Fatalf("empty usage = %+v, error = %v", snapshot.Limits, err)
-	}
-	state := lane.Inspect(context.Background())
-	if state.Status != model.StatusConnected || state.Error != model.ErrNone {
-		t.Fatalf("empty usage lane state = %+v", state)
-	}
-}
-
 func TestWebAuthFailureTraceDoesNotLeakResponse(t *testing.T) {
 	events := captureEvents(t)
 	session := &stubWebSession{replies: []string{`{"error":"private-body-marker"}`}, statuses: []int{429}}

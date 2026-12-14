@@ -148,6 +148,44 @@ export function nanoCells(snapshot: AppSnapshot): NanoCell[] {
         connected: lane.status === "connected",
         rows: pickNanoRows(lane.rows, false),
       });
+      continue;
+    }
+    if (id === "sideren") {
+      if (!config.showSideren) continue;
+      cells.push({
+        key: id,
+        provider: id,
+        name: lane.displayName,
+        iconKind: "sideren",
+        connected: lane.status === "connected",
+        rows: pickNanoRows(lane.rows, false),
+      });
+      continue;
+    }
+    if (id === "opendesign") {
+      if (!config.showOpenDesign) continue;
+      cells.push({
+        key: id,
+        provider: id,
+        name: lane.displayName,
+        iconKind: "opendesign",
+        connected: lane.status === "connected",
+        rows: pickNanoRows(lane.rows, false),
+      });
+      continue;
+    }
+    if (id === "wallet") {
+      // Balances carry no window length, so they are not picked by slot: the
+      // first two services are the summary a nano cell can hold.
+      cells.push({
+        key: id,
+        provider: id,
+        name: lane.displayName,
+        iconKind: "wallet",
+        connected: lane.status === "connected",
+        rows: lane.rows.slice(0, 2),
+      });
+      continue;
     }
   }
   return cells;

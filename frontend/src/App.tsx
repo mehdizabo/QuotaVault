@@ -20,6 +20,9 @@ const NANO_VERTICAL_WIDTH = 104;
 const NANO_CELL_WIDTH = 108;
 const NANO_GAP = 6;
 const NANO_PADDING = 20;
+// Mirrors maxWindowWidth in internal/wailsapp/service.go: a wider request is
+// clamped by the backend, which used to cut the rightmost cells off-screen.
+const NANO_MAX_WIDTH = 760;
 
 function isPopoverRoute(): boolean {
   return typeof window !== "undefined" && window.location.hash === "#popover";
@@ -56,9 +59,12 @@ function MainWidgetApp() {
         ? COMPACT_WIDTH
         : verticalNano
           ? NANO_VERTICAL_WIDTH
-          : Math.max(
-              250,
-              NANO_PADDING + cells * NANO_CELL_WIDTH + Math.max(0, cells - 1) * NANO_GAP,
+          : Math.min(
+              NANO_MAX_WIDTH,
+              Math.max(
+                250,
+                NANO_PADDING + cells * NANO_CELL_WIDTH + Math.max(0, cells - 1) * NANO_GAP,
+              ),
             );
 
   const fixedHeight = settingsOpen ? SETTINGS_HEIGHT : undefined;
@@ -73,6 +79,20 @@ function MainWidgetApp() {
     if (!settingsOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setSettingsOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [settingsOpen, setSettingsOpen]);
+
+  // Cmd+, toggles settings, the macOS convention. The native key binding
+  // consumes the press when a QuotaDock window is key; this listener covers
+  // the webview-first case and is what the browser preview exercises.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === ",") {
+        event.preventDefault();
+        setSettingsOpen(!settingsOpen);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

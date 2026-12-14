@@ -58,12 +58,36 @@ func TestSignedInDetectionIsConservative(t *testing.T) {
 	}
 }
 
-func TestFetchScriptTargetsTheRequestedURL(t *testing.T) {
-	script := fetchScript("https://claude.ai/api/organizations")
-	for _, want := range []string{"https://claude.ai/api/organizations", "credentials", "postMessage", "status:r.status", `cf:r.headers.get("cf-mitigated")||""`, "value:t"} {
-		if !contains(script, want) {
-			t.Fatalf("fetch script missing %q", want)
+func TestOpenDesignSignedInDetectionIsConservative(t *testing.T) {
+	for _, raw := range []string{
+		"https://open-design.ai/cloud/dashboard",
+		"https://open-design.ai/cloud/dashboard?workspaceId=ws_1",
+		"https://open-design.ai/cloud/wallet",
+		"https://open-design.ai/cloud/api-keys",
+		"https://open-design.ai/cloud/usage-records",
+	} {
+		if !OpenDesignSignedInAt(raw) {
+			t.Fatalf("signed-in OpenDesign page not detected: %s", raw)
 		}
+	}
+	for _, raw := range []string{
+		"https://open-design.ai/",
+		"https://open-design.ai/cloud",
+		"https://open-design.ai/cloud/login",
+		"https://open-design.ai/cloud/auth/callback",
+		"https://accounts.google.com/o/oauth2/v2/auth",
+		"https://evil.invalid/cloud/dashboard",
+	} {
+		if OpenDesignSignedInAt(raw) {
+			t.Fatalf("wrongly treated as OpenDesign signed in: %s", raw)
+		}
+	}
+}
+
+func TestMergedFetchHeadersAlwaysIncludesAccept(t *testing.T) {
+	got := mergedFetchHeaders(map[string]string{"x-vela-workspace-id": "ws_123"})
+	if !contains(got, `"Accept":"application/json"`) || !contains(got, `"x-vela-workspace-id":"ws_123"`) {
+		t.Fatalf("mergedFetchHeaders = %s", got)
 	}
 }
 

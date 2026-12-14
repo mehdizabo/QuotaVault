@@ -63,6 +63,9 @@ export function useQuotaDock(): QuotaDockState {
         onOpenSettings: () => {
           if (!cancelled) setSettingsOpen(true);
         },
+        onToggleSettings: () => {
+          if (!cancelled) setSettingsOpen((open) => !open);
+        },
         onRebuildStatus: (status) => {
           if (!cancelled) setRebuildStatus(status);
         },

@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/jungdosa/QuotaDock/internal/i18n"
+	"github.com/jungdosa/QuotaDock/internal/wallet"
 )
 
 func TestSettingsSaveRestoreAndValidation(t *testing.T) {
@@ -386,7 +387,7 @@ func TestConfigWithoutLaneOrderKeepsTheShippedOrder(t *testing.T) {
 // never rearrange it.
 func TestLaneOrderKeepsTheUserArrangement(t *testing.T) {
 	config := Config{LaneOrder: []string{"codex", "grok", "claude"}}.Validated()
-	want := []string{"codex", "codex-2", "codex-3", "codex-4", "codex-5", "grok", "claude", "claude-auth", "claude-3", "claude-4", "claude-5", "antigravity", "opencode", "tokenharbor"}
+	want := []string{"codex", "codex-2", "codex-3", "codex-4", "codex-5", "grok", "claude", "claude-auth", "claude-3", "claude-4", "claude-5", "antigravity", "opencode", "tokenharbor", "sideren", "opendesign", "wallet"}
 	if !slices.Equal(config.LaneOrder, want) {
 		t.Fatalf("lane order = %v, want %v", config.LaneOrder, want)
 	}
@@ -397,7 +398,7 @@ func TestLaneOrderKeepsTheUserArrangement(t *testing.T) {
 // than hide a provider or draw one twice.
 func TestLaneOrderDropsUnknownAndRepeatedNames(t *testing.T) {
 	config := Config{LaneOrder: []string{"grok", "gemini-cli", "grok", "", "codex"}}.Validated()
-	want := []string{"grok", "codex", "codex-2", "codex-3", "codex-4", "codex-5", "claude", "claude-auth", "claude-3", "claude-4", "claude-5", "antigravity", "opencode", "tokenharbor"}
+	want := []string{"grok", "codex", "codex-2", "codex-3", "codex-4", "codex-5", "claude", "claude-auth", "claude-3", "claude-4", "claude-5", "antigravity", "opencode", "tokenharbor", "sideren", "opendesign", "wallet"}
 	if !slices.Equal(config.LaneOrder, want) {
 		t.Fatalf("lane order = %v, want %v", config.LaneOrder, want)
 	}
@@ -418,5 +419,25 @@ func TestLaneOrderIsAlwaysComplete(t *testing.T) {
 			}
 			seen[id] = true
 		}
+	}
+}
+
+// The wallet metadata is read back from disk on every launch: invalid or
+// duplicated rows must be dropped rather than break the settings load.
+func TestWalletEntriesAreValidated(t *testing.T) {
+	config := Config{WalletEntries: []wallet.Entry{
+		{Label: "OpenRouter", Endpoint: "https://openrouter.ai/api/v1", Preview: "sk••••abcd"},
+		{Label: "openrouter", Endpoint: "https://other.example", Preview: "dup"},
+		{Label: "", Endpoint: "https://example.com"},
+		{Label: "DeepSeek", Endpoint: "api.deepseek.com"},
+	}}.Validated()
+	if len(config.WalletEntries) != 2 {
+		t.Fatalf("wallet entries = %+v", config.WalletEntries)
+	}
+	if config.WalletEntries[0].ID != "openrouter" || config.WalletEntries[1].ID != "deepseek" {
+		t.Fatalf("wallet entries = %+v", config.WalletEntries)
+	}
+	if config.WalletEntries[1].Endpoint != "https://api.deepseek.com" {
+		t.Fatalf("endpoint = %q", config.WalletEntries[1].Endpoint)
 	}
 }

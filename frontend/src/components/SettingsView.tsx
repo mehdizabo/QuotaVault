@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { bridge } from "../api/bridge";
 import type { AppSnapshot, Config, DisplayMode, RebuildStatusDTO, UpdateStatusDTO } from "../types/quotadock";
 import type { Translator } from "../i18n";
@@ -17,7 +17,7 @@ import {
   Toggle,
 } from "./controls";
 
-export type SettingsTab = "general" | "providers" | "alerts" | "about";
+export type SettingsTab = "general" | "providers" | "wallet" | "alerts" | "about";
 
 interface SettingsViewProps {
   snapshot: AppSnapshot;
@@ -39,6 +39,16 @@ const REFRESH_CHOICES = [60, 120, 300, 600, 900, 1800];
 
 const CLAUDE_IDS = ["claude", "claude-auth", "claude-3", "claude-4", "claude-5"];
 const CODEX_IDS = ["codex", "codex-2", "codex-3", "codex-4", "codex-5"];
+
+// Wallet entries have no logo of their own: a letter tile tinted from the
+// provider palette gives each service a stable, recognizable mark.
+const WALLET_TILE_COLORS = ["blue", "violet", "teal", "orange", "green", "indigo", "cyan", "amber", "purple", "emerald", "sky", "red"];
+
+function walletTileColor(id: string): string {
+  let hash = 0;
+  for (const character of id) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  return WALLET_TILE_COLORS[hash % WALLET_TILE_COLORS.length];
+}
 
 function accountTitle(id: string, index: number): string {
   if (id.startsWith("claude")) {
@@ -97,6 +107,9 @@ export function SettingsView({
 }: SettingsViewProps) {
   const config = snapshot.config;
   const [checking, setChecking] = useState(false);
+  const [walletDraft, setWalletDraft] = useState({ label: "", endpoint: "", secret: "" });
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const [walletBalances, setWalletBalances] = useState<Record<string, string>>({});
   const lanesByProvider = useMemo(
     () => new Map(snapshot.lanes.map((lane) => [lane.provider, lane])),
     [snapshot.lanes],
@@ -129,6 +142,7 @@ export function SettingsView({
     if (id.startsWith("codex")) return "Codex";
     if (id.startsWith("antigravity")) return "Antigravity";
     if (id === "tokenharbor") return "Token Harbor";
+    if (id === "opendesign") return "OpenDesign";
     return id.charAt(0).toUpperCase() + id.slice(1);
   };
 
@@ -146,6 +160,48 @@ export function SettingsView({
     if (value.trim()) labels[provider] = value.trim();
     else delete labels[provider];
     onConfig({ accountLabels: labels });
+  };
+
+  // Removal only ever drops the last slot of a family: the slots are a prefix
+  // of a fixed id list, so a middle account cannot disappear without moving the
+  // saved browser session of every slot after it. Every Claude row can instead
+  // clear its saved login in place, which is what makes a sole OAuth account
+  // recoverable.
+  const removeAccount = async (family: "claude" | "codex", id: string, count: number, dropSlot: boolean) => {
+    if (family === "claude") {
+      await bridge.clearAccountSession(id);
+    }
+    const labels = { ...(config.accountLabels ?? {}) };
+    delete labels[id];
+    if (dropSlot) {
+      const next = count - 1;
+      if (family === "claude") {
+        onConfig({ claudeAccounts: next, showClaudeAuth: next >= 2, accountLabels: labels });
+      } else {
+        onConfig({ codexAccounts: next, accountLabels: labels });
+      }
+      return;
+    }
+    onConfig({ accountLabels: labels });
+  };
+
+  const addWalletEntry = async () => {
+    setWalletError(null);
+    try {
+      await bridge.saveWalletEntry(walletDraft.label, walletDraft.endpoint, walletDraft.secret);
+      setWalletDraft({ label: "", endpoint: "", secret: "" });
+    } catch (reason) {
+      setWalletError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
+
+  const checkWalletEntry = async (id: string) => {
+    try {
+      const text = await bridge.checkWalletEntry(id);
+      setWalletBalances((current) => ({ ...current, [id]: text }));
+    } catch {
+      setWalletBalances((current) => ({ ...current, [id]: "—" }));
+    }
   };
 
   const runCheck = async () => {
@@ -191,6 +247,7 @@ export function SettingsView({
           [
             ["general", uiLabels(snapshot.effectiveLanguage).general],
             ["providers", uiLabels(snapshot.effectiveLanguage).providers],
+            ["wallet", t("settings.tab.wallet", "Wallet")],
             ["alerts", uiLabels(snapshot.effectiveLanguage).alerts],
             ["about", uiLabels(snapshot.effectiveLanguage).about],
           ] as Array<[SettingsTab, string]>
@@ -350,19 +407,46 @@ export function SettingsView({
                   }
                 />
               </SettingRow>
-              {CLAUDE_IDS.slice(0, config.claudeAccounts ?? 1).map((id, index) => (
+              {CLAUDE_IDS.slice(0, config.claudeAccounts ?? 1).map((id, index) => {
+                const count = config.claudeAccounts ?? 1;
+                const dropSlot = index > 0 && index === count - 1;
+                const action = dropSlot
+                  ? t("connection.remove_account", "Remove the last account")
+                  : t("connection.clear_login", "Clear saved login");
+                return (
                   <SettingRow
                     key={id}
                     label={`${accountTitle(id, index)} · ${t("connection.account_label", "Display name")}`}
                     hint={t("connection.account_label_hint", "Optional short name")}
                   >
-                    <AliasInput
-                      value={config.accountLabels?.[id] ?? ""}
-                      placeholder={providerName(id)}
-                      onCommit={(value) => setAccountLabel(id, value)}
-                    />
+                    <div className="account-row-actions">
+                      <AliasInput
+                        value={config.accountLabels?.[id] ?? ""}
+                        placeholder={providerName(id)}
+                        onCommit={(value) => setAccountLabel(id, value)}
+                      />
+                      <button
+                        type="button"
+                        className="account-remove"
+                        title={action}
+                        aria-label={action}
+                        onClick={() => void removeAccount("claude", id, count, dropSlot)}
+                      >
+                        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                          <path
+                            d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                    </div>
                   </SettingRow>
-                ))}
+                );
+              })}
 
               <SettingRow label={t("settings.show_codex", "Show Codex")}>
                 <Toggle
@@ -380,19 +464,44 @@ export function SettingsView({
                   onChange={(value) => onConfig({ codexAccounts: value })}
                 />
               </SettingRow>
-              {CODEX_IDS.slice(0, config.codexAccounts ?? 1).map((id, index) => (
+              {CODEX_IDS.slice(0, config.codexAccounts ?? 1).map((id, index) => {
+                const count = config.codexAccounts ?? 1;
+                return (
                   <SettingRow
                     key={id}
                     label={`${accountTitle(id, index)} · ${t("connection.account_label", "Display name")}`}
                     hint={t("connection.account_label_hint", "Optional short name")}
                   >
-                    <AliasInput
-                      value={config.accountLabels?.[id] ?? ""}
-                      placeholder={providerName(id)}
-                      onCommit={(value) => setAccountLabel(id, value)}
-                    />
+                    <div className="account-row-actions">
+                      <AliasInput
+                        value={config.accountLabels?.[id] ?? ""}
+                        placeholder={providerName(id)}
+                        onCommit={(value) => setAccountLabel(id, value)}
+                      />
+                      {index > 0 && index === count - 1 && (
+                        <button
+                          type="button"
+                          className="account-remove"
+                          title={t("connection.remove_account", "Remove the last account")}
+                          aria-label={t("connection.remove_account", "Remove the last account")}
+                          onClick={() => void removeAccount("codex", id, count, true)}
+                        >
+                          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                            <path
+                              d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.3"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
                   </SettingRow>
-                ))}
+                );
+              })}
 
               <SettingRow label={t("settings.show_ag_gemini", "Show AG Gemini")}>
                 <Toggle
@@ -427,6 +536,20 @@ export function SettingsView({
                   label={t("settings.show_tokenharbor", "Show Token Harbor")}
                   checked={config.showTokenHarbor}
                   onChange={(value) => onConfig({ showTokenHarbor: value })}
+                />
+              </SettingRow>
+              <SettingRow label={t("settings.show_sideren", "Show Sideren")}>
+                <Toggle
+                  label={t("settings.show_sideren", "Show Sideren")}
+                  checked={config.showSideren}
+                  onChange={(value) => onConfig({ showSideren: value })}
+                />
+              </SettingRow>
+              <SettingRow label={t("settings.show_opendesign", "Show OpenDesign")}>
+                <Toggle
+                  label={t("settings.show_opendesign", "Show OpenDesign")}
+                  checked={config.showOpenDesign}
+                  onChange={(value) => onConfig({ showOpenDesign: value })}
                 />
               </SettingRow>
               <SettingRow label={t("settings.credits", "Credits")}>
@@ -476,21 +599,43 @@ export function SettingsView({
             </Section>
 
             <Section title={t("settings.group.connections", "CONNECTIONS")}>
-              {(["claude", "codex", "antigravity", "grok", "opencode", "tokenharbor"] as const).map((key) => {
+              {(["claude", "codex", "antigravity", "grok", "opencode", "tokenharbor", "sideren", "opendesign"] as const).map((key) => {
                 const lane = lanesByProvider.get(key);
                 const methods = lane?.connection.supportedMethods ?? ["cli", "auth"];
                 return (
                   <SettingRow key={key} label={providerName(key)}>
-                    <Segmented
-                      compact
-                      ariaLabel={`${providerName(key)} connection`}
-                      value={config.connectionMethods[key] ?? methods[0] ?? "cli"}
-                      options={methods.map((method) => ({
-                        value: method,
-                        label: t(`connection.method_${method}`, method.toUpperCase()),
-                      }))}
-                      onChange={(method) => onMethod(key, method)}
-                    />
+                    <div className="account-row-actions">
+                      <Segmented
+                        compact
+                        ariaLabel={`${providerName(key)} connection`}
+                        value={(config.connectionMethods ?? {})[key] ?? methods[0] ?? "cli"}
+                        options={methods.map((method) => ({
+                          value: method,
+                          label: t(`connection.method_${method}`, method.toUpperCase()),
+                        }))}
+                        onChange={(method) => onMethod(key, method)}
+                      />
+                      {key === "opendesign" && (
+                        <button
+                          type="button"
+                          className="account-remove"
+                          title={t("connection.clear_login", "Clear saved login")}
+                          aria-label={t("connection.clear_login", "Clear saved login")}
+                          onClick={() => void bridge.clearAccountSession(key)}
+                        >
+                          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                            <path
+                              d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.3"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
                   </SettingRow>
                 );
               })}
@@ -510,10 +655,10 @@ export function SettingsView({
                   >
                     <SwatchGrid
                       ariaLabel={providerName(key)}
-                      value={config.providerColors[key] ?? "slate"}
+                      value={(config.providerColors ?? {})[key] ?? "slate"}
                       onChange={(value) =>
                         onConfig({
-                          providerColors: { ...config.providerColors, [key]: value },
+                          providerColors: { ...(config.providerColors ?? {}), [key]: value },
                         })
                       }
                     />
@@ -522,6 +667,126 @@ export function SettingsView({
               ))}
             </Section>
           </>
+        )}
+
+        {tab === "wallet" && (
+          <Section
+            title={t("settings.group.wallet", "WALLET · API KEYS")}
+            hint={t(
+              "settings.wallet_hint",
+              "Keys stay in the system keychain; the settings file only keeps the identifier and the endpoint.",
+            )}
+          >
+            {(config.walletEntries ?? []).length === 0 ? (
+              <EmptyNote>{t("settings.wallet_empty", "No saved keys yet.")}</EmptyNote>
+            ) : (
+              (config.walletEntries ?? []).map((entry) => (
+                <div className="wallet-entry" key={entry.id}>
+                  <span
+                    className="wallet-entry-icon"
+                    aria-hidden="true"
+                    style={{ "--tile": `var(--qd-palette-${walletTileColor(entry.id)})` } as CSSProperties}
+                  >
+                    {entry.label.slice(0, 1).toUpperCase()}
+                  </span>
+                  <div className="wallet-entry-main">
+                    <span className="wallet-entry-label">{entry.label}</span>
+                    <span className="wallet-entry-endpoint">{entry.endpoint}</span>
+                  </div>
+                  <span className="wallet-entry-preview">{entry.preview || "••••"}</span>
+                  {walletBalances[entry.id] && (
+                    <span className="wallet-entry-balance">{walletBalances[entry.id]}</span>
+                  )}
+                  <button
+                    type="button"
+                    className="account-remove"
+                    title={t("settings.wallet_check", "Check balance")}
+                    aria-label={`${entry.label} · ${t("settings.wallet_check", "Check balance")}`}
+                    onClick={() => void checkWalletEntry(entry.id)}
+                  >
+                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                      <path
+                        d="M13.4 8a5.4 5.4 0 1 1-1.6-3.8M13.6 2.4v3.4h-3.4"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="account-remove"
+                    title={t("connection.copy", "Copy")}
+                    aria-label={`${entry.label} · ${t("connection.copy", "Copy")}`}
+                    onClick={() => void bridge.copyWalletEntryKey(entry.id)}
+                  >
+                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                      <rect x="5.5" y="5.5" width="7" height="8" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                      <path
+                        d="M10.5 5.5v-1a1.4 1.4 0 0 0-1.4-1.4H4.9A1.4 1.4 0 0 0 3.5 4.5v6.2A1.4 1.4 0 0 0 4.9 12h.6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.3"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="account-remove"
+                    title={t("settings.wallet_delete", "Delete key")}
+                    aria-label={`${entry.label} · ${t("settings.wallet_delete", "Delete key")}`}
+                    onClick={() => void bridge.deleteWalletEntry(entry.id)}
+                  >
+                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                      <path
+                        d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              ))
+            )}
+            <div className="wallet-add">
+              <input
+                className="text-input"
+                type="text"
+                placeholder={t("settings.wallet_label", "Identifier")}
+                value={walletDraft.label}
+                onChange={(event) => setWalletDraft({ ...walletDraft, label: event.target.value })}
+              />
+              <input
+                className="text-input"
+                type="text"
+                spellCheck={false}
+                placeholder={t("settings.wallet_endpoint", "Endpoint URL")}
+                value={walletDraft.endpoint}
+                onChange={(event) => setWalletDraft({ ...walletDraft, endpoint: event.target.value })}
+              />
+              <input
+                className="text-input"
+                type="password"
+                autoComplete="off"
+                placeholder={t("settings.wallet_key", "API key")}
+                value={walletDraft.secret}
+                onChange={(event) => setWalletDraft({ ...walletDraft, secret: event.target.value })}
+              />
+              <GhostButton
+                tone="accent"
+                disabled={!walletDraft.label.trim() || !walletDraft.endpoint.trim() || !walletDraft.secret.trim()}
+                onClick={() => void addWalletEntry()}
+              >
+                {t("settings.wallet_add", "Add")}
+              </GhostButton>
+            </div>
+            {walletError && <p className="wallet-error">{walletError}</p>}
+          </Section>
         )}
 
         {tab === "alerts" && (

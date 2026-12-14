@@ -34,6 +34,63 @@ type FetchResult struct {
 	CF     string
 }
 
+// FetchRequest describes one credentialed GET executed inside the embedded
+// browser, optionally carrying extra request headers (for example a workspace
+// scope header).
+type FetchRequest struct {
+	URL     string
+	Headers map[string]string
+}
+
+// FetchOptions configures the hidden page context used to execute a fetch chain.
+type FetchOptions struct {
+	// StartURL overrides the initial origin page loaded before the first fetch.
+	// Useful when the API lives on a sibling subdomain whose CORS policy expects
+	// the main web app origin (for example open-design.ai -> amr-api.open-design.ai).
+	StartURL string
+}
+
+// nextRequest asks the caller for the address to request after a response and
+// reports whether it may be requested at all.
+func nextRequest(next func(index int, previous string) (string, bool), index int, previous string) (address string, more, allowed bool) {
+	if next == nil {
+		return "", false, false
+	}
+	address, more = next(index, previous)
+	if !more {
+		return "", false, false
+	}
+	return address, true, IsAllowedFetch(address)
+}
+
+// nextFetchRequest asks a structured chain for the next request and checks its
+// URL against the exact-host fetch allowlist.
+func nextFetchRequest(next func(index int, previous string) (FetchRequest, bool), index int, previous string) (req FetchRequest, more, allowed bool) {
+	if next == nil {
+		return FetchRequest{}, false, false
+	}
+	req, more = next(index, previous)
+	if !more {
+		return FetchRequest{}, false, false
+	}
+	return req, true, IsAllowedFetch(req.URL)
+}
+
+// mergedFetchHeaders builds the JSON headers object for an in-page fetch call,
+// always preserving Accept: application/json.
+func mergedFetchHeaders(extra map[string]string) string {
+	headers := map[string]string{"Accept": "application/json"}
+	for key, value := range extra {
+		key = strings.TrimSpace(key)
+		if key == "" {
+			continue
+		}
+		headers[key] = value
+	}
+	encoded, _ := json.Marshal(headers)
+	return string(encoded)
+}
+
 // decodeURLMessage extracts a navigation report. Anything else is ignored:
 // the page can post arbitrary messages, so nothing is trusted by shape alone.
 func decodeURLMessage(raw string) (string, bool) {
@@ -96,6 +153,36 @@ func SignedInAt(raw string) bool {
 		return true
 	case strings.HasPrefix(path, "/chat/"), strings.HasPrefix(path, "/project"):
 		return true
+	}
+	return false
+}
+
+// OpenDesignSignedInAt reports whether a URL looks like the signed-in
+// OpenDesign Cloud console rather than the login or OAuth redirect flow.
+func OpenDesignSignedInAt(raw string) bool {
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	host := strings.ToLower(parsed.Hostname())
+	if host != "open-design.ai" && host != "www.open-design.ai" {
+		return false
+	}
+	path := strings.TrimSuffix(strings.ToLower(parsed.Path), "/")
+	for _, prefix := range []string{
+		"/cloud/dashboard",
+		"/cloud/wallet",
+		"/cloud/api-keys",
+		"/cloud/usage-records",
+		"/cloud/billing-records",
+		"/cloud/members",
+		"/cloud/workspace-settings",
+		"/cloud/models-pricing",
+		"/cloud/usage-guide",
+	} {
+		if path == prefix || strings.HasPrefix(path, prefix+"/") {
+			return true
+		}
 	}
 	return false
 }

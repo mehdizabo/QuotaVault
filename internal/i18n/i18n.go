@@ -70,6 +70,8 @@ const (
 	KeyShowGrok                  = "settings.show_grok"
 	KeyShowOpencode              = "settings.show_opencode"
 	KeyShowTokenHarbor           = "settings.show_tokenharbor"
+	KeyShowSideren               = "settings.show_sideren"
+	KeyShowOpenDesign            = "settings.show_opendesign"
 	KeyUsageMode                 = "settings.usage_mode"
 	KeyUsageUsed                 = "settings.usage_used"
 	KeyUsageRemaining            = "settings.usage_remaining"
@@ -162,6 +164,12 @@ const (
 	KeyHelpTokenHarborTitle      = "help.tokenharbor_title"
 	KeyHelpTokenHarbor           = "help.tokenharbor"
 	KeyHelpTokenHarborRetry      = "help.tokenharbor_retry"
+	KeyHelpSiderenTitle          = "help.sideren_title"
+	KeyHelpSideren               = "help.sideren"
+	KeyHelpSiderenRetry          = "help.sideren_retry"
+	KeyHelpOpenDesignTitle       = "help.opendesign_title"
+	KeyHelpOpenDesign            = "help.opendesign"
+	KeyHelpOpenDesignRetry       = "help.opendesign_retry"
 	KeyHelpCredentials           = "help.credentials"
 )
 
@@ -327,6 +335,19 @@ func FormatDecimal(language Language, value float64) string {
 	}
 }
 
+// FixedDecimal formats value with the given number of decimals using the
+// locale's decimal separator. Trailing zeros are kept, so a tiny balance can
+// be shown as 0.0027 instead of collapsing to zero.
+func FixedDecimal(language Language, value float64, decimals int) string {
+	formatted := strconv.FormatFloat(value, 'f', decimals, 64)
+	switch language {
+	case German, French, Italian, Indonesian, PortugueseBrazil, SpanishSpain, SpanishLatinAmerica:
+		return strings.Replace(formatted, ".", ",", 1)
+	default:
+		return formatted
+	}
+}
+
 var RequiredKeys = []string{
 	KeyTrayShow,
 	KeyTraySettings,
@@ -366,6 +387,8 @@ var RequiredKeys = []string{
 	KeyShowGrok,
 	KeyShowOpencode,
 	KeyShowTokenHarbor,
+	KeyShowSideren,
+	KeyShowOpenDesign,
 	KeyUsageMode,
 	KeyUsageUsed,
 	KeyUsageRemaining,
@@ -508,6 +531,12 @@ var RequiredKeys = []string{
 	KeyHelpTokenHarborTitle,
 	KeyHelpTokenHarbor,
 	KeyHelpTokenHarborRetry,
+	KeyHelpSiderenTitle,
+	KeyHelpSideren,
+	KeyHelpSiderenRetry,
+	KeyHelpOpenDesignTitle,
+	KeyHelpOpenDesign,
+	KeyHelpOpenDesignRetry,
 	KeyHelpCredentials,
 }
 

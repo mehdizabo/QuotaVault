@@ -40,6 +40,11 @@ const (
 	ProviderGrok        ProviderID = "grok"
 	ProviderOpencode    ProviderID = "opencode"
 	ProviderTokenHarbor ProviderID = "tokenharbor"
+	ProviderSideren     ProviderID = "sideren"
+	ProviderOpenDesign  ProviderID = "opendesign"
+	// ProviderWallet is the lane that reads the balances of the API keys saved
+	// in the wallet.
+	ProviderWallet ProviderID = "wallet"
 )
 
 // ClaudeAccountIDs lists the Claude accounts in display order. The first two
@@ -149,7 +154,10 @@ type UsageLimit struct {
 }
 
 type Credits struct {
-	Balance   float64
+	Balance float64
+	// Currency is the ISO code of Balance when the provider reports one
+	// ("USD"); empty keeps the plain number the older lanes always showed.
+	Currency  string
 	Unlimited bool
 	// Spend is populated only when a provider reports a paid extra-usage meter.
 	Spend *CreditSpend
@@ -229,6 +237,10 @@ var planAllowlists = map[ProviderID]map[string]Plan{
 	// Token Harbor names its subscription tiers in the allowance payload;
 	// only the tiers seen in the wild are listed, anything else stays UNKNOWN.
 	ProviderTokenHarbor: {"AGENT PASS": "AGENT PASS", "FREE": "FREE"},
+	// Sideren's plan tiers as the account document spells them.
+	ProviderSideren: {"GO": "GO", "STARTER": "STARTER", "PRO": "PRO", "MAX": "MAX", "SCALE": "SCALE", "ENTERPRISE": "ENTERPRISE", "LAUNCH": "LAUNCH", "FREE": "FREE"},
+	// OpenDesign Cloud plan tiers from the billing snapshot.
+	ProviderOpenDesign: {"FREE": "FREE", "GO": "GO", "PLUS": "PLUS", "PRO": "PRO", "MAX": "MAX", "ULTRA 200": "ULTRA 200", "ULTRA 300": "ULTRA 300", "ULTRA 400": "ULTRA 400", "TEAM": "TEAM", "ENTERPRISE": "ENTERPRISE"},
 	ProviderCodex: {
 		"FREE":                            "FREE",
 		"GO":                              "GO",

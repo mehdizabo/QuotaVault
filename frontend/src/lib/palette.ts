@@ -52,4 +52,7 @@ export const PROVIDER_COLOR_KEYS = [
   "grok",
   "opencode",
   "tokenharbor",
-] as const;
+  "sideren",
+  "opendesign",
+  "wallet",
+  ] as const;
