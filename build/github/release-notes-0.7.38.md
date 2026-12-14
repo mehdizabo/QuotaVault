@@ -1,6 +1,6 @@
-QuotaDock 0.7.38 — 하루 반쯤 지나면 조용히 사라지던 문제 수정.
+QuotaVault 0.7.38 — 하루 반쯤 지나면 조용히 사라지던 문제 수정.
 
-**QuotaDock** is a tiny always-on-top Windows desktop widget that monitors your
+**QuotaVault** is a tiny always-on-top Windows desktop widget that monitors your
 **Claude, OpenAI Codex, Google Antigravity (Gemini), and Grok** usage limits — session/weekly
 quotas and reset timers — in one glance. Built with Go + Fyne. No telemetry, no
 browser-cookie extraction: it reuses your already-signed-in official CLIs, or lets you
@@ -25,8 +25,8 @@ from the crash stack that 0.7.37's fatal-log capture recorded.
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-0.7.38-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
-| `QuotaDock-0.7.38-win-x64-portable.exe` | Portable single executable |
+| `QuotaVault-0.7.38-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
+| `QuotaVault-0.7.38-win-x64-portable.exe` | Portable single executable |
 | `SHA256SUMS.txt` | Checksums |
 
 Binaries are unsigned — verify with `SHA256SUMS.txt`. Windows 10 22H2+ / 11, x64.

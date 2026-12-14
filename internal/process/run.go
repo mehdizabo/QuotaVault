@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os/exec"
 
-	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
 // RunOutput executes a fixed command without a shell and returns bounded stdout.

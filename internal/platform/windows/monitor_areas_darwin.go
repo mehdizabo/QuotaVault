@@ -14,15 +14,15 @@ typedef struct {
 	double y;
 	double w;
 	double h;
-} qd_rect;
+} qv_rect;
 
 typedef struct {
-	qd_rect *out;
+	qv_rect *out;
 	int max;
 	int count;
-} qd_areas_ctx;
+} qv_areas_ctx;
 
-static double qd_virtual_top(void) {
+static double qv_virtual_top(void) {
 	double top = 0.0;
 	for (NSScreen *screen in [NSScreen screens]) {
 		NSRect frame = [screen frame];
@@ -34,14 +34,14 @@ static double qd_virtual_top(void) {
 	return top;
 }
 
-static void qd_areas_collect(void *raw) {
-	qd_areas_ctx *ctx = (qd_areas_ctx *)raw;
+static void qv_areas_collect(void *raw) {
+	qv_areas_ctx *ctx = (qv_areas_ctx *)raw;
 	NSArray<NSScreen *> *screens = [NSScreen screens];
-	double top = qd_virtual_top();
+	double top = qv_virtual_top();
 	NSUInteger count = [screens count];
 	for (NSUInteger i = 0; i < count && ctx->count < ctx->max; i++) {
 		NSRect visible = [[screens objectAtIndex:i] visibleFrame];
-		qd_rect rect;
+		qv_rect rect;
 		rect.x = visible.origin.x;
 		rect.y = top - (visible.origin.y + visible.size.height);
 		rect.w = visible.size.width;
@@ -50,19 +50,19 @@ static void qd_areas_collect(void *raw) {
 	}
 }
 
-static int qd_screen_work_areas(qd_rect *out, int max) {
-	qd_areas_ctx ctx = { out, max, 0 };
+static int qv_screen_work_areas(qv_rect *out, int max) {
+	qv_areas_ctx ctx = { out, max, 0 };
 	if ([NSThread isMainThread]) {
-		qd_areas_collect(&ctx);
+		qv_areas_collect(&ctx);
 		return ctx.count;
 	}
 	if (NSApp != nil && [NSApp isRunning]) {
-		dispatch_sync_f(dispatch_get_main_queue(), &ctx, qd_areas_collect);
+		dispatch_sync_f(dispatch_get_main_queue(), &ctx, qv_areas_collect);
 		return ctx.count;
 	}
 	@autoreleasepool {
 		NSApplicationLoad();
-		qd_areas_collect(&ctx);
+		qv_areas_collect(&ctx);
 	}
 	return ctx.count;
 }
@@ -74,8 +74,8 @@ import "math"
 // MonitorWorkAreas reports each screen's visible frame (menu bar and Dock
 // excluded) in top-left-origin virtual screen coordinates, primary screen first.
 func MonitorWorkAreas() []Rect {
-	var raw [16]C.qd_rect
-	count := int(C.qd_screen_work_areas(&raw[0], C.int(len(raw))))
+	var raw [16]C.qv_rect
+	count := int(C.qv_screen_work_areas(&raw[0], C.int(len(raw))))
 	if count <= 0 {
 		return nil
 	}

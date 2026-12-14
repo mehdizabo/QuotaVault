@@ -7,9 +7,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/jungdosa/QuotaDock/internal/diagnostics"
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/process"
+	"github.com/mehdizabo/QuotaVault/internal/diagnostics"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/process"
 )
 
 // Accounts retains the shared CLI provider and owns five isolated account slots.

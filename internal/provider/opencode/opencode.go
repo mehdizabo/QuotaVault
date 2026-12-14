@@ -14,9 +14,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/process"
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/process"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
 )
 
 // ProviderID names this lane. It is declared here rather than in the model
@@ -30,7 +30,7 @@ const (
 
 	// userAgent is not cosmetic: the endpoint sits behind a Cloudflare rule
 	// that answers 403 Error 1010 to requests without an ordinary agent.
-	userAgent = "opencode-quota/1.0 (QuotaDock)"
+	userAgent = "opencode-quota/1.0 (QuotaVault)"
 
 	requestTimeout   = 15 * time.Second
 	maxResponseBytes = 1 << 20

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/model"
 )
 
 var errUsageMalformed = errors.New("opencode usage response is malformed")

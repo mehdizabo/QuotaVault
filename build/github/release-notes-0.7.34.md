@@ -1,6 +1,6 @@
-QuotaDock 0.7.34 — 다중 모니터 크래시 수정과 전체화면 양보.
+QuotaVault 0.7.34 — 다중 모니터 크래시 수정과 전체화면 양보.
 
-**QuotaDock** is a tiny always-on-top Windows desktop widget that monitors your
+**QuotaVault** is a tiny always-on-top Windows desktop widget that monitors your
 **Claude, OpenAI Codex, and Google Antigravity (Gemini)** usage limits — session/weekly
 quotas and reset timers — in one glance. Built with Go + Fyne. No telemetry, no
 credential handling: it reuses your already-signed-in official CLIs/IDE locally.
@@ -44,8 +44,8 @@ follows the existing Codex credits toggle.
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-0.7.34-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
-| `QuotaDock-0.7.34-win-x64-portable.exe` | Portable single executable |
+| `QuotaVault-0.7.34-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
+| `QuotaVault-0.7.34-win-x64-portable.exe` | Portable single executable |
 | `SHA256SUMS.txt` | Checksums |
 
 Binaries are unsigned — verify with `SHA256SUMS.txt`. Windows 10 22H2+ / 11, x64.

@@ -7,10 +7,10 @@ import (
 	"time"
 	"unicode/utf16"
 
-	qdatetime "github.com/jungdosa/QuotaDock/internal/datetime"
-	"github.com/jungdosa/QuotaDock/internal/i18n"
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/settings"
+	qdatetime "github.com/mehdizabo/QuotaVault/internal/datetime"
+	"github.com/mehdizabo/QuotaVault/internal/i18n"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/settings"
 )
 
 // extraTranslationKeys are shipped in every locale file but have no exported
@@ -193,6 +193,13 @@ func buildLane(lane LaneState, config settings.Config, catalog *i18n.Catalog, la
 func buildRow(lane LaneState, row UsageRowState, config settings.Config, language, systemLanguage i18n.Language, now time.Time) UsageRowDTO {
 	countdown, resetAt := resetStrings(row, now, config, systemLanguage)
 	displayPercent := displayPercent(row, config)
+	severity := severityFor(row.Percent, config)
+	if lane.Provider == model.ProviderWallet {
+		// A wallet row's meter is the service's share of the wallet, so it is
+		// neither a usage window to invert nor a quota that can alarm.
+		displayPercent = row.Percent
+		severity = model.AlertNormal
+	}
 	if row.UsageUnknown {
 		// No consumption figure: a full bar in remaining mode would claim a
 		// measurement the provider never made.
@@ -209,7 +216,7 @@ func buildRow(lane LaneState, row UsageRowState, config settings.Config, languag
 		Countdown:            countdown,
 		ResetTimeText:        resetAt,
 		RemainingTimePercent: roundPercent(remainingTimePercent(row, now)),
-		Severity:             string(severityFor(row.Percent, config)),
+		Severity:             string(severity),
 		Group:                rowGroup(lane.Provider, row),
 		ColorKey:             providerColorKey(lane.Provider, row),
 		IconKind:             string(providerIconKind(lane.Provider, row)),
@@ -1087,7 +1094,7 @@ func BuildTrayTooltip(state ViewState, config settings.Config, systemLanguage i1
 }
 
 const (
-	trayTooltipAppName       = "QuotaDock"
+	trayTooltipAppName       = "QuotaVault"
 	trayTooltipMaxUTF16Units = 127
 )
 

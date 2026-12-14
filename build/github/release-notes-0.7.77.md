@@ -1,6 +1,6 @@
-QuotaDock 0.7.77 — 계정 연결 안내와 Antigravity 사용량 표시를 개선했습니다.
+QuotaVault 0.7.77 — 계정 연결 안내와 Antigravity 사용량 표시를 개선했습니다.
 
-**QuotaDock** is a Windows desktop widget for Claude, OpenAI Codex,
+**QuotaVault** is a Windows desktop widget for Claude, OpenAI Codex,
 Google Antigravity (Gemini), and Grok usage limits and reset timers.
 This release accumulates the work since 0.7.59.
 
@@ -28,12 +28,12 @@ This release accumulates the work since 0.7.59.
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-0.7.77-win-x64-portable.exe` | Portable executable |
-| `QuotaDock-0.7.77-win-x64-Setup.exe` | Installer |
+| `QuotaVault-0.7.77-win-x64-portable.exe` | Portable executable |
+| `QuotaVault-0.7.77-win-x64-Setup.exe` | Installer |
 | `SHA256SUMS.txt` | Checksums |
 
 The Windows Package Manager catalog receives new versions after review:
-`winget install jungdosa.QuotaDock`.
+`winget install jungdosa.QuotaVault`.
 
 Windows 10 22H2+ / 11, x64. Binaries are unsigned; verify downloads against
 `SHA256SUMS.txt`.

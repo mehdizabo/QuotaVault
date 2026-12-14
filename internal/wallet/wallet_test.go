@@ -94,3 +94,34 @@ func TestMemoryStore(t *testing.T) {
 		t.Fatalf("load after delete = %v", err)
 	}
 }
+
+func TestSourceBalancesFollowTheEntries(t *testing.T) {
+	source := NewSource(NewMemoryStore())
+	source.Set([]Entry{
+		{ID: "openrouter", Label: "OpenRouter", Endpoint: "https://openrouter.ai/api/v1"},
+		{ID: "deepseek", Label: "DeepSeek", Endpoint: "https://api.deepseek.com"},
+	})
+	source.RecordBalance("openrouter", BalanceState{Amount: 12, Currency: "USD", Text: "$12.00", Source: "openrouter-credits"})
+	source.RecordBalance("deepseek", BalanceState{Error: "no balance API"})
+	balances := source.Balances()
+	if len(balances) != 2 || balances["openrouter"].Text != "$12.00" || balances["openrouter"].CheckedAt.IsZero() {
+		t.Fatalf("balances = %+v", balances)
+	}
+	if balances["deepseek"].Error != "no balance API" {
+		t.Fatalf("deepseek balance = %+v", balances["deepseek"])
+	}
+	// A copy leaves the cache alone when the caller mutates it.
+	balances["openrouter"] = BalanceState{Text: "mutated"}
+	if source.Balances()["openrouter"].Text != "$12.00" {
+		t.Fatal("Balances exposed the internal map")
+	}
+
+	source.Set([]Entry{{ID: "openrouter", Label: "OpenRouter", Endpoint: "https://openrouter.ai/api/v1"}})
+	balances = source.Balances()
+	if len(balances) != 1 {
+		t.Fatalf("balances after delete = %+v", balances)
+	}
+	if _, ok := balances["deepseek"]; ok {
+		t.Fatal("a removed entry kept its balance")
+	}
+}

@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         For anything security-sensitive, please use the private report form in
-        [SECURITY.md](https://github.com/jungdosa/QuotaDock/blob/main/SECURITY.md)
+        [SECURITY.md](https://github.com/mehdizabo/QuotaVault/blob/main/SECURITY.md)
         instead of this issue tracker.
 
   - type: textarea
@@ -20,7 +20,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: QuotaDock version
+      label: QuotaVault version
       description: Shown in the widget title bar, e.g. 0.7.32
     validations:
       required: true
@@ -69,6 +69,6 @@ body:
       label: Log excerpt
       description: |
         If the app crashed or the window came up blank, there may be something useful in
-        `%LOCALAPPDATA%\QuotaDock\quotadock.log`, or `crash.log` beside it. Secrets and
+        `%LOCALAPPDATA%\QuotaVault\quotavault.log`, or `crash.log` beside it. Secrets and
         email addresses are redacted before writing, but please skim before pasting.
       render: text

@@ -1,4 +1,4 @@
-import type { AppSnapshot, DisplayMode } from "../types/quotadock";
+import type { AppSnapshot, DisplayMode } from "../types/quotavault";
 import type { Translator } from "../i18n";
 import { AppMark } from "./ProviderIcon";
 import { uiLabels } from "../i18n/uiLabels";
@@ -189,10 +189,10 @@ export function TitleBar({
   return (
     <header className={`titlebar ${nano ? "is-nano" : ""}`}>
       <div className="titlebar-identity" onDoubleClick={onOpenSettings}>
-        <AppMark size={nano ? 15 : 18} />
+        <AppMark size={nano ? 14 : mode === "compact" ? 15 : 18} />
         {!nano && (
           <span className="app-title">
-            {t("app.title", "QuotaDock")}
+            {t("app.title", "QuotaVault")}
             <span className="app-version"> v{snapshot.appVersion}</span>
           </span>
         )}

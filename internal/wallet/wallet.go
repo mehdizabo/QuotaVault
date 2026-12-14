@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 	"unicode"
 
 	"github.com/zalando/go-keyring"
@@ -62,7 +63,13 @@ func NewKeyringStore(service string) KeyringStore { return KeyringStore{Service:
 
 func (k KeyringStore) Save(id, secret string) error { return keyring.Set(k.Service, id, secret) }
 
-func (k KeyringStore) Load(id string) (string, error) { return keyring.Get(k.Service, id) }
+func (k KeyringStore) Load(id string) (string, error) {
+	secret, err := keyring.Get(k.Service, id)
+	if errors.Is(err, keyring.ErrNotFound) {
+		return "", ErrNotFound
+	}
+	return secret, err
+}
 
 func (k KeyringStore) Delete(id string) error {
 	err := keyring.Delete(k.Service, id)
@@ -104,20 +111,44 @@ func (m *MemoryStore) Delete(id string) error {
 	return nil
 }
 
+// BalanceState is the last known reading for one saved key, kept in memory so
+// Settings and the widget can show it without probing again.
+type BalanceState struct {
+	Amount    float64
+	Currency  string
+	Text      string
+	Source    string
+	CheckedAt time.Time
+	// Error is the short reason the last reading failed, empty on success.
+	Error string
+}
+
 // Source is the live view of the saved entries shared by the settings service
 // and the wallet lane: the service writes it whenever the configuration
 // changes, the lane reads it on every refresh.
 type Source struct {
-	mu      sync.RWMutex
-	entries []Entry
-	store   Store
+	mu       sync.RWMutex
+	entries  []Entry
+	balances map[string]BalanceState
+	store    Store
 }
 
-func NewSource(store Store) *Source { return &Source{store: store} }
+func NewSource(store Store) *Source {
+	return &Source{store: store, balances: map[string]BalanceState{}}
+}
 
 func (s *Source) Set(entries []Entry) {
 	s.mu.Lock()
 	s.entries = append([]Entry(nil), entries...)
+	kept := make(map[string]struct{}, len(entries))
+	for _, entry := range entries {
+		kept[entry.ID] = struct{}{}
+	}
+	for id := range s.balances {
+		if _, ok := kept[id]; !ok {
+			delete(s.balances, id)
+		}
+	}
 	s.mu.Unlock()
 }
 
@@ -125,6 +156,33 @@ func (s *Source) Entries() []Entry {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return append([]Entry(nil), s.entries...)
+}
+
+// RecordBalance stores the latest reading (or failure reason) for one entry.
+func (s *Source) RecordBalance(id string, state BalanceState) {
+	if id == "" {
+		return
+	}
+	if state.CheckedAt.IsZero() {
+		state.CheckedAt = time.Now().UTC()
+	}
+	s.mu.Lock()
+	if s.balances == nil {
+		s.balances = map[string]BalanceState{}
+	}
+	s.balances[id] = state
+	s.mu.Unlock()
+}
+
+// Balances returns a copy of every last known balance by entry id.
+func (s *Source) Balances() map[string]BalanceState {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	output := make(map[string]BalanceState, len(s.balances))
+	for id, state := range s.balances {
+		output[id] = state
+	}
+	return output
 }
 
 func (s *Source) Store() Store {

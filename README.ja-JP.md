@@ -1,23 +1,23 @@
-# QuotaDock
+# QuotaVault
 
 [English](./README.md) | [한국어](./README.ko-KR.md) | [简体中文](./README.zh-CN.md) | [繁體中文（臺灣）](./README.zh-TW.md) | [日本語](./README.ja-JP.md)
 
-QuotaDock は、**Claude・OpenAI Codex・Google Antigravity** の利用上限 —— セッション/週間クォータと
+QuotaVault は、**Claude・OpenAI Codex・Google Antigravity** の利用上限 —— セッション/週間クォータと
 リセットまでの残り時間 —— をひと目で確認できる、常に最前面に表示される小さな Windows デスクトップ
 ウィジェットです。
 
-[![Release](https://img.shields.io/github/v/release/jungdosa/QuotaDock?include_prereleases&label=release)](https://github.com/jungdosa/QuotaDock/releases)
+[![Release](https://img.shields.io/github/v/release/mehdizabo/QuotaVault?include_prereleases&label=release)](https://github.com/mehdizabo/QuotaVault/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 [![Fyne](https://img.shields.io/badge/GUI-Fyne-orange)](https://fyne.io/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?logo=windows&logoColor=white)](#対応プラットフォーム)
 
 <p align="center">
-  <img src="docs/marketing/quotadock-demo.gif" alt="動作中の QuotaDock —— Claude / Codex / Antigravity の使用量バーとリセットまでのカウントダウン" width="539">
+  <img src="docs/marketing/quotavault-demo.gif" alt="動作中の QuotaVault —— Claude / Codex / Antigravity の使用量バーとリセットまでのカウントダウン" width="539">
 </p>
 
 Claude Code、Codex CLI、Antigravity IDE を使っていると、いつも同じことが気になります。
-*5 時間セッションはあとどれくらい？ 週間上限はいつリセットされる？* QuotaDock が代わりに
+*5 時間セッションはあとどれくらい？ 週間上限はいつリセットされる？* QuotaVault が代わりに
 見張ります。
 
 | プロバイダー | 表示内容 | 接続方法 |
@@ -40,21 +40,21 @@ Claude Code、Codex CLI、Antigravity IDE を使っていると、いつも同�
 
 プロバイダーごとのグループ、プランバッジ、使用量バーとリセットバー、カウントダウンとリセット時刻。
 
-<p align="center"><img src="docs/marketing/quotadock-normal-en.png" alt="通常ビュー（ダーク）" width="480"></p>
+<p align="center"><img src="docs/marketing/quotavault-normal-en.png" alt="通常ビュー（ダーク）" width="480"></p>
 
 ### コンパクト —— 1 行に 1 項目
 
 パーセンテージの隣にリセットまでの残り時間を並べた、幅の狭いビューです。時間にマウスを重ねると
 正確なリセット時刻のツールチップが表示されます。
 
-<p align="center"><img src="docs/marketing/quotadock-compact-en.png" alt="コンパクトビュー（ダーク）" width="312"></p>
+<p align="center"><img src="docs/marketing/quotavault-compact-en.png" alt="コンパクトビュー（ダーク）" width="312"></p>
 
 ### ナノ —— 極小ストリップ
 
 プロバイダーごとに 1 マス、高さ約 78px。モニターの隅に置いておく用途です。行にマウスを重ねると
 `プロバイダー · ウィンドウ / 残り時間 / リセット時刻` の 3 行ツールチップが表示されます。
 
-<p align="center"><img src="docs/marketing/quotadock-nano-en.png" alt="ナノビュー（ダーク）" width="360"></p>
+<p align="center"><img src="docs/marketing/quotavault-nano-en.png" alt="ナノビュー（ダーク）" width="360"></p>
 
 ## 機能
 
@@ -77,29 +77,29 @@ Claude Code、Codex CLI、Antigravity IDE を使っていると、いつも同�
 いちばん手早いのは Windows パッケージ マネージャーです。
 
 ```powershell
-winget install jungdosa.QuotaDock
+winget install jungdosa.QuotaVault
 ```
 
-[**Releases**](https://github.com/jungdosa/QuotaDock/releases) から入手できます。
+[**Releases**](https://github.com/mehdizabo/QuotaVault/releases) から入手できます。
 
 | ファイル | 用途 |
 |---|---|
-| `QuotaDock-<バージョン>-win-x64-Setup.exe` | インストーラー版 —— スタートメニュー登録、スタートアップ実行は任意 |
-| `QuotaDock-<バージョン>-win-x64-portable.exe` | インストール不要の単一実行ファイル |
+| `QuotaVault-<バージョン>-win-x64-Setup.exe` | インストーラー版 —— スタートメニュー登録、スタートアップ実行は任意 |
+| `QuotaVault-<バージョン>-win-x64-portable.exe` | インストール不要の単一実行ファイル |
 
 バイナリはコード署名されていないため、SmartScreen の警告が出る場合があります。`SHA256SUMS.txt`
-で整合性を確認してください。設定は不要です —— QuotaDock がログイン済みの公式 CLI / IDE を自動的に
+で整合性を確認してください。設定は不要です —— QuotaVault がログイン済みの公式 CLI / IDE を自動的に
 検出して接続します。
 
 > 現在のバージョンは、このページ上部の **リリースバッジ** と
-> [Releases](https://github.com/jungdosa/QuotaDock/releases) ページで確認できます。
+> [Releases](https://github.com/mehdizabo/QuotaVault/releases) ページで確認できます。
 > Windows の機能検証を終えた時点で `1.0.0` になります。
 
 ## 初回起動
 
 セットアップウィザードもログイン画面も、どこかに貼り付ける作業もありません。
 
-1. **QuotaDock** を起動します。常に最前面に表示される小さなウィジェットが現れます。
+1. **QuotaVault** を起動します。常に最前面に表示される小さなウィジェットが現れます。
 2. すでにお使いの公式ツールを自動的に探して接続します —— Claude Code CLI、Codex CLI、
    Antigravity IDE。
 3. サインイン済みのプロバイダーは数秒で使用量の表示を開始します。
@@ -108,30 +108,30 @@ winget install jungdosa.QuotaDock
 
 CLI が見つからないと表示された行があれば、**設定 → 接続** でそのプロバイダーの `CLI` ボタンを
 押してください。カード内にインストール手順が展開されます —— 実行するコマンド、サインイン方法、
-QuotaDock が探索する場所。導入後に `再スキャン` を押せば反映され、再起動は不要です。
+QuotaVault が探索する場所。導入後に `再スキャン` を押せば反映され、再起動は不要です。
 
 ### Claude を接続する 3 つの方法
 
-QuotaDock は Claude アカウントを最大 5 つまで並べて表示します。**設定 → 接続** の最後の Claude
+QuotaVault は Claude アカウントを最大 5 つまで並べて表示します。**設定 → 接続** の最後の Claude
 カードで `+` を押すとアカウントが増え、`−` で最後のアカウントを外せます。アカウントごとに表示名と
 色を持てます。Claude の各カードには接続方法のボタンが 3 つあります。アカウントごとに 1 つを選びます。
 
 | 方法 | 読み取るもの | こんなとき |
 |---|---|---|
 | `CLI` | この PC の Claude Code がすでに保持している認証情報 | ここで Claude Code を使っている場合。CLI のログインは 1 つなので**アカウントは 1 つだけ**です。 |
-| `Auth` | QuotaDock 自身のブラウザーウィンドウで行った Claude ログイン | 2 つ目のアカウント、または Claude Code のない PC。 |
+| `Auth` | QuotaVault 自身のブラウザーウィンドウで行った Claude ログイン | 2 つ目のアカウント、または Claude Code のない PC。 |
 | `その他` | 環境変数 `CLAUDE_CODE_OAUTH_TOKEN` | 自分で管理する長期トークン —— たとえば SSH で入る機器。 |
 
 Codex の各アカウントでも `CLI`（この PC の Codex CLI ログイン、同時に 1 アカウント）または `Auth`（アプリからそのアカウント専用の分離された領域にログイン）を選べます。`Auth` にも公式 Codex CLI のインストールが必要です。
 
-`その他` には貼り付け欄がありません —— 意図的にそうしています。QuotaDock はトークンの直接入力を
+`その他` には貼り付け欄がありません —— 意図的にそうしています。QuotaVault はトークンの直接入力を
 求めません。使い方：
 
 1. ターミナルで `claude setup-token` を実行し、案内に従います。長期トークンが表示されます
    （Claude のサブスクリプションが必要です）。
 2. その値を**ユーザー環境変数** `CLAUDE_CODE_OAUTH_TOKEN` として保存します
    （Windows: *設定 → システム → バージョン情報 → システムの詳細設定 → 環境変数*）。
-3. QuotaDock を再起動します —— 環境変数はプログラム起動時に読み込まれます —— そのあと Claude
+3. QuotaVault を再起動します —— 環境変数はプログラム起動時に読み込まれます —— そのあと Claude
    カードの `その他` を押します。カードに「環境変数で構成済み」と表示されます。
 
 この変数は実行するあらゆるプログラムから読めるため、パスワードと同じように扱ってください。共有する
@@ -146,7 +146,7 @@ Codex の各アカウントでも `CLI`（この PC の Codex CLI ログイン�
 
 ## プライバシー
 
-QuotaDock は **公式ツールがすでに確立した認証状態を利用します。** 秘密情報の貼り付けを求めず、
+QuotaVault は **公式ツールがすでに確立した認証状態を利用します。** 秘密情報の貼り付けを求めず、
 ブラウザー Cookie を抽出せず、ウェブスクレイピングも、テレメトリ送信も、課金される AI 要求も
 行いません。
 
@@ -165,17 +165,17 @@ QuotaDock は **公式ツールがすでに確立した認証状態を利用し�
   ログにも書き込まれません。画面に渡るのは正規化された使用率、許可リストで検証したプランラベル、
   リセット時刻だけです。
 - **診断記録はローカルだけに残ります。** 通常時は小さく上限を設けた JSON 診断ログを
-  `%LOCALAPPDATA%\QuotaDock\quotadock.log` に記録します。異常終了時は同じフォルダーに
+  `%LOCALAPPDATA%\QuotaVault\quotavault.log` に記録します。異常終了時は同じフォルダーに
   `crash.log` が残ることがあります。秘密情報とメールアドレスは記録前に伏せられ、
   どちらのログも外部には送信されません。
 - **外部通信は短い許可リストだけです。** プロバイダーへの要求は `api.anthropic.com`、
   `platform.claude.com`、`grok.com` にのみ到達できます。内蔵のサインインウィンドウは `claude.ai`、
   `anthropic.com`、`grok.com`、`x.ai` のページしか開けず、そのウィンドウからの使用量取得は
-  `claude.ai` と `grok.com` にのみ到達します。QuotaDock が起動する公式の Codex・Antigravity CLI は
+  `claude.ai` と `grok.com` にのみ到達します。QuotaVault が起動する公式の Codex・Antigravity CLI は
   それぞれ自社のサービスに接続します。アップデート確認は `api.github.com` と GitHub の
   配布ホストのみで、認証情報を含みません。それ以外はすべてループバックです。テレメトリも
   解析も、クラッシュレポートもありません。
-- **設定はあなたのものです。** 設定は `%APPDATA%\QuotaDock\settings.json` にあり、アンインストール
+- **設定はあなたのものです。** 設定は `%APPDATA%\QuotaVault\settings.json` にあり、アンインストール
   後も残ります。どこにも同期されません。
 - **課金される要求を送りません。** 使用量の更新でクォータやクレジットを消費することはありません。
 
@@ -207,9 +207,9 @@ Fyne は CGO を使うため、Go だけではビルドできません。
 - C コンパイラ（Windows: MinGW-w64 / macOS: Xcode Command Line Tools）
 
 ```sh
-git clone https://github.com/jungdosa/QuotaDock.git
-cd QuotaDock
-go build ./cmd/quotadock
+git clone https://github.com/mehdizabo/QuotaVault.git
+cd QuotaVault
+go build ./cmd/quotavault
 ```
 
 リリース成果物（Setup.exe、portable、SHA256SUMS）は `build/windows/build-release.ps1` で生成します。
@@ -218,7 +218,7 @@ go build ./cmd/quotadock
 
 MIT —— [LICENSE](LICENSE) を参照してください。
 
-QuotaDock のソース、文言、画面デザイン、アプリアイコンはすべてオリジナルです。残作業は
+QuotaVault のソース、文言、画面デザイン、アプリアイコンはすべてオリジナルです。残作業は
 [docs/REMAINING-WORK.md](docs/REMAINING-WORK.md) に記録しています。
 
 ### サードパーティ資産
@@ -228,7 +228,7 @@ QuotaDock のソース、文言、画面デザイン、アプリアイコンは�
 | `assets/fonts/Pretendard-*.ttf` | [Pretendard](https://github.com/orioncactus/pretendard) | SIL OFL 1.1 —— [`Pretendard-OFL.txt`](assets/fonts/Pretendard-OFL.txt) |
 | `assets/providers/*.svg` | [lobe-icons](https://github.com/lobehub/lobe-icons) | MIT —— [`LICENSE-lobe-icons.txt`](assets/providers/LICENSE-lobe-icons.txt) |
 
-プロバイダーのロゴは各社（Anthropic、OpenAI、Google）の商標であり、QuotaDock が使用量を表示する
+プロバイダーのロゴは各社（Anthropic、OpenAI、Google）の商標であり、QuotaVault が使用量を表示する
 サービスを識別する目的でのみ使用しています。
 
 ---

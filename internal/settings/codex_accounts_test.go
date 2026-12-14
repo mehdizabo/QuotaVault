@@ -1,7 +1,7 @@
 package settings
 
 import (
-	"github.com/jungdosa/QuotaDock/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/model"
 	"path/filepath"
 	"slices"
 	"strings"

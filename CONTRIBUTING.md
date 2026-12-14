@@ -1,11 +1,11 @@
 # Contributing
 
-Thanks for looking. QuotaDock is a small project maintained by one person, so the most useful
+Thanks for looking. QuotaVault is a small project maintained by one person, so the most useful
 things you can send are usually bug reports and questions rather than large patches.
 
 ## Reporting a bug
 
-Open an [issue](https://github.com/jungdosa/QuotaDock/issues). What helps most:
+Open an [issue](https://github.com/mehdizabo/QuotaVault/issues). What helps most:
 
 - Your Windows version (10 22H2, 11, etc.)
 - Which providers you have signed in to, and which one misbehaves
@@ -13,7 +13,7 @@ Open an [issue](https://github.com/jungdosa/QuotaDock/issues). What helps most:
 - Whether it happens every time or only sometimes
 
 If the app crashed or the window came up blank, there may be something useful in
-`%LOCALAPPDATA%\QuotaDock\quotadock.log` or `crash.log` next to it. Secrets and email
+`%LOCALAPPDATA%\QuotaVault\quotavault.log` or `crash.log` next to it. Secrets and email
 addresses are redacted before those files are written, but have a look before you attach one.
 
 For anything security-sensitive, use the private report form described in
@@ -27,9 +27,9 @@ Fyne uses CGO, so Go on its own is not enough.
 - A C compiler. MinGW-w64 on Windows, Xcode Command Line Tools on macOS.
 
 ```sh
-git clone https://github.com/jungdosa/QuotaDock.git
-cd QuotaDock
-go build ./cmd/quotadock
+git clone https://github.com/mehdizabo/QuotaVault.git
+cd QuotaVault
+go build ./cmd/quotavault
 ```
 
 Before sending a change:
@@ -51,7 +51,7 @@ A few things worth knowing before you start:
 
 - **Windows is the supported platform.** macOS is planned; Linux is not. Windows-specific code
   sits behind build tags, and the fallbacks for other platforms need to stay intact.
-- **`cmd/quotadock` is assembly and entry point only.** Provider, security, settings and UI
+- **`cmd/quotavault` is assembly and entry point only.** Provider, security, settings and UI
   logic belong in their existing `internal/` packages.
 - **Never introduce cookie extraction, session-token entry, or web scraping.** Usage has to
   come from the official local interfaces. Reading usage must not cost the user any quota or

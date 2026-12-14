@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/process"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/process"
 )
 
 type loginEvent struct {
@@ -19,7 +19,7 @@ type loginEvent struct {
 }
 
 // NewAccountTransport isolates added accounts from the user's CLI profile.
-// The official CLI owns credentials; QuotaDock never reads or copies tokens.
+// The official CLI owns credentials; QuotaVault never reads or copies tokens.
 func NewAccountTransport(home string, log process.LogFunc) *AppServerTransport {
 	t := NewAppServerTransport(log)
 	t.home = home
@@ -73,7 +73,7 @@ func (t *AppServerTransport) SignIn(ctx context.Context, open func(string) error
 	if t.home == "" || open == nil {
 		return errors.New("isolated Codex sign-in required")
 	}
-	if _, err := t.Request(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "QuotaDock", "version": "1"}}); err != nil {
+	if _, err := t.Request(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "QuotaVault", "version": "1"}}); err != nil {
 		return safeTransportError(err)
 	}
 	if err := t.Notify(ctx, "initialized", map[string]any{}); err != nil {

@@ -138,7 +138,7 @@ static BOOL qdIsIgnoredNavError(NSError *error) {
         self.observingURL = NO;
     }
     if (self.webView != nil) {
-        [self.webView.configuration.userContentController removeScriptMessageHandlerForName:@"quotadock"];
+        [self.webView.configuration.userContentController removeScriptMessageHandlerForName:@"quotavault"];
         self.webView.navigationDelegate = nil;
         self.webView.UIDelegate = nil;
         [self.webView stopLoading];
@@ -225,7 +225,7 @@ static BOOL qdIsIgnoredNavError(NSError *error) {
                                                           backing:NSBackingStoreBuffered
                                                             defer:NO];
     popupWindow.releasedWhenClosed = NO;
-    popupWindow.title = @"QuotaDock — Sign In";
+    popupWindow.title = @"QuotaVault — Sign In";
     popupWindow.level = NSFloatingWindowLevel;
 
     WKWebView *popupWebView = [[WKWebView alloc] initWithFrame:frame configuration:configuration];
@@ -284,7 +284,7 @@ static BOOL qdIsIgnoredNavError(NSError *error) {
 
 @end
 
-char *qd_wkwebview_version(void) {
+char *qv_wkwebview_version(void) {
     @autoreleasepool {
         if (NSClassFromString(@"WKWebView") == nil) {
             return NULL;
@@ -295,7 +295,7 @@ char *qd_wkwebview_version(void) {
     }
 }
 
-void qd_wv_open(uintptr_t token,
+void qv_wv_open(uintptr_t token,
                 const char *uuidStr,
                 const char *startURL,
                 const char *title,
@@ -305,7 +305,7 @@ void qd_wv_open(uintptr_t token,
                 int enforceNavAllowlist) {
     NSString *nsUUID = uuidStr ? [NSString stringWithUTF8String:uuidStr] : @"";
     NSString *nsURL = startURL ? [NSString stringWithUTF8String:startURL] : @"";
-    NSString *nsTitle = title ? [NSString stringWithUTF8String:title] : @"QuotaDock";
+    NSString *nsTitle = title ? [NSString stringWithUTF8String:title] : @"QuotaVault";
     dispatch_async(dispatch_get_main_queue(), ^{ @autoreleasepool {
         QDWebviewController *ctrl = [QDWebviewController new];
         ctrl.token = token;
@@ -322,7 +322,7 @@ void qd_wv_open(uintptr_t token,
             }
         }
         WKUserContentController *ucc = [WKUserContentController new];
-        [ucc addScriptMessageHandler:ctrl name:@"quotadock"];
+        [ucc addScriptMessageHandler:ctrl name:@"quotavault"];
         config.userContentController = ucc;
 
         NSRect frame = visible
@@ -380,7 +380,7 @@ void qd_wv_open(uintptr_t token,
     }});
 }
 
-void qd_wv_eval(uintptr_t token, const char *script) {
+void qv_wv_eval(uintptr_t token, const char *script) {
     NSString *nsScript = script ? [NSString stringWithUTF8String:script] : @"";
     dispatch_async(dispatch_get_main_queue(), ^{ @autoreleasepool {
         QDWebviewController *ctrl = qdControllers()[@(token)];
@@ -396,7 +396,7 @@ void qd_wv_eval(uintptr_t token, const char *script) {
     }});
 }
 
-void qd_wv_close(uintptr_t token) {
+void qv_wv_close(uintptr_t token) {
     dispatch_async(dispatch_get_main_queue(), ^{ @autoreleasepool {
         QDWebviewController *ctrl = qdControllers()[@(token)];
         if (ctrl != nil) {
@@ -405,7 +405,7 @@ void qd_wv_close(uintptr_t token) {
     }});
 }
 
-void qd_wv_clear_data(const char *uuidStr) {
+void qv_wv_clear_data(const char *uuidStr) {
     if (uuidStr == NULL) {
         return;
     }

@@ -2,7 +2,7 @@ package codex
 
 import (
 	"encoding/json"
-	"github.com/jungdosa/QuotaDock/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/model"
 	"sort"
 	"strconv"
 	"strings"

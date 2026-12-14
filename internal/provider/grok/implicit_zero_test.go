@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/model"
 )
 
 // Fixtures are synthesized from the field layout, without captured account data.

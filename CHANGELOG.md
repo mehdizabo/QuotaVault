@@ -1,7 +1,7 @@
 # Changelog
 
-Notable changes to QuotaDock. Every released version also has a
-[GitHub release](https://github.com/jungdosa/QuotaDock/releases) carrying the same notes
+Notable changes to QuotaVault. Every released version also has a
+[GitHub release](https://github.com/mehdizabo/QuotaVault/releases) carrying the same notes
 plus checksums for its binaries.
 
 Versions follow [Semantic Versioning](https://semver.org/). The project reaches 1.0.0 once
@@ -21,7 +21,7 @@ This release includes the local installation and diagnostics improvements from 0
 - Unavailable-provider errors display a translated message in all twelve languages instead
   of the raw `error.unavailable` key.
 - Local installations verify installer and executable checksums, confirm the installed
-  version, and restart QuotaDock if it was running.
+  version, and restart QuotaVault if it was running.
 
 ### Changed
 
@@ -218,7 +218,7 @@ This release accumulates the work since 0.7.59.
   display.
 - Claude can now be connected without the CLI. The **Auth** method opens Anthropic's own
   sign-in page in a window inside the app; the password goes straight to Anthropic and the
-  app has no hook into the form. The session is stored only in QuotaDock's own browser
+  app has no hook into the form. The session is stored only in QuotaVault's own browser
   profile — your browser's cookies are never read. An installed CLI always keeps priority;
   the in-app session serves the lane only when the CLI cannot.
 - Each provider now remembers which sign-in route you picked. Existing settings are
@@ -233,8 +233,8 @@ This release accumulates the work since 0.7.59.
 
 ### Added
 
-- QuotaDock steps aside for full-screen windows. When another program covers the whole
-  monitor QuotaDock sits on, the widget drops below it and returns when the cover goes away.
+- QuotaVault steps aside for full-screen windows. When another program covers the whole
+  monitor QuotaVault sits on, the widget drops below it and returns when the cover goes away.
   It does not wait for that window to have focus, so a paused video keeps its cover.
 - The Codex lane counts reset credits alongside the balance.
 
@@ -277,10 +277,10 @@ This release accumulates the work since 0.7.59.
 
 ### Fixed
 
-- Opening the window from the tray could produce an empty frame. If QuotaDock was set to
+- Opening the window from the tray could produce an empty frame. If QuotaVault was set to
   launch at startup it began hidden, and clicking the desktop or taskbar icon from that state
   sometimes gave you borders with nothing inside. Restarting the app was the only way out.
-  The path that revived the window skipped the drawing engine. QuotaDock now watches for the
+  The path that revived the window skipped the drawing engine. QuotaVault now watches for the
   moment the window actually becomes visible, reconciles its state then, and repaints if the
   surface is still blank.
 
@@ -305,31 +305,31 @@ Ten internal builds since 0.7.15, released together.
 - The window comes back onto a visible work area when the monitor layout changes, such as
   after a display is switched off or a resolution changes.
 - A blank window repaints itself. Rarely, usually after an unclean shutdown, the window would
-  come up with nothing drawn. QuotaDock now checks three times after startup that painting
+  come up with nothing drawn. QuotaVault now checks three times after startup that painting
   really happened, and repaints if it did not.
 
 ### Changed
 
 - Resized the display-mode icons so the normal / compact / nano hierarchy reads at a glance.
-- Added a local diagnostic log at `%LOCALAPPDATA%\QuotaDock\quotadock.log`. It records
+- Added a local diagnostic log at `%LOCALAPPDATA%\QuotaVault\quotavault.log`. It records
   start and exit, refresh outcomes, and connection-state changes. It never records usage
   figures, accounts, or tokens. Capped at 1 MB, and nothing is sent anywhere.
 
 ## [0.7.15] — 2026-07-30
 
 The first release after the repository went public. Earlier versions are listed under
-[releases](https://github.com/jungdosa/QuotaDock/releases).
+[releases](https://github.com/mehdizabo/QuotaVault/releases).
 
-[0.7.55]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.55
-[0.7.54]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.54
-[0.7.53]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.53
-[0.7.38]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.38
-[0.7.37]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.37
-[0.7.36]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.36
-[0.7.35]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.35
-[0.7.34]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.34
-[0.7.32]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.32
-[0.7.31]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.31
-[0.7.30]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.30
-[0.7.26]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.26
-[0.7.15]: https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.15
+[0.7.55]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.55
+[0.7.54]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.54
+[0.7.53]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.53
+[0.7.38]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.38
+[0.7.37]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.37
+[0.7.36]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.36
+[0.7.35]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.35
+[0.7.34]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.34
+[0.7.32]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.32
+[0.7.31]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.31
+[0.7.30]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.30
+[0.7.26]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.26
+[0.7.15]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.15

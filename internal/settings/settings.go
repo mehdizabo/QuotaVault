@@ -1,4 +1,4 @@
-// Package settings owns the versioned, non-secret QuotaDock configuration.
+// Package settings owns the versioned, non-secret QuotaVault configuration.
 package settings
 
 import (
@@ -13,10 +13,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/jungdosa/QuotaDock/internal/i18n"
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/security"
-	"github.com/jungdosa/QuotaDock/internal/wallet"
+	"github.com/mehdizabo/QuotaVault/internal/i18n"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/wallet"
 )
 
 const (
@@ -87,7 +87,7 @@ type Config struct {
 	WarningColor    string            `json:"warningColor"`
 	DangerColor     string            `json:"dangerColor"`
 	ProviderColors  map[string]string `json:"providerColors"`
-	// AccountLabels are optional, user-authored display aliases. QuotaDock
+	// AccountLabels are optional, user-authored display aliases. QuotaVault
 	// never derives them from credentials, tokens, or account email addresses.
 	AccountLabels map[string]string `json:"accountLabels,omitempty"`
 	// LaneOrder is the user's own top-to-bottom provider order. It names whole
@@ -262,7 +262,7 @@ func ClaudeAccountIDs() []string {
 	return out
 }
 
-// DefaultLaneOrder is the order QuotaDock has always drawn its providers in,
+// DefaultLaneOrder is the order QuotaVault has always drawn its providers in,
 // and the fallback that completes any partial list. Antigravity appears once:
 // its Gemini and Claude readings are one provider group that moves together,
 // even though the nano screen draws them as two cells.
@@ -505,7 +505,7 @@ func Save(path string, config Config) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return fmt.Errorf("create settings directory: %w", err)
 	}
-	temp, err := os.CreateTemp(filepath.Dir(path), ".quotadock-settings-*")
+	temp, err := os.CreateTemp(filepath.Dir(path), ".quotavault-settings-*")
 	if err != nil {
 		return fmt.Errorf("create temporary settings: %w", err)
 	}

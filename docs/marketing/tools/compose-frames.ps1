@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$sp = Join-Path $env:TEMP "quotadock-frames"
+$sp = Join-Path $env:TEMP "quotavault-frames"
 New-Item -ItemType Directory -Force $sp | Out-Null
 
 $W = 720; $H = 640
@@ -49,7 +49,7 @@ $fModeSub  = New-Object System.Drawing.Font("Segoe UI", 14, [System.Drawing.Font
 # Frame 1: title card
 New-Frame "$sp\frame-1.png" {
     param($g)
-    Draw-CenteredText $g "QuotaDock" $fTitle $white 200
+    Draw-CenteredText $g "QuotaVault" $fTitle $white 200
     Draw-CenteredText $g "Claude · Codex · Antigravity limits in one widget" $fSub $gray 300
     Draw-CenteredText $g "Free · Open source · No telemetry" $fSmall $accent 350
 }

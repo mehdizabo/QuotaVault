@@ -5,10 +5,10 @@ import type {
   DisplayMode,
   RebuildStatusDTO,
   UpdateStatusDTO,
-} from "../types/quotadock";
+} from "../types/quotavault";
 import { createMockBackend } from "../mock/mockBackend";
 
-const FQN = "github.com/jungdosa/QuotaDock/internal/wailsapp.Service";
+const FQN = "github.com/mehdizabo/QuotaVault/internal/wailsapp.Service";
 
 export interface BridgeHandlers {
   onState: (snapshot: AppSnapshot) => void;
@@ -51,7 +51,7 @@ function looksLikeSnapshot(value: unknown): value is AppSnapshot {
   return Array.isArray(candidate.lanes) && Boolean(candidate.config);
 }
 
-class QuotaDockBridge {
+class QuotaVaultBridge {
   private mock = createMockBackend();
   private mockMode = false;
   private started = false;
@@ -88,7 +88,7 @@ class QuotaDockBridge {
       return this.mock.getSnapshot();
     }
 
-    const offState = Events.On("quotadock:state", (event: unknown) => {
+    const offState = Events.On("quotavault:state", (event: unknown) => {
       const envelope = event as { data?: unknown };
       const raw = unwrapEventData(envelope?.data);
       let payload: unknown = raw;
@@ -101,13 +101,13 @@ class QuotaDockBridge {
       }
       if (looksLikeSnapshot(payload)) handlers.onState(payload);
     });
-    const offSettings = Events.On("quotadock:open-settings", () => {
+    const offSettings = Events.On("quotavault:open-settings", () => {
       handlers.onOpenSettings();
     });
-    const offToggle = Events.On("quotadock:toggle-settings", () => {
+    const offToggle = Events.On("quotavault:toggle-settings", () => {
       handlers.onToggleSettings?.();
     });
-    const offRebuild = Events.On("quotadock:rebuild-status", (event: unknown) => {
+    const offRebuild = Events.On("quotavault:rebuild-status", (event: unknown) => {
       if (!handlers.onRebuildStatus) return;
       const envelope = event as { data?: unknown };
       const raw = unwrapEventData(envelope?.data);
@@ -295,5 +295,5 @@ class QuotaDockBridge {
   }
 }
 
-export const bridge = new QuotaDockBridge();
-export type { QuotaDockBridge };
+export const bridge = new QuotaVaultBridge();
+export type { QuotaVaultBridge };

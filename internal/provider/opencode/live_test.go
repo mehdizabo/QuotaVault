@@ -12,12 +12,12 @@ import (
 // network access, and because a live call is the only way to catch what
 // fixtures cannot model: the endpoint changing shape under a fixed parser.
 //
-//	QUOTADOCK_LIVE_OPENCODE=1 go test ./internal/provider/opencode -run TestLiveOpenCodeUsage -v
+//	QUOTAVAULT_LIVE_OPENCODE=1 go test ./internal/provider/opencode -run TestLiveOpenCodeUsage -v
 //
 // It prints the windows but never the token.
 func TestLiveOpenCodeUsage(t *testing.T) {
-	if os.Getenv("QUOTADOCK_LIVE_OPENCODE") != "1" {
-		t.Skip("set QUOTADOCK_LIVE_OPENCODE=1 to run the live opencode usage check")
+	if os.Getenv("QUOTAVAULT_LIVE_OPENCODE") != "1" {
+		t.Skip("set QUOTAVAULT_LIVE_OPENCODE=1 to run the live opencode usage check")
 	}
 	provider := New(nil)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

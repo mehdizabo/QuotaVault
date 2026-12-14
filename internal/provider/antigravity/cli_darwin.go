@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/process"
+	"github.com/mehdizabo/QuotaVault/internal/process"
 )
 
 var sharedCLIClient = &cliClient{prepare: prepareAGY, run: runAGY, now: time.Now}
@@ -71,7 +71,7 @@ func agyProbeDirectory() (string, error) {
 	if err != nil || !filepath.IsAbs(cache) {
 		return "", errCLIUnavailable
 	}
-	dir := filepath.Join(cache, "QuotaDock", "agy-probe")
+	dir := filepath.Join(cache, "QuotaVault", "agy-probe")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", errCLIUnavailable
 	}

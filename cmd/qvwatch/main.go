@@ -1,4 +1,4 @@
-// Command qdwatch is a development-only external observer for QuotaDock.
+// Command qvwatch is a development-only external observer for QuotaVault.
 package main
 
 import (
@@ -12,7 +12,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	if err := run(ctx); err != nil {
-		fmt.Fprintln(os.Stderr, "qdwatch:", err)
+		fmt.Fprintln(os.Stderr, "qvwatch:", err)
 		os.Exit(1)
 	}
 }

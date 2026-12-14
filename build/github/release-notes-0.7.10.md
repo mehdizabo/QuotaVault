@@ -1,6 +1,6 @@
-QuotaDock 0.7.10 — 연결 방식 선택 버튼과 자동 업데이트.
+QuotaVault 0.7.10 — 연결 방식 선택 버튼과 자동 업데이트.
 
-**QuotaDock** is a tiny always-on-top Windows desktop widget that monitors your
+**QuotaVault** is a tiny always-on-top Windows desktop widget that monitors your
 **Claude, OpenAI Codex, and Google Antigravity (Gemini)** usage limits — session/weekly
 quotas and reset timers — in one glance. Built with Go + Fyne. No telemetry, no
 credential handling: it reuses your already-signed-in official CLIs/IDE locally.
@@ -34,8 +34,8 @@ Claude Code · Codex CLI · Antigravity IDE의 세션/주간 사용량과 리셋
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-0.7.10-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
-| `QuotaDock-0.7.10-win-x64-portable.exe` | Portable single executable |
+| `QuotaVault-0.7.10-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
+| `QuotaVault-0.7.10-win-x64-portable.exe` | Portable single executable |
 | `SHA256SUMS.txt` | Checksums |
 
 Binaries are unsigned — verify with `SHA256SUMS.txt`. Windows 10 22H2+ / 11, x64.

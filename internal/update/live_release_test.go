@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
 // testdata/latest-release.json is a verbatim capture of the GitHub API response
@@ -15,7 +15,7 @@ import (
 // payload shape rather than a hand-written mock: field names, the "sha256:"
 // digest format, and asset naming all come from GitHub itself. Refresh it with
 //
-//	gh api repos/jungdosa/QuotaDock/releases/latest > testdata/latest-release.json
+//	gh api repos/mehdizabo/QuotaVault/releases/latest > testdata/latest-release.json
 func loadLiveRelease(t *testing.T) Release {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("testdata", "latest-release.json"))
@@ -53,7 +53,7 @@ func TestLiveReleaseSelectsVerifiableInstaller(t *testing.T) {
 	if !ok {
 		t.Fatal("no installer asset was selected from the live release")
 	}
-	if want := "QuotaDock-" + version + "-win-x64-Setup.exe"; asset.Name != want {
+	if want := "QuotaVault-" + version + "-win-x64-Setup.exe"; asset.Name != want {
 		t.Fatalf("selected asset=%q, want %q", asset.Name, want)
 	}
 	if asset.Size <= 0 {

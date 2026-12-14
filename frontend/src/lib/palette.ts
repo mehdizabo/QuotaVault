@@ -1,5 +1,5 @@
 // The 16 semantic palette ids shared with internal/ui/colors.go. Values live in
-// CSS custom properties (--qd-palette-*) so a theme switch repaints every meter
+// CSS custom properties (--qv-palette-*) so a theme switch repaints every meter
 // without recomputing them in JavaScript.
 export const PALETTE_IDS = [
   "white",
@@ -29,7 +29,24 @@ export function isPaletteID(value: string | undefined): value is PaletteID {
 
 /** CSS var reference for a palette id, with the shipped slate fallback. */
 export function paletteVar(id: string | undefined): string {
-  return `var(--qd-palette-${isPaletteID(id) ? id : "slate"})`;
+  return `var(--qv-palette-${isPaletteID(id) ? id : "slate"})`;
+}
+
+/**
+ * CSS var reference for a lane's provider hue, ignoring warning/danger
+ * severity. Feeds the card tint, the icon badge and the plan pill so every
+ * surface of one provider agrees on its colour.
+ */
+export function providerColorVar(
+  colorKey: string | undefined,
+  providerColors?: Record<string, string>,
+): string {
+  const resolved = isPaletteID(colorKey)
+    ? colorKey
+    : colorKey
+      ? providerColors?.[colorKey]
+      : undefined;
+  return paletteVar(resolved);
 }
 
 export function paletteLabel(id: string): string {

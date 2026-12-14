@@ -267,7 +267,7 @@ func TestCaptureRuntimeFatalWithoutPriorDumpWritesNoCrashRecord(t *testing.T) {
 func TestUnrecoveredGoroutinePanicLandsInFatalLog(t *testing.T) {
 	directory := t.TempDir()
 	child := exec.Command(os.Args[0], "-test.run", "TestRuntimeFatalChildProcess$", "-test.v")
-	child.Env = append(os.Environ(), "QUOTADOCK_FATAL_CHILD_DIR="+directory)
+	child.Env = append(os.Environ(), "QUOTAVAULT_FATAL_CHILD_DIR="+directory)
 	output, err := child.CombinedOutput()
 	if err == nil {
 		t.Fatalf("child survived an unrecovered panic:\n%s", output)
@@ -282,7 +282,7 @@ func TestUnrecoveredGoroutinePanicLandsInFatalLog(t *testing.T) {
 }
 
 func TestRuntimeFatalChildProcess(t *testing.T) {
-	directory := os.Getenv("QUOTADOCK_FATAL_CHILD_DIR")
+	directory := os.Getenv("QUOTAVAULT_FATAL_CHILD_DIR")
 	if directory == "" {
 		t.Skip("entry point for TestUnrecoveredGoroutinePanicLandsInFatalLog's child")
 	}
@@ -415,7 +415,7 @@ func TestLocalDataDirectoryUsesUserCacheNotConfiguration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != filepath.Join(cache, "QuotaDock") {
+	if got != filepath.Join(cache, "QuotaVault") {
 		t.Fatalf("local diagnostic path=%q", got)
 	}
 }
@@ -473,7 +473,7 @@ func TestNewDefaultReleaseBuildDropsPeriodicSuccessWithoutLocalOptIn(t *testing.
 	if err := diagnosticRuntime.Close(); err != nil {
 		t.Fatal(err)
 	}
-	records := readJSONLines(t, filepath.Join(root, "QuotaDock", NormalLogName))
+	records := readJSONLines(t, filepath.Join(root, "QuotaVault", NormalLogName))
 	if len(records) != 1 || records[0]["msg"] != "app.start" {
 		t.Fatalf("default release records=%v", records)
 	}

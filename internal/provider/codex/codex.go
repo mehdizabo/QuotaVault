@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/process"
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/process"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
 )
 
 type Transport interface {
@@ -108,7 +108,7 @@ func (p *Provider) initialize(ctx context.Context) error {
 	handshake := p.handshakeOK
 	p.mu.Unlock()
 	if !handshake {
-		if _, err := p.transport.Request(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "QuotaDock", "version": "0.4.0"}}); err != nil {
+		if _, err := p.transport.Request(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "QuotaVault", "version": "0.4.0"}}); err != nil {
 			return p.recoverableTransportError(err, true)
 		}
 		// The handshake succeeded, so the CLI is installed, logged in and talking to

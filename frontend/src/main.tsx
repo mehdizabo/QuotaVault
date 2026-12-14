@@ -6,7 +6,7 @@ import "./styles/app.css";
 
 const container = document.getElementById("root");
 if (!container) {
-  throw new Error("QuotaDock frontend: #root container missing");
+  throw new Error("QuotaVault frontend: #root container missing");
 }
 
 createRoot(container).render(

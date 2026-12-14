@@ -269,7 +269,7 @@ func IsSupported(language Language) bool {
 	return false
 }
 
-// MatchSystemLanguage maps an OS locale to a supported QuotaDock language.
+// MatchSystemLanguage maps an OS locale to a supported QuotaVault language.
 // It is deliberately pure so platform locale detection remains independently testable.
 func MatchSystemLanguage(raw string) Language {
 	normalized := strings.TrimSpace(strings.ReplaceAll(raw, "_", "-"))

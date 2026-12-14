@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import type { Config, UsageRowDTO } from "../types/quotadock";
+import type { Config, UsageRowDTO } from "../types/quotavault";
 import { meterColor } from "./SegmentedMeter";
+import { providerColorVar } from "../lib/palette";
 import { ProviderIcon } from "./ProviderIcon";
 
 export type RingSlot = "5h" | "7D" | "30D";
@@ -99,16 +100,16 @@ export function extractRings(rows: UsageRowDTO[], config: Config): RingDatum[] {
         // A second ring in the same slot must not be the same colour as the
         // first, or the two circles read as one thick band.
         color = coolBase
-          ? `color-mix(in srgb, ${base} 55%, var(--qd-palette-violet) 45%)`
-          : `color-mix(in srgb, ${base} 55%, var(--qd-palette-teal) 45%)`;
+          ? `color-mix(in srgb, ${base} 55%, var(--qv-palette-violet) 45%)`
+          : `color-mix(in srgb, ${base} 55%, var(--qv-palette-teal) 45%)`;
       } else if (entry.slot === "7D" && hasSession) {
         color = coolBase
-          ? `color-mix(in srgb, ${base} 62%, var(--qd-palette-indigo) 38%)`
-          : `color-mix(in srgb, ${base} 66%, var(--qd-palette-sky) 34%)`;
+          ? `color-mix(in srgb, ${base} 62%, var(--qv-palette-indigo) 38%)`
+          : `color-mix(in srgb, ${base} 66%, var(--qv-palette-sky) 34%)`;
       } else if (entry.slot === "30D" && capped.length > 1) {
         color = coolBase
-          ? `color-mix(in srgb, ${base} 52%, var(--qd-palette-violet) 48%)`
-          : `color-mix(in srgb, ${base} 54%, var(--qd-palette-teal) 46%)`;
+          ? `color-mix(in srgb, ${base} 52%, var(--qv-palette-violet) 48%)`
+          : `color-mix(in srgb, ${base} 54%, var(--qv-palette-teal) 46%)`;
       }
     }
 
@@ -177,9 +178,12 @@ export function ConcentricRings({
       ? ring.row.label || ring.row.displayLabel || ring.slot
       : ring.slot;
 
+  const pc = providerColorVar(rows[0]?.colorKey, config.providerColors);
+
   return (
     <div
       className={`ring-card ${hoveredId ? "has-hover" : ""}`}
+      style={{ ["--pc" as string]: pc }}
       onMouseLeave={() => setHoveredId(null)}
     >
       <div className="ring-gauge">

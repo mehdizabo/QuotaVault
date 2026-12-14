@@ -3,9 +3,9 @@ package wailsapp
 import (
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/i18n"
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/settings"
+	"github.com/mehdizabo/QuotaVault/internal/i18n"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/settings"
 )
 
 // DemoConfig makes visual review deterministic regardless of saved settings.

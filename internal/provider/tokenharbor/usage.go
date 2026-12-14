@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/model"
 )
 
 var errAllowanceMalformed = errors.New("tokenharbor allowance response is malformed")
@@ -44,7 +44,7 @@ type allowance struct {
 }
 
 // NormalizeAllowance maps the endpoint's document onto the two allowance
-// windows QuotaDock renders. The plan limit exists only while the account is
+// windows QuotaVault renders. The plan limit exists only while the account is
 // on a plan; the free limit is a separate bucket, emitted whenever the
 // endpoint reports it (a zero is a real reading), when it is exhausted, or
 // when the account is not on a plan at all.

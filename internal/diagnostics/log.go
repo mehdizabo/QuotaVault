@@ -1,4 +1,4 @@
-// Package diagnostics owns QuotaDock's bounded, local-only diagnostic logs.
+// Package diagnostics owns QuotaVault's bounded, local-only diagnostic logs.
 package diagnostics
 
 import (
@@ -16,11 +16,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
 const (
-	NormalLogName   = "quotadock.log"
+	NormalLogName   = "quotavault.log"
 	CrashLogName    = "crash.log"
 	WatchLogName    = "watch.log"
 	FatalLogName    = "fatal.log"
@@ -81,7 +81,7 @@ func NewRunID() (string, error) {
 // LevelFromEnvironment keeps the default at Info without extending the
 // settings schema. Only the explicit debug value enables Debug events.
 func LevelFromEnvironment(getenv func(string) string) slog.Level {
-	if getenv != nil && strings.EqualFold(strings.TrimSpace(getenv("QUOTADOCK_LOG_LEVEL")), "debug") {
+	if getenv != nil && strings.EqualFold(strings.TrimSpace(getenv("QUOTAVAULT_LOG_LEVEL")), "debug") {
 		return slog.LevelDebug
 	}
 	return slog.LevelInfo

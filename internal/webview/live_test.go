@@ -12,13 +12,13 @@ import (
 
 // These exercise the real Edge WebView2 runtime and open real windows, so
 // they stay behind an environment switch like the provider live tests.
-// Set QUOTADOCK_LIVE_WEBVIEW=1 to run them.
+// Set QUOTAVAULT_LIVE_WEBVIEW=1 to run them.
 func liveWebViewEnabled(t *testing.T) string {
 	t.Helper()
-	if os.Getenv("QUOTADOCK_LIVE_WEBVIEW") != "1" {
-		t.Skip("set QUOTADOCK_LIVE_WEBVIEW=1 to drive the installed WebView2 runtime")
+	if os.Getenv("QUOTAVAULT_LIVE_WEBVIEW") != "1" {
+		t.Skip("set QUOTAVAULT_LIVE_WEBVIEW=1 to drive the installed WebView2 runtime")
 	}
-	return filepath.Join(os.Getenv("LOCALAPPDATA"), "QuotaDock", "webview-probe")
+	return filepath.Join(os.Getenv("LOCALAPPDATA"), "QuotaVault", "webview-probe")
 }
 
 func TestLiveRuntimeIsDetected(t *testing.T) {

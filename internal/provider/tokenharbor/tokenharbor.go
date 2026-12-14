@@ -1,5 +1,5 @@
 // Package tokenharbor reads Token Harbor's CLI allowance endpoint and reports
-// the plan window and the free-tier allowance as QuotaDock usage limits. The
+// the plan window and the free-tier allowance as QuotaVault usage limits. The
 // key is read locally, used for one request and never exposed.
 package tokenharbor
 
@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/model"
 )
 
 // ProviderID is the lane id this provider serves.
@@ -24,7 +24,7 @@ const (
 
 	// userAgent is not cosmetic: the endpoint sits behind Cloudflare and
 	// answers 403 to requests that arrive without an ordinary agent.
-	userAgent = "QuotaDock/1.0 (macOS)"
+	userAgent = "QuotaVault/1.0 (macOS)"
 
 	requestTimeout   = 15 * time.Second
 	maxResponseBytes = 1 << 20

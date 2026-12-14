@@ -71,13 +71,13 @@ func LocalDataDirectory() (string, error) {
 		if root == "" {
 			return "", fmt.Errorf("LOCALAPPDATA is unavailable")
 		}
-		return filepath.Join(root, "QuotaDock"), nil
+		return filepath.Join(root, "QuotaVault"), nil
 	}
 	root, err := os.UserCacheDir()
 	if err != nil {
 		return "", fmt.Errorf("locate local application data: %w", err)
 	}
-	return filepath.Join(root, "QuotaDock"), nil
+	return filepath.Join(root, "QuotaVault"), nil
 }
 
 func NewDefault(version string) (*Runtime, error) {

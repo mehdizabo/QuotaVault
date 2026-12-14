@@ -1,9 +1,9 @@
-# QuotaDock GitHub 공개 등록 스크립트
+# QuotaVault GitHub 공개 등록 스크립트
 # 사전 조건: gh CLI 설치 + `gh auth login` 1회 (브라우저 인증)
 # 사용법:   .\github-publish.ps1 [-Version 0.7.8]
 param([string]$Version = "0.7.8")
 $ErrorActionPreference = "Stop"
-$repo = "jungdosa/QuotaDock"
+$repo = "mehdizabo/QuotaVault"
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $dist = Join-Path $repoRoot "dist"
 $notes = Join-Path $PSScriptRoot "release-notes-$Version.md"
@@ -28,8 +28,8 @@ if ($LASTEXITCODE -ne 0) { throw "gh 인증이 없습니다. 먼저 gh auth logi
 if (-not (Test-Path $notes)) { throw "릴리스 노트를 찾을 수 없습니다: $notes" }
 
 $assets = @(
-    (Join-Path $dist "QuotaDock-$Version-win-x64-Setup.exe"),
-    (Join-Path $dist "QuotaDock-$Version-win-x64-portable.exe"),
+    (Join-Path $dist "QuotaVault-$Version-win-x64-Setup.exe"),
+    (Join-Path $dist "QuotaVault-$Version-win-x64-portable.exe"),
     (Join-Path $dist "SHA256SUMS.txt")
 )
 $missing = $assets | Where-Object { -not (Test-Path $_) }
@@ -59,7 +59,7 @@ Invoke-Gh "토픽 등록" (@("repo", "edit", $repo) + ($topics | ForEach-Object 
 
 # 3. 릴리스 생성 + 산출물 업로드
 Invoke-Gh "릴리스 생성" (@("release", "create", "v$Version") + $assets +
-  @("--repo", $repo, "--title", "QuotaDock $Version", "--notes-file", $notes, "--latest"))
+  @("--repo", $repo, "--title", "QuotaVault $Version", "--notes-file", $notes, "--latest"))
 
 Write-Host "`n완료. 공개 전환은 아래 한 줄 (또는 GitHub Settings > Danger Zone):"
 Write-Host "  gh repo edit $repo --visibility public --accept-visibility-change-consequences"

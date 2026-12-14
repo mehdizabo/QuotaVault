@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
-	"github.com/jungdosa/QuotaDock/internal/security"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
 const credentialScopePrefix = "https://auth.x.ai::"
@@ -20,7 +20,7 @@ var (
 	errCredentialUnavailable = errors.New("Grok credential file is unavailable")
 )
 
-// Credential is the CLI token this provider borrows. QuotaDock never rotates
+// Credential is the CLI token this provider borrows. QuotaVault never rotates
 // it: the Grok CLI owns the refresh, and racing it would break both.
 type Credential struct {
 	Key       string

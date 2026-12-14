@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/model"
 )
 
 func TestOAuthProfileOverridesStaleFileTier(t *testing.T) {

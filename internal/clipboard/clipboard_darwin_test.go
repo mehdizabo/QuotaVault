@@ -12,7 +12,7 @@ import (
 // restores whatever was on the clipboard before.
 func TestWriteRoundTrip(t *testing.T) {
 	previous, _ := exec.Command("/usr/bin/pbpaste").Output()
-	marker := "quotadock clipboard test " + time.Now().Format(time.RFC3339Nano)
+	marker := "quotavault clipboard test " + time.Now().Format(time.RFC3339Nano)
 	if err := Write(marker); err != nil {
 		t.Fatalf("write: %v", err)
 	}

@@ -5,11 +5,13 @@ package walletprovider
 import (
 	"context"
 	"fmt"
+	"strings"
+	"sync"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/process"
-	"github.com/jungdosa/QuotaDock/internal/wallet"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/process"
+	"github.com/mehdizabo/QuotaVault/internal/wallet"
 )
 
 // ProviderID is the lane id this provider serves.
@@ -89,27 +91,60 @@ func (p *Provider) read(ctx context.Context, entries []wallet.Entry) model.Usage
 	snapshot := model.UsageSnapshot{Provider: ProviderID, FetchedAt: p.now().UTC()}
 
 	type reading struct {
-		id     string
-		label  string
-		amount float64
-		known  bool
+		id       string
+		label    string
+		amount   float64
+		currency string
+		known    bool
 	}
-	readings := make([]reading, 0, len(entries))
-	total := 0.0
-	for _, entry := range entries {
-		item := reading{id: entry.ID, label: entry.Label}
-		if store != nil {
-			if secret, err := store.Load(entry.ID); err == nil && secret != "" {
-				entryCtx, cancel := context.WithTimeout(ctx, entryTimeout)
-				balance, err := p.probe(entryCtx, entry.Endpoint, secret)
-				cancel()
-				if err == nil {
-					item.amount, item.known = balance.Amount, true
-					total += balance.Amount
+	readings := make([]reading, len(entries))
+	var wg sync.WaitGroup
+	for index, entry := range entries {
+		index, entry := index, entry
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			item := reading{id: entry.ID, label: entry.Label}
+			record := wallet.BalanceState{CheckedAt: p.now().UTC()}
+			if store != nil {
+				secret, err := store.Load(entry.ID)
+				switch {
+				case err == nil && secret != "":
+					entryCtx, cancel := context.WithTimeout(ctx, entryTimeout)
+					balance, probeErr := p.probe(entryCtx, entry.Endpoint, secret)
+					cancel()
+					if probeErr == nil {
+						item.amount, item.currency, item.known = balance.Amount, balance.Currency, true
+						record.Amount, record.Currency, record.Text, record.Source = balance.Amount, balance.Currency, balance.Text, balance.Source
+					} else {
+						record.Error = wallet.DescribeBalanceError(probeErr)
+					}
+				case err != nil:
+					record.Error = wallet.DescribeBalanceError(err)
 				}
 			}
+			p.source.RecordBalance(entry.ID, record)
+			readings[index] = item
+		}()
+	}
+	wg.Wait()
+
+	total := 0.0
+	totalCurrency := ""
+	consistent := true
+	for _, item := range readings {
+		if !item.known {
+			continue
 		}
-		readings = append(readings, item)
+		if totalCurrency == "" {
+			totalCurrency = item.currency
+		} else if !strings.EqualFold(totalCurrency, item.currency) {
+			consistent = false
+		}
+		total += item.amount
+	}
+	if !consistent {
+		total = 0
 	}
 
 	for _, item := range readings {
@@ -119,7 +154,7 @@ func (p *Provider) read(ctx context.Context, entries []wallet.Entry) model.Usage
 		}
 		label := item.label
 		if item.known {
-			label = fmt.Sprintf("%s %s", item.label, wallet.FormatUSD(item.amount))
+			label = fmt.Sprintf("%s %s", item.label, wallet.FormatMoney(item.amount, item.currency))
 		}
 		used, remaining := model.PercentPair(100-share, true)
 		snapshot.Limits = append(snapshot.Limits, model.UsageLimit{
@@ -127,10 +162,11 @@ func (p *Provider) read(ctx context.Context, entries []wallet.Entry) model.Usage
 			Label:            label,
 			UsedPercent:      used,
 			RemainingPercent: remaining,
+			UsageUnknown:     !item.known,
 		})
 	}
 	if total > 0 {
-		snapshot.Credits = &model.Credits{Balance: total, Currency: "USD", HasCredits: true}
+		snapshot.Credits = &model.Credits{Balance: total, Currency: strings.ToUpper(totalCurrency), HasCredits: true}
 	}
 	return snapshot
 }

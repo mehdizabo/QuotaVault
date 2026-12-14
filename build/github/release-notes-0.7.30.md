@@ -1,6 +1,6 @@
-QuotaDock 0.7.30 — 트레이에서 창을 열면 비어 보이던 문제 수정.
+QuotaVault 0.7.30 — 트레이에서 창을 열면 비어 보이던 문제 수정.
 
-**QuotaDock** is a tiny always-on-top Windows desktop widget that monitors your
+**QuotaVault** is a tiny always-on-top Windows desktop widget that monitors your
 **Claude, OpenAI Codex, and Google Antigravity (Gemini)** usage limits — session/weekly
 quotas and reset timers — in one glance. Built with Go + Fyne. No telemetry, no
 credential handling: it reuses your already-signed-in official CLIs/IDE locally.
@@ -8,7 +8,7 @@ credential handling: it reuses your already-signed-in official CLIs/IDE locally.
 ## Fixed
 
 **부팅 후 처음 창을 열면 내용이 하나도 안 그려지던 문제를 고쳤습니다.** 시작 프로그램으로
-등록해 두면 QuotaDock은 트레이에 숨은 채로 시작합니다. 그 상태에서 바탕화면이나 작업
+등록해 두면 QuotaVault은 트레이에 숨은 채로 시작합니다. 그 상태에서 바탕화면이나 작업
 표시줄 아이콘을 눌러 창을 열면, 테두리만 있고 안이 텅 빈 창이 뜨는 경우가 있었습니다.
 앱을 껐다 켜야만 정상으로 돌아왔습니다.
 
@@ -23,8 +23,8 @@ the moment the window appears, syncs, and repaints itself if anything is still b
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-0.7.30-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
-| `QuotaDock-0.7.30-win-x64-portable.exe` | Portable single executable |
+| `QuotaVault-0.7.30-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
+| `QuotaVault-0.7.30-win-x64-portable.exe` | Portable single executable |
 | `SHA256SUMS.txt` | Checksums |
 
 Binaries are unsigned — verify with `SHA256SUMS.txt`. Windows 10 22H2+ / 11, x64.

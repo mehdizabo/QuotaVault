@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/model"
 )
 
 const accountFixture = `{
@@ -217,8 +217,8 @@ type fakeClient struct {
 }
 
 func TestLiveSiderenAccount(t *testing.T) {
-	if os.Getenv("QUOTADOCK_LIVE_SIDEREN") != "1" {
-		t.Skip("set QUOTADOCK_LIVE_SIDEREN=1 to read the live account document")
+	if os.Getenv("QUOTAVAULT_LIVE_SIDEREN") != "1" {
+		t.Skip("set QUOTAVAULT_LIVE_SIDEREN=1 to read the live account document")
 	}
 	provider := New(nil)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

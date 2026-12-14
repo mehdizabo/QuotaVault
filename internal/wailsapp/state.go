@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/provider"
-	"github.com/jungdosa/QuotaDock/internal/settings"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/settings"
 )
 
 // UsageRowState is one measured window of a provider's usage.
@@ -215,65 +215,8 @@ func (c *Controller) Refresh(ctx context.Context) ViewState {
 		if implementation == nil {
 			continue
 		}
-		inspection := implementation.Inspect(ctx)
-		applyConnectionState(lane, inspection)
 		outcome, ok := outcomes[lane.Provider]
-		if !ok {
-			if lane.Status == model.StatusConnected {
-				lane.Status = model.StatusError
-			}
-			continue
-		}
-		lane.Plan = outcome.Snapshot.Plan
-		// An empty response is valid for a new account, but should not erase a
-		// recent measurement during a temporary gap in the usage response.
-		if outcome.Err == nil && len(outcome.Snapshot.Limits) == 0 && len(prior[lane.Provider].Rows) > 0 {
-			outcome.Err = model.SafeError{Code: model.ErrUsageUnavailable, Key: "error.usage_unavailable"}
-		}
-		if outcome.Err != nil {
-			var safe model.SafeError
-			switch {
-			case errors.As(outcome.Err, &safe):
-				lane.Error = safe.Code
-				lane.ErrorKey = safe.Key
-			case errors.Is(outcome.Err, context.DeadlineExceeded), errors.Is(outcome.Err, context.Canceled):
-				// A request group can return the context error directly, while
-				// inspection still reports connected with no error code.
-				lane.Error, lane.ErrorKey = model.ErrTimeout, "error.timeout"
-			default:
-				lane.Error, lane.ErrorKey = model.ErrUnavailable, "error.unavailable"
-			}
-			if kept, keep := keepLastReading(prior[lane.Provider], lane.Error, next.LastRefresh); keep {
-				// The lane stays connected and keeps its rows; the error code
-				// rides along so the state log still records the failure and
-				// the connection card can say the reading is being held.
-				lane.Status = model.StatusConnected
-				lane.Plan = kept.Plan
-				lane.Credits = kept.Credits
-				lane.Rows = append([]UsageRowState(nil), kept.Rows...)
-				lane.FetchedAt = kept.FetchedAt
-				lane.StaleFor = kept.StaleFor + 1
-				continue
-			}
-			if lane.Error != model.ErrUsageUnavailable && lane.Status == model.StatusConnected {
-				lane.Status = model.StatusError
-			}
-			continue
-		}
-		lane.Status = model.StatusConnected
-		lane.FetchedAt = outcome.Snapshot.FetchedAt
-		if lane.FetchedAt.IsZero() {
-			lane.FetchedAt = next.LastRefresh
-		}
-		lane.Credits = outcome.Snapshot.Credits
-		for _, limit := range outcome.Snapshot.Limits {
-			// A limit only reads as "unknown" when the provider says so; Grok
-			// now reports a real weekly percent, and any provider that cannot
-			// report consumption sets the flag on the limit itself.
-			lane.Rows = append(lane.Rows, UsageRowState{Label: limit.Label, Percent: limit.UsedPercent, UsageUnknown: limit.UsageUnknown, ResetsAt: limit.ResetsAt, WindowMinutes: limit.WindowMinutes})
-		}
-		sortLaneRows(lane.Provider, lane.Rows)
-		assignUniqueDisplayLabels(lane.Rows)
+		applyRefreshOutcome(ctx, lane, prior[lane.Provider], implementation, outcome, ok, next.LastRefresh)
 	}
 	c.mu.Lock()
 	previous := cloneState(c.state)
@@ -296,6 +239,127 @@ func (c *Controller) Refresh(ctx context.Context) ViewState {
 		fn(cloneState(snapshot))
 	}
 	return snapshot
+}
+
+// applyRefreshOutcome folds one provider's refresh result into its lane,
+// keeping the last reading through transient failures.
+func applyRefreshOutcome(ctx context.Context, lane *LaneState, prior LaneState, implementation model.Provider, outcome provider.Outcome, ok bool, now time.Time) {
+	inspection := implementation.Inspect(ctx)
+	applyConnectionState(lane, inspection)
+	if !ok {
+		if lane.Status == model.StatusConnected {
+			lane.Status = model.StatusError
+		}
+		return
+	}
+	lane.Plan = outcome.Snapshot.Plan
+	// An empty response is valid for a new account, but should not erase a
+	// recent measurement during a temporary gap in the usage response.
+	if outcome.Err == nil && len(outcome.Snapshot.Limits) == 0 && len(prior.Rows) > 0 {
+		outcome.Err = model.SafeError{Code: model.ErrUsageUnavailable, Key: "error.usage_unavailable"}
+	}
+	if outcome.Err != nil {
+		var safe model.SafeError
+		switch {
+		case errors.As(outcome.Err, &safe):
+			lane.Error = safe.Code
+			lane.ErrorKey = safe.Key
+		case errors.Is(outcome.Err, context.DeadlineExceeded), errors.Is(outcome.Err, context.Canceled):
+			// A request group can return the context error directly, while
+			// inspection still reports connected with no error code.
+			lane.Error, lane.ErrorKey = model.ErrTimeout, "error.timeout"
+		default:
+			lane.Error, lane.ErrorKey = model.ErrUnavailable, "error.unavailable"
+		}
+		if kept, keep := keepLastReading(prior, lane.Error, now); keep {
+			// The lane stays connected and keeps its rows; the error code
+			// rides along so the state log still records the failure and
+			// the connection card can say the reading is being held.
+			lane.Status = model.StatusConnected
+			lane.Plan = kept.Plan
+			lane.Credits = kept.Credits
+			lane.Rows = append([]UsageRowState(nil), kept.Rows...)
+			lane.FetchedAt = kept.FetchedAt
+			lane.StaleFor = kept.StaleFor + 1
+			return
+		}
+		if lane.Error != model.ErrUsageUnavailable && lane.Status == model.StatusConnected {
+			lane.Status = model.StatusError
+		}
+		return
+	}
+	lane.Status = model.StatusConnected
+	lane.FetchedAt = outcome.Snapshot.FetchedAt
+	if lane.FetchedAt.IsZero() {
+		lane.FetchedAt = now
+	}
+	lane.Credits = outcome.Snapshot.Credits
+	lane.StaleFor = 0
+	for _, limit := range outcome.Snapshot.Limits {
+		// A limit only reads as "unknown" when the provider says so; Grok
+		// now reports a real weekly percent, and any provider that cannot
+		// report consumption sets the flag on the limit itself.
+		lane.Rows = append(lane.Rows, UsageRowState{Label: limit.Label, Percent: limit.UsedPercent, UsageUnknown: limit.UsageUnknown, ResetsAt: limit.ResetsAt, WindowMinutes: limit.WindowMinutes})
+	}
+	sortLaneRows(lane.Provider, lane.Rows)
+	assignUniqueDisplayLabels(lane.Provider, lane.Rows)
+}
+
+// RefreshOne re-measures a single provider and merges its reading into the
+// current view state, leaving every other lane untouched.
+func (c *Controller) RefreshOne(ctx context.Context, id model.ProviderID) ViewState {
+	if c.coordinator == nil {
+		return c.State()
+	}
+	implementation := c.coordinator.Provider(id)
+	if implementation == nil {
+		return c.State()
+	}
+	c.mu.RLock()
+	prior, found := LaneState{}, false
+	for _, lane := range c.state.Lanes {
+		if lane.Provider == id {
+			prior, found = lane, true
+			break
+		}
+	}
+	epoch := c.accountEpoch[id]
+	c.mu.RUnlock()
+	if !found {
+		return c.State()
+	}
+	snapshot, err := implementation.Refresh(ctx)
+	now := time.Now().UTC()
+	lane := prior
+	lane.Plan = ""
+	lane.Credits = nil
+	lane.Rows = nil
+	lane.StaleFor = 0
+	lane.Error = model.ErrNone
+	lane.ErrorKey = ""
+	lane.FetchedAt = time.Time{}
+	applyRefreshOutcome(ctx, &lane, prior, implementation, provider.Outcome{Snapshot: snapshot, Err: err}, true, now)
+
+	c.mu.Lock()
+	if c.accountEpoch[id] != epoch {
+		c.mu.Unlock()
+		return c.State()
+	}
+	previous := cloneState(c.state)
+	for i := range c.state.Lanes {
+		if c.state.Lanes[i].Provider == id {
+			c.state.Lanes[i] = lane
+			break
+		}
+	}
+	listeners := append([]func(ViewState){}, c.listeners...)
+	state := cloneState(c.state)
+	c.mu.Unlock()
+	logProviderStateTransitions(previous, state)
+	for _, fn := range listeners {
+		fn(cloneState(state))
+	}
+	return state
 }
 
 // HasProvider reports whether the controller drives a live implementation for
@@ -504,7 +568,7 @@ func windowComesBefore(left, right int) bool {
 	return left < right
 }
 
-func assignUniqueDisplayLabels(rows []UsageRowState) {
+func assignUniqueDisplayLabels(provider model.ProviderID, rows []UsageRowState) {
 	counts := make(map[string]int, len(rows))
 	baseLabels := make([]string, len(rows))
 	durationCounts := make(map[string]map[string]int, len(rows))
@@ -512,6 +576,11 @@ func assignUniqueDisplayLabels(rows []UsageRowState) {
 		rows[i].DisplayLabel = ""
 		row := rows[i]
 		base := usageLabel(row, false)
+		if provider == model.ProviderWallet && row.Label != "" {
+			// A wallet row is "<service> <amount>"; the generic 14-rune cap
+			// would cut the amount off, which is the whole point of the row.
+			base = row.Label
+		}
 		baseKey := strings.ToLower(base)
 		baseLabels[i] = base
 		counts[baseKey]++

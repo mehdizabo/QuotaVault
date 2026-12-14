@@ -2,8 +2,8 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_NAME="QuotaDock"
-INSTALL_DIR="${QUOTADOCK_INSTALL_DIR:-$HOME/Applications}"
+APP_NAME="QuotaVault"
+INSTALL_DIR="${QUOTAVAULT_INSTALL_DIR:-$HOME/Applications}"
 APP_BUNDLE="$INSTALL_DIR/$APP_NAME.app"
 VERSION="$(tr -d '[:space:]' < "$REPO_DIR/VERSION")"
 
@@ -35,7 +35,7 @@ fi
 
 echo "==> Compiling Go binary (v$VERSION)..."
 TMP_BIN="$APP_BUNDLE/Contents/MacOS/$APP_NAME.tmp"
-(cd "$REPO_DIR" && go build -tags=production -o "$TMP_BIN" ./cmd/quotadock)
+(cd "$REPO_DIR" && go build -tags=production -o "$TMP_BIN" ./cmd/quotavault)
 chmod 755 "$TMP_BIN"
 mv -f "$TMP_BIN" "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 
@@ -47,17 +47,17 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleDisplayName</key>
-  <string>QuotaDock</string>
+  <string>QuotaVault</string>
   <key>CFBundleExecutable</key>
-  <string>QuotaDock</string>
+  <string>QuotaVault</string>
   <key>CFBundleIconFile</key>
   <string>AppIcon</string>
   <key>CFBundleIdentifier</key>
-  <string>com.jungdosa.quotadock</string>
+  <string>com.mehdizabo.quotavault</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
-  <string>QuotaDock</string>
+  <string>QuotaVault</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>

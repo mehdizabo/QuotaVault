@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
 )
 
 func TestLoadCredential(t *testing.T) {

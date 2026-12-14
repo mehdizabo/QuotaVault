@@ -3,11 +3,11 @@ package main
 import (
 	"os"
 
-	appmetadata "github.com/jungdosa/QuotaDock"
-	"github.com/jungdosa/QuotaDock/assets"
-	"github.com/jungdosa/QuotaDock/frontend"
-	"github.com/jungdosa/QuotaDock/internal/diagnostics"
-	"github.com/jungdosa/QuotaDock/internal/wailsapp"
+	appmetadata "github.com/mehdizabo/QuotaVault"
+	"github.com/mehdizabo/QuotaVault/assets"
+	"github.com/mehdizabo/QuotaVault/frontend"
+	"github.com/mehdizabo/QuotaVault/internal/diagnostics"
+	"github.com/mehdizabo/QuotaVault/internal/wailsapp"
 )
 
 var version string

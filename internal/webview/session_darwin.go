@@ -27,7 +27,7 @@ import (
 	"unsafe"
 )
 
-// Session runs QuotaDock's visible sign-in and hidden usage fetches inside
+// Session runs QuotaVault's visible sign-in and hidden usage fetches inside
 // macOS WKWebView windows backed by a persistent, per-profile WKWebsiteDataStore.
 type Session struct {
 	userDataDir string
@@ -45,7 +45,7 @@ func NewSession(userDataDir string) *Session {
 // at the end of every SignIn or Fetch call.
 func (*Session) Close() error { return nil }
 
-// darwinNSUUIDNamespace is a fixed RFC 4122 UUIDv5 namespace for QuotaDock
+// darwinNSUUIDNamespace is a fixed RFC 4122 UUIDv5 namespace for QuotaVault
 // WKWebsiteDataStore profile identifiers.
 var darwinNSUUIDNamespace = [16]byte{
 	0x6b, 0xa7, 0xb8, 0x10, 0x9d, 0xad, 0x11, 0xd1,
@@ -58,7 +58,7 @@ func profileUUID(userDataDir string) string {
 	clean := filepath.Clean(userDataDir)
 	h := sha1.New()
 	h.Write(darwinNSUUIDNamespace[:])
-	h.Write([]byte("quotadock:webview:" + clean))
+	h.Write([]byte("quotavault:webview:" + clean))
 	sum := h.Sum(nil)
 	sum[6] = (sum[6] & 0x0f) | 0x50
 	sum[8] = (sum[8] & 0x3f) | 0x80
@@ -75,7 +75,7 @@ func ClearProfile(userDataDir string) error {
 	}
 	if DetectRuntime().Present {
 		uuid := C.CString(profileUUID(userDataDir))
-		C.qd_wv_clear_data(uuid)
+		C.qv_wv_clear_data(uuid)
 		C.free(unsafe.Pointer(uuid))
 	}
 	return os.RemoveAll(userDataDir)
@@ -197,17 +197,17 @@ func openDarwinWindow(token uintptr, uuidStr, startURL, title string, width, hei
 	if enforceAllowlist {
 		enf = 1
 	}
-	C.qd_wv_open(C.uintptr_t(token), cUUID, cURL, cTitle, C.int(width), C.int(height), vis, enf)
+	C.qv_wv_open(C.uintptr_t(token), cUUID, cURL, cTitle, C.int(width), C.int(height), vis, enf)
 }
 
 func evalDarwinScript(token uintptr, script string) {
 	cScript := C.CString(script)
 	defer C.free(unsafe.Pointer(cScript))
-	C.qd_wv_eval(C.uintptr_t(token), cScript)
+	C.qv_wv_eval(C.uintptr_t(token), cScript)
 }
 
 func closeDarwinWindow(token uintptr) {
-	C.qd_wv_close(C.uintptr_t(token))
+	C.qv_wv_close(C.uintptr_t(token))
 }
 
 // SignIn opens a visible WKWebView window at startURL and waits until ready(url)
@@ -255,7 +255,7 @@ func (s *Session) SignIn(ctx context.Context, startURL string, ready func(string
 		closeDarwinWindow(token)
 	}()
 
-	openDarwinWindow(token, profileUUID(s.userDataDir), startURL, "QuotaDock — Sign In", 520, 720, true, true)
+	openDarwinWindow(token, profileUUID(s.userDataDir), startURL, "QuotaVault — Sign In", 520, 720, true, true)
 
 	select {
 	case err := <-resultCh:
@@ -400,7 +400,7 @@ func (s *Session) FetchRequests(ctx context.Context, opts FetchOptions, next fun
 		closeDarwinWindow(token)
 	}()
 
-	openDarwinWindow(token, profileUUID(s.userDataDir), startURL, "QuotaDock", 480, 360, false, false)
+	openDarwinWindow(token, profileUUID(s.userDataDir), startURL, "QuotaVault", 480, 360, false, false)
 
 	select {
 	case out := <-resultCh:
@@ -440,6 +440,6 @@ func fetchScriptDarwin(req FetchRequest) string {
 	quotedURL, _ := json.Marshal(req.URL)
 	headersJSON := mergedFetchHeaders(req.Headers)
 	return `(function(){fetch(` + string(quotedURL) + `,{credentials:"include",headers:` + headersJSON + `})` +
-		`.then(function(r){return r.text().then(function(t){window.webkit.messageHandlers.quotadock.postMessage(JSON.stringify({kind:"body",status:r.status,cf:r.headers.get("cf-mitigated")||"",value:t}));});})` +
-		`.catch(function(e){window.webkit.messageHandlers.quotadock.postMessage(JSON.stringify({kind:"error",value:String(e)}));});return 0;})();`
+		`.then(function(r){return r.text().then(function(t){window.webkit.messageHandlers.quotavault.postMessage(JSON.stringify({kind:"body",status:r.status,cf:r.headers.get("cf-mitigated")||"",value:t}));});})` +
+		`.catch(function(e){window.webkit.messageHandlers.quotavault.postMessage(JSON.stringify({kind:"error",value:String(e)}));});return 0;})();`
 }

@@ -17,7 +17,7 @@
   설정의 제공자별 `크레딧` 토글(`ShowClaudeCredits`/`ShowCodexCredits`)이 켜진다.
 - Codex 데이터는 이미 수신 중(app-server `credits { balance, unlimited }` → `LaneState.Credits`).
   app-server 응답에는 리셋권 개수(`rateLimitResetCredits.availableCount`)와 `hasCredits`도
-  포함되지만 QuotaDock은 아직 파싱하지 않는다. 착수 시 실제 응답을 덤프해 확인할 것.
+  포함되지만 QuotaVault은 아직 파싱하지 않는다. 착수 시 실제 응답을 덤프해 확인할 것.
 ### Claude 크레딧 — 브라우저 로그인이 필요 없다 (2026-07-31 실측 확인)
 
 기존 계획은 "브라우저 로그인을 개발해야 Claude 크레딧을 얻는다"였으나 **틀렸다.**
@@ -57,7 +57,7 @@ spend:       used{amount_minor,currency,exponent} · limit{...} · percent · se
 
 - 현재 설정 타이틀바의 `업데이트` 버튼은 비활성(`업데이트 기능 준비 중`) 상태다.
 - GitHub 저장소 공개 후 GitHub Releases를 업데이트 채널로 사용해 활성화한다.
-  - 최신 릴리스 조회: `GET https://api.github.com/repos/jungdosa/QuotaDock/releases/latest`
+  - 최신 릴리스 조회: `GET https://api.github.com/repos/mehdizabo/QuotaVault/releases/latest`
   - 현재 버전(`main.version`)과 비교해 새 버전이 있으면 버튼을 활성화하고,
     클릭 시 릴리스 페이지(또는 Setup.exe 자산)를 기본 브라우저로 연다.
   - 네트워크 접근은 기존 보안 원칙(허용된 호스트만, 자격 증명 미노출)을 따른다.
@@ -96,7 +96,7 @@ CLI를 설치하고 로그인한 뒤 다음을 실측해야 한다.
 
 1. 비대화형으로 사용량을 얻는 방법이 있는가 (`grok --output-format streaming-json` 계열로
    `/usage`에 해당하는 값을 뽑을 수 있는가, 또는 로컬 설정·캐시 파일에 남는가)
-2. 그 출력에 **리셋 시각**이 포함되는가. QuotaDock의 핵심 표시가 "리셋까지 남은 시간"이라
+2. 그 출력에 **리셋 시각**이 포함되는가. QuotaVault의 핵심 표시가 "리셋까지 남은 시간"이라
    이 값이 없으면 리셋 바를 그릴 수 없다
 3. 등급 라벨의 정확한 문자열
 

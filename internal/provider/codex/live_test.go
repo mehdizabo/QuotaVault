@@ -3,7 +3,7 @@ package codex
 import (
 	"context"
 	"encoding/json"
-	"github.com/jungdosa/QuotaDock/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/model"
 	"os"
 	"strings"
 	"testing"
@@ -11,8 +11,8 @@ import (
 )
 
 func TestLiveAppServerInitializeSchema(t *testing.T) {
-	if os.Getenv("QUOTADOCK_LIVE_CODEX") != "1" {
-		t.Skip("set QUOTADOCK_LIVE_CODEX=1 to test the installed Codex app-server")
+	if os.Getenv("QUOTAVAULT_LIVE_CODEX") != "1" {
+		t.Skip("set QUOTAVAULT_LIVE_CODEX=1 to test the installed Codex app-server")
 	}
 	transport := NewAppServerTransport(nil)
 	defer transport.Close()
@@ -22,7 +22,7 @@ func TestLiveAppServerInitializeSchema(t *testing.T) {
 	if err != nil || !versionPatternAtLeast(version, MinimumCLIVersion) {
 		t.Fatalf("installed Codex version is unavailable or too old")
 	}
-	initialized, err := transport.Request(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "QuotaDock schema check", "version": "0.4.0"}})
+	initialized, err := transport.Request(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "QuotaVault schema check", "version": "0.4.0"}})
 	if err != nil || !json.Valid(initialized) {
 		t.Fatalf("initialize schema check failed")
 	}
@@ -56,8 +56,8 @@ func TestLiveAppServerInitializeSchema(t *testing.T) {
 }
 
 func TestLiveCodexWindowLabelsUseActualDurations(t *testing.T) {
-	if os.Getenv("QUOTADOCK_LIVE_CODEX") != "1" {
-		t.Skip("set QUOTADOCK_LIVE_CODEX=1 to test installed Codex window durations")
+	if os.Getenv("QUOTAVAULT_LIVE_CODEX") != "1" {
+		t.Skip("set QUOTAVAULT_LIVE_CODEX=1 to test installed Codex window durations")
 	}
 	provider := New(NewAppServerTransport(nil), MinimumCLIVersion)
 	defer provider.Close()

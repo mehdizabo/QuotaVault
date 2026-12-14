@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import type { AppSnapshot, Config, LaneDTO, UsageRowDTO } from "../types/quotadock";
+import type { AppSnapshot, Config, LaneDTO, UsageRowDTO } from "../types/quotavault";
 import type { Translator } from "../i18n";
-import { meterColor, ResetBar, SegmentedMeter, severityColor } from "./SegmentedMeter";
+import { meterColor, SegmentedMeter, severityColor } from "./SegmentedMeter";
+import { providerColorVar } from "../lib/palette";
 import { ProviderIcon, useProviderSvgs } from "./ProviderIcon";
 import { ConnectionGuide } from "./ConnectionGuide";
 import { HoverTip, TipLines } from "./Tooltip";
@@ -23,13 +24,11 @@ function CompactRow({
   row,
   config,
   t,
-  svgs,
 }: {
   lane: LaneDTO;
   row: UsageRowDTO;
   config: Config;
   t: Translator;
-  svgs: Record<string, string>;
 }) {
   const color = meterColor(row.severity, row.colorKey, config.warningColor, config.dangerColor, config.providerColors);
   const numberColor = severityColor(row.severity, config.warningColor, config.dangerColor);
@@ -50,11 +49,9 @@ function CompactRow({
   return (
     <HoverTip content={tip} placement="top">
       <div className="compact-row">
-        <ProviderIcon kind={lane.iconKind || lane.provider} svgs={svgs} size={14} />
         <span className="compact-label">{row.displayLabel || row.label}</span>
         <div className="compact-meter">
-          <SegmentedMeter percent={row.displayPercent} color={color} muted={unknown} height={6} segments={16} />
-          <ResetBar percent={unknown ? 0 : row.remainingTimePercent} height={2} />
+          <SegmentedMeter percent={row.displayPercent} color={color} muted={unknown} height={6} />
         </div>
         <span className="compact-percent" style={{ color: numberColor }}>
           {unknown ? "–" : Math.round(row.displayPercent)}
@@ -88,8 +85,13 @@ export function CompactView({
       {lanes.map((lane) => {
         const connected = lane.status === "connected";
         const showGuide = openGuide === lane.provider;
+        const pc = providerColorVar(lane.colorKey, config.providerColors);
         return (
-          <section className="compact-lane" key={lane.provider}>
+          <section
+            className={`compact-lane ${connected ? "" : "is-offline"}`}
+            style={{ ["--pc" as string]: pc }}
+            key={lane.provider}
+          >
             <button
               type="button"
               className={`compact-lane-head ${connected ? "is-connected" : "is-offline"}`}
@@ -99,12 +101,14 @@ export function CompactView({
                 setOpenGuide((current) => (current === lane.provider ? null : lane.provider));
               }}
             >
-              <ProviderIcon
-                kind={lane.iconKind || lane.provider}
-                svgs={svgs}
-                size={14}
-                muted={!connected}
-              />
+              <span className={`provider-badge is-sm ${connected ? "" : "is-muted"}`}>
+                <ProviderIcon
+                  kind={lane.iconKind || lane.provider}
+                  svgs={svgs}
+                  size={11}
+                  muted={!connected}
+                />
+              </span>
               <span className="compact-name">{lane.displayName}</span>
               {lane.plan && lane.plan !== "UNKNOWN" && (
                 <span className="plan-pill is-tiny">{lane.plan}</span>
@@ -144,7 +148,6 @@ export function CompactView({
                     row={row}
                     config={config}
                     t={t}
-                    svgs={svgs}
                   />
                 ))}
               </div>

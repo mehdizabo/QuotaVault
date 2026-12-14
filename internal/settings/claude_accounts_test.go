@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
 // A file from before the account count carries only the two-account flag,

@@ -9,9 +9,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
-	"github.com/jungdosa/QuotaDock/internal/webview"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/webview"
 )
 
 const webUsageJSON = `{"five_hour":{"utilization":12,"resets_at":"2030-01-02T03:04:05Z"},

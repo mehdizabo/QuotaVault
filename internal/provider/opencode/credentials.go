@@ -11,15 +11,15 @@ import (
 	"strings"
 	"time"
 
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
-	"github.com/jungdosa/QuotaDock/internal/security"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 
 	_ "modernc.org/sqlite"
 )
 
 const (
 	// opencodeDataDir is the per-user directory the opencode CLI keeps its
-	// shared state in on every platform QuotaDock ships for.
+	// shared state in on every platform QuotaVault ships for.
 	opencodeDataDir = ".local/share/opencode"
 	databaseName    = "opencode.db"
 	authFileName    = "auth.json"
@@ -47,7 +47,7 @@ var (
 	errCredentialUnavailable = errors.New("opencode credential is unavailable")
 )
 
-// Credential is the token this provider borrows. QuotaDock never rotates it:
+// Credential is the token this provider borrows. QuotaVault never rotates it:
 // the opencode CLI owns the refresh, and racing it would break both.
 type Credential struct {
 	Token  string

@@ -14,7 +14,7 @@ import "unsafe"
 
 // DetectRuntime reports whether macOS WKWebView is available on this machine.
 func DetectRuntime() Availability {
-	cver := C.qd_wkwebview_version()
+	cver := C.qv_wkwebview_version()
 	if cver == nil {
 		return Availability{}
 	}

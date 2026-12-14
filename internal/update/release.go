@@ -1,4 +1,4 @@
-// Package update implements QuotaDock's credential-free release update flow.
+// Package update implements QuotaVault's credential-free release update flow.
 package update
 
 import (
@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
-const LatestReleaseURL = "https://api.github.com/repos/jungdosa/QuotaDock/releases/latest"
+const LatestReleaseURL = "https://api.github.com/repos/mehdizabo/QuotaVault/releases/latest"
 
 // ReleaseFetcher separates release lookup from policy so tests never need the network.
 type ReleaseFetcher interface {
@@ -55,7 +55,7 @@ func (f *HTTPReleaseFetcher) Latest(ctx context.Context) (Release, error) {
 		return release, fmt.Errorf("create update request: %w", err)
 	}
 	request.Header.Set("Accept", "application/vnd.github+json")
-	request.Header.Set("User-Agent", "QuotaDock/"+f.Version)
+	request.Header.Set("User-Agent", "QuotaVault/"+f.Version)
 	response, err := updateHTTPClient(f.Client).Do(request)
 	if err != nil {
 		return release, fmt.Errorf("request latest release: %w", err)

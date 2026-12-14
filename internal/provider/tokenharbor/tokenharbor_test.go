@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
 )
 
 const allowanceFixture = `{"plan_name":"Agent Pass","models":["claude-sonnet-4.6","grok-4.6"],` +

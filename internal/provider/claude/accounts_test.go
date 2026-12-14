@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
 )
 
 // A third account reads through a browser fetcher of its own and reports as

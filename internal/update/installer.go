@@ -13,10 +13,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
-const stagedInstallerName = "QuotaDock-update-Setup.exe"
+const stagedInstallerName = "QuotaVault-update-Setup.exe"
 
 var ErrHashMismatch = errors.New("update file SHA-256 mismatch")
 
@@ -50,7 +50,7 @@ func DefaultDownloadDir() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("locate local application data: %w", err)
 	}
-	return filepath.Join(cacheDir, "QuotaDock", "updates"), nil
+	return filepath.Join(cacheDir, "QuotaVault", "updates"), nil
 }
 
 func (i *Installer) Install(ctx context.Context, asset Asset, report func(Progress)) error {
@@ -82,7 +82,7 @@ func (i *Installer) Install(ctx context.Context, asset Asset, report func(Progre
 	if err := os.MkdirAll(downloadDir, 0o700); err != nil {
 		return fmt.Errorf("create update directory: %w", err)
 	}
-	temporary, err := os.CreateTemp(downloadDir, ".quotadock-update-*.download")
+	temporary, err := os.CreateTemp(downloadDir, ".quotavault-update-*.download")
 	if err != nil {
 		return fmt.Errorf("create update download: %w", err)
 	}
@@ -97,7 +97,7 @@ func (i *Installer) Install(ctx context.Context, asset Asset, report func(Progre
 		return fmt.Errorf("create update download request: %w", err)
 	}
 	request.Header.Set("Accept", "application/octet-stream")
-	request.Header.Set("User-Agent", "QuotaDock/"+i.Version)
+	request.Header.Set("User-Agent", "QuotaVault/"+i.Version)
 	response, err := updateHTTPClient(i.Client).Do(request)
 	if err != nil {
 		return fmt.Errorf("download update: %w", err)

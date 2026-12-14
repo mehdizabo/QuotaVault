@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/process"
+	"github.com/mehdizabo/QuotaVault/internal/process"
 )
 
 func helperTransport(t *testing.T, home string) *AppServerTransport {
@@ -20,7 +20,7 @@ func helperTransport(t *testing.T, home string) *AppServerTransport {
 	transport.find = func() (string, error) { return os.Executable() }
 	transport.startSession = func(spec process.CommandSpec, runner process.Runner) (*process.JSONLSession, error) {
 		spec.Args = []string{"-test.run=^TestCodexLoginProtocolHelper$"}
-		spec.Env = append(spec.Env, "QD_CODEX_TEST_HELPER=1")
+		spec.Env = append(spec.Env, "QV_CODEX_TEST_HELPER=1")
 		return process.StartJSONLSession(spec, runner)
 	}
 	t.Cleanup(func() { _ = transport.Close() })
@@ -28,7 +28,7 @@ func helperTransport(t *testing.T, home string) *AppServerTransport {
 }
 
 func TestCodexLoginProtocolHelper(t *testing.T) {
-	if os.Getenv("QD_CODEX_TEST_HELPER") != "1" {
+	if os.Getenv("QV_CODEX_TEST_HELPER") != "1" {
 		return
 	}
 	home := os.Getenv("CODEX_HOME")
@@ -140,7 +140,7 @@ func TestCodexLoginRejectsUnsafeURLsAndCancels(t *testing.T) {
 }
 
 func TestLiveCodexIsolatedHomesStartLoggedOut(t *testing.T) {
-	if os.Getenv("QD_CODEX_ISOLATION_PROBE") != "1" {
+	if os.Getenv("QV_CODEX_ISOLATION_PROBE") != "1" {
 		t.Skip("explicit local CLI isolation probe")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -148,7 +148,7 @@ func TestLiveCodexIsolatedHomesStartLoggedOut(t *testing.T) {
 	for _, name := range []string{"two", "three"} {
 		transport := NewAccountTransport(filepath.Join(t.TempDir(), name), nil)
 		t.Cleanup(func() { _ = transport.Close() })
-		if _, err := transport.Request(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "quotadock-isolation-test", "version": "1"}}); err != nil {
+		if _, err := transport.Request(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "quotavault-isolation-test", "version": "1"}}); err != nil {
 			t.Fatal(err)
 		}
 		if err := transport.Notify(ctx, "initialized", map[string]any{}); err != nil {

@@ -19,10 +19,10 @@ func TestDetectRuntimeDarwin(t *testing.T) {
 }
 
 func TestProfileUUIDIsDeterministicAndDistinct(t *testing.T) {
-	a1 := profileUUID("/tmp/quotadock/webview")
-	a2 := profileUUID("/tmp/quotadock/webview/")
-	b := profileUUID("/tmp/quotadock/webview-claude-3")
-	c := profileUUID("/tmp/quotadock/webview-opendesign")
+	a1 := profileUUID("/tmp/quotavault/webview")
+	a2 := profileUUID("/tmp/quotavault/webview/")
+	b := profileUUID("/tmp/quotavault/webview-claude-3")
+	c := profileUUID("/tmp/quotavault/webview-opendesign")
 	if a1 != a2 {
 		t.Fatalf("cleaned paths produced different UUIDs: %q vs %q", a1, a2)
 	}
@@ -43,7 +43,7 @@ func TestFetchScriptDarwinIncludesHeadersAndBridge(t *testing.T) {
 		`"https://amr-api.open-design.ai/api/v1/workspaces/ws_1/billing/snapshot"`,
 		`"Accept":"application/json"`,
 		`"x-vela-workspace-id":"ws_1"`,
-		`window.webkit.messageHandlers.quotadock.postMessage`,
+		`window.webkit.messageHandlers.quotavault.postMessage`,
 	} {
 		if !strings.Contains(script, want) {
 			t.Fatalf("fetchScriptDarwin missing %s in %s", want, script)

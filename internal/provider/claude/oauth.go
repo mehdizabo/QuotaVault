@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
 const (
@@ -536,7 +536,7 @@ func persistOAuthCredentials(path string, credentials oauthCredentials) error {
 	serialized = append(serialized, '\n')
 
 	parent := filepath.Dir(path)
-	temp, err := os.CreateTemp(parent, ".credentials.json.quotadock-*")
+	temp, err := os.CreateTemp(parent, ".credentials.json.quotavault-*")
 	if err != nil {
 		return errOAuthUnavailable
 	}

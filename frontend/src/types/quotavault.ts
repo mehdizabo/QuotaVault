@@ -65,6 +65,16 @@ export interface WalletEntryDTO {
   preview?: string;
 }
 
+// WalletBalanceDTO is the last reading for one saved key, success or reason.
+export interface WalletBalanceDTO {
+  text: string;
+  amount: number;
+  currency?: string;
+  source?: string;
+  checkedAt?: string;
+  error?: string;
+}
+
 export interface LanguageOption {
   code: string;
   endonym: string;
@@ -163,6 +173,7 @@ export interface AppSnapshot {
   devMode?: boolean;
   devRepoDir?: string;
   updateStatus?: UpdateStatusDTO;
+  walletBalances?: Record<string, WalletBalanceDTO>;
 }
 
 export interface UsageEventEnvelope {

@@ -8,9 +8,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/process"
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/process"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
 )
 
 type Client interface {

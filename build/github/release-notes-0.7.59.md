@@ -1,6 +1,6 @@
-QuotaDock 0.7.59 — 요금제 등급이 실제 구독과 맞고, 모니터를 옮길 때 창이 일그러져 보이지 않습니다.
+QuotaVault 0.7.59 — 요금제 등급이 실제 구독과 맞고, 모니터를 옮길 때 창이 일그러져 보이지 않습니다.
 
-**QuotaDock** is a Windows desktop widget for Claude, OpenAI Codex,
+**QuotaVault** is a Windows desktop widget for Claude, OpenAI Codex,
 Google Antigravity (Gemini), and Grok usage limits and reset timers.
 
 ## Fixed
@@ -24,12 +24,12 @@ every six hours, falling back to the value saved at sign-in.
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-0.7.59-win-x64-portable.exe` | Portable executable |
-| `QuotaDock-0.7.59-win-x64-Setup.exe` | Installer |
+| `QuotaVault-0.7.59-win-x64-portable.exe` | Portable executable |
+| `QuotaVault-0.7.59-win-x64-Setup.exe` | Installer |
 | `SHA256SUMS.txt` | Checksums |
 
 The Windows Package Manager catalog receives new versions after review:
-`winget install jungdosa.QuotaDock`.
+`winget install jungdosa.QuotaVault`.
 
 Windows 10 22H2+ / 11, x64. Binaries are unsigned; verify downloads against
 `SHA256SUMS.txt`.

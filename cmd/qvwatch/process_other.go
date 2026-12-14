@@ -4,7 +4,7 @@ package main
 
 import "time"
 
-func quotaDockPIDs() ([]uint32, error) {
+func quotaVaultPIDs() ([]uint32, error) {
 	return nil, nil
 }
 

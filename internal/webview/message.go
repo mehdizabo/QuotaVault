@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
 // IsAllowedNavigation gates where the sign-in window may go. It delegates to

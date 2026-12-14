@@ -43,29 +43,29 @@ func TestTrayPromotionNormalizesExecutablePaths(t *testing.T) {
 
 func TestTrayPromotionSelectsExactExecutablePath(t *testing.T) {
 	entries := []trayIconRegistryEntry{
-		{subkey: "old", executablePath: "C:\\old\\quotadock.exe"},
-		{subkey: "current", executablePath: "\\\\?\\C:\\Apps\\QuotaDock\\quotadock.exe"},
+		{subkey: "old", executablePath: "C:\\old\\quotavault.exe"},
+		{subkey: "current", executablePath: "\\\\?\\C:\\Apps\\QuotaVault\\quotavault.exe"},
 	}
-	got, found := selectTrayIconSubkey("c:/apps/quotadock/QUOTADOCK.EXE", entries)
+	got, found := selectTrayIconSubkey("c:/apps/quotavault/QUOTAVAULT.EXE", entries)
 	if !found || got != "current" {
 		t.Fatalf("exact path match=%q/%v, want current/true", got, found)
 	}
 
-	if got, found := selectTrayIconSubkey("C:\\Apps\\QuotaDock\\other.exe", entries); found {
+	if got, found := selectTrayIconSubkey("C:\\Apps\\QuotaVault\\other.exe", entries); found {
 		t.Fatalf("different executable in the same directory matched subkey %q", got)
 	}
 }
 
 func TestTrayPromotionFilenameFallbackRequiresSingleCandidate(t *testing.T) {
 	single := []trayIconRegistryEntry{
-		{subkey: "only", executablePath: "D:\\portable\\quotadock.exe"},
+		{subkey: "only", executablePath: "D:\\portable\\quotavault.exe"},
 	}
-	if got, found := selectTrayIconSubkey("C:\\Apps\\QuotaDock\\quotadock.exe", single); !found || got != "only" {
+	if got, found := selectTrayIconSubkey("C:\\Apps\\QuotaVault\\quotavault.exe", single); !found || got != "only" {
 		t.Fatalf("single filename fallback=%q/%v, want only/true", got, found)
 	}
 
-	ambiguous := append(single, trayIconRegistryEntry{subkey: "second", executablePath: "E:\\qa\\quotadock.exe"})
-	if got, found := selectTrayIconSubkey("C:\\Apps\\QuotaDock\\quotadock.exe", ambiguous); found {
+	ambiguous := append(single, trayIconRegistryEntry{subkey: "second", executablePath: "E:\\qa\\quotavault.exe"})
+	if got, found := selectTrayIconSubkey("C:\\Apps\\QuotaVault\\quotavault.exe", ambiguous); found {
 		t.Fatalf("ambiguous filename fallback matched subkey %q", got)
 	}
 }

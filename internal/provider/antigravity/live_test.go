@@ -11,8 +11,8 @@ import (
 )
 
 func TestLiveAntigravityQuotaSchema(t *testing.T) {
-	if os.Getenv("QUOTADOCK_LIVE_ANTIGRAVITY") != "1" {
-		t.Skip("set QUOTADOCK_LIVE_ANTIGRAVITY=1 to test a running Antigravity IDE")
+	if os.Getenv("QUOTAVAULT_LIVE_ANTIGRAVITY") != "1" {
+		t.Skip("set QUOTAVAULT_LIVE_ANTIGRAVITY=1 to test a running Antigravity IDE")
 	}
 	client := NewLocalClient()
 	// This opt-in checks only IDE schema; it must never invoke the CLI fallback.

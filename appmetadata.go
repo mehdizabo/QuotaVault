@@ -1,4 +1,4 @@
-package quotadock
+package quotavault
 
 import (
 	_ "embed"

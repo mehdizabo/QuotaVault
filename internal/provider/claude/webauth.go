@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/webview"
+	"github.com/mehdizabo/QuotaVault/internal/webview"
 )
 
 // webUsageURL builds the account usage endpoint for one organization. The

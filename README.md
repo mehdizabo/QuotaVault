@@ -1,24 +1,24 @@
-# QuotaDock
+# QuotaVault
 
 [English](./README.md) | [한국어](./README.ko-KR.md) | [简体中文](./README.zh-CN.md) | [繁體中文（臺灣）](./README.zh-TW.md) | [日本語](./README.ja-JP.md)
 
-QuotaDock is a tiny always-on-top Windows desktop widget that watches your **Claude, OpenAI
+QuotaVault is a tiny always-on-top Windows desktop widget that watches your **Claude, OpenAI
 Codex, and Google Antigravity** usage limits — session/weekly quotas and reset timers — in one
 glance.
 
-[![Release](https://img.shields.io/github/v/release/jungdosa/QuotaDock?include_prereleases&label=release)](https://github.com/jungdosa/QuotaDock/releases)
+[![Release](https://img.shields.io/github/v/release/mehdizabo/QuotaVault?include_prereleases&label=release)](https://github.com/mehdizabo/QuotaVault/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 [![Fyne](https://img.shields.io/badge/GUI-Fyne-orange)](https://fyne.io/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?logo=windows&logoColor=white)](#supported-platforms)
 
 <p align="center">
-  <img src="docs/marketing/quotadock-demo.gif" alt="QuotaDock in motion — usage bars and reset countdowns for Claude, Codex, and Antigravity" width="539">
+  <img src="docs/marketing/quotavault-demo.gif" alt="QuotaVault in motion — usage bars and reset countdowns for Claude, Codex, and Antigravity" width="539">
 </p>
 
 When you work with Claude Code, Codex CLI, and Antigravity IDE, you keep asking the same
 questions: *how much of the 5-hour session is left? when does the weekly limit reset?*
-QuotaDock answers both without you having to check.
+QuotaVault answers both without you having to check.
 
 | Provider | What it shows | How it connects |
 |---|---|---|
@@ -40,21 +40,21 @@ Three widget views plus a settings screen. The toolbar button cycles
 
 Provider groups, plan badges, usage bars with reset bars, countdown and reset time.
 
-<p align="center"><img src="docs/marketing/quotadock-normal-en.png" alt="Normal view (dark)" width="480"></p>
+<p align="center"><img src="docs/marketing/quotavault-normal-en.png" alt="Normal view (dark)" width="480"></p>
 
 ### Compact — one line per row
 
 A narrow view with time-until-reset next to each percentage. Hover a time to get a tooltip
 with the exact reset moment.
 
-<p align="center"><img src="docs/marketing/quotadock-compact-en.png" alt="Compact view (dark)" width="312"></p>
+<p align="center"><img src="docs/marketing/quotavault-compact-en.png" alt="Compact view (dark)" width="312"></p>
 
 ### Nano — a tiny strip
 
 One cell per provider, roughly 78px tall — made for parking in a corner of your monitor.
 Hovering a row shows a three-line tooltip: `provider · window / remaining / reset time`.
 
-<p align="center"><img src="docs/marketing/quotadock-nano-en.png" alt="Nano view (dark)" width="360"></p>
+<p align="center"><img src="docs/marketing/quotavault-nano-en.png" alt="Nano view (dark)" width="360"></p>
 
 ## Features
 
@@ -77,21 +77,21 @@ Hovering a row shows a three-line tooltip: `provider · window / remaining / res
 The quickest way is the Windows Package Manager:
 
 ```powershell
-winget install jungdosa.QuotaDock
+winget install jungdosa.QuotaVault
 ```
 
-Or grab a file from [**Releases**](https://github.com/jungdosa/QuotaDock/releases):
+Or grab a file from [**Releases**](https://github.com/mehdizabo/QuotaVault/releases):
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-<version>-win-x64-portable.exe` | One executable. Nothing to install, nothing to uninstall. Start here if you are just trying it out. |
-| `QuotaDock-<version>-win-x64-Setup.exe` | Installer. Adds a Start Menu entry and can launch at startup. |
+| `QuotaVault-<version>-win-x64-portable.exe` | One executable. Nothing to install, nothing to uninstall. Start here if you are just trying it out. |
+| `QuotaVault-<version>-win-x64-Setup.exe` | Installer. Adds a Start Menu entry and can launch at startup. |
 
-There is nothing to configure either way. QuotaDock finds the official CLIs and IDE you are
+There is nothing to configure either way. QuotaVault finds the official CLIs and IDE you are
 already signed in to and connects on its own.
 
 > The current version is shown by the release badge at the top of this page and on the
-> [Releases](https://github.com/jungdosa/QuotaDock/releases) page. It becomes 1.0.0 once
+> [Releases](https://github.com/mehdizabo/QuotaVault/releases) page. It becomes 1.0.0 once
 > Windows feature verification is done.
 
 ### About the SmartScreen warning
@@ -105,7 +105,7 @@ You have three options, and I would rather you take one of the first two than cl
 **Check the hash.** Every release ships `SHA256SUMS.txt`. In PowerShell:
 
 ```powershell
-Get-FileHash .\QuotaDock-<version>-win-x64-portable.exe -Algorithm SHA256
+Get-FileHash .\QuotaVault-<version>-win-x64-portable.exe -Algorithm SHA256
 ```
 
 Compare it with the matching line in `SHA256SUMS.txt` from the same release.
@@ -123,7 +123,7 @@ offer instead of a certificate.
 
 There is no setup wizard, no login screen, and nothing to paste.
 
-1. Launch **QuotaDock**. It appears as a small always-on-top widget.
+1. Launch **QuotaVault**. It appears as a small always-on-top widget.
 2. It looks for the official tools you already use and connects on its own —
    Claude Code CLI, Codex CLI, and the Antigravity IDE.
 3. Providers you are signed in to start showing usage within a few seconds.
@@ -132,30 +132,30 @@ On first launch, the widget shows the tools it found and could not find once, wi
 
 If a row reports a missing CLI, open **Settings → Connections** and click that provider's
 `CLI` button. Install guidance expands inside the card — the command to run, how to sign in,
-and where QuotaDock looks. Press `Rescan` when you are done; no restart needed.
+and where QuotaVault looks. Press `Rescan` when you are done; no restart needed.
 
 ### Connecting Claude three ways
 
-QuotaDock shows up to five Claude accounts side by side. Press `+` on the last Claude card in
+QuotaVault shows up to five Claude accounts side by side. Press `+` on the last Claude card in
 **Settings → Connections** to add one and `−` to remove the last one; each account gets its own
 display name and colour. Every Claude card offers three connection methods. Pick one per account:
 
 | Method | What it reads | When to use it |
 |---|---|---|
 | `CLI` | The credential Claude Code already keeps on this PC | You use Claude Code here. One account only — the CLI holds one login. |
-| `Auth` | A Claude login made inside QuotaDock's own browser window | A second account, or a PC without Claude Code. |
+| `Auth` | A Claude login made inside QuotaVault's own browser window | A second account, or a PC without Claude Code. |
 | `Other` | The `CLAUDE_CODE_OAUTH_TOKEN` environment variable | A long-lived token you manage yourself, for example on a machine you sign in to over SSH. |
 
 Every Codex account also offers `CLI` (this PC's Codex CLI login, for one account at a time) or `Auth` (sign in from the app to that account's isolated profile; the official Codex CLI must be installed).
 
-`Other` has no box to paste into — by design, QuotaDock never asks you to type a token.
+`Other` has no box to paste into — by design, QuotaVault never asks you to type a token.
 To use it:
 
 1. In a terminal, run `claude setup-token` and follow the prompt. It prints a long-lived token
    (a Claude subscription is required).
 2. Set it as a **user environment variable** named `CLAUDE_CODE_OAUTH_TOKEN`
    (Windows: *Settings → System → About → Advanced system settings → Environment Variables*).
-3. Restart QuotaDock — environment variables are read when a program starts — then click
+3. Restart QuotaVault — environment variables are read when a program starts — then click
    `Other` on the Claude card. The card reports the variable as configured.
 
 The variable is read by any program you run, so treat it like a password: don't put it in
@@ -169,11 +169,11 @@ Day to day:
 
 ## Privacy
 
-QuotaDock uses authentication state already established by the official tools; it does not ask
+QuotaVault uses authentication state already established by the official tools; it does not ask
 you to paste secrets, extract browser cookies, scrape web pages, send telemetry, or make
 billable AI requests.
 
-- **It uses existing sign-ins instead of collecting credentials.** For Claude, QuotaDock reads
+- **It uses existing sign-ins instead of collecting credentials.** For Claude, QuotaVault reads
   Claude Code's OAuth credentials from its local credentials file or an environment override;
   when file-based credentials need renewal, it sends the refresh token to Anthropic's token
   endpoint and atomically updates that file, then sends the access token to Anthropic's usage
@@ -189,7 +189,7 @@ billable AI requests.
   contents are never rendered in the UI or written to logs. Only normalized usage rates,
   allowlist-validated plan labels, and reset times reach the UI.
 - **Local diagnostics only.** A small bounded JSON diagnostic log is kept at
-  `%LOCALAPPDATA%\QuotaDock\quotadock.log` during normal use. An abnormal exit may also leave
+  `%LOCALAPPDATA%\QuotaVault\quotavault.log` during normal use. An abnormal exit may also leave
   `crash.log` in that folder. Secrets and email addresses are redacted before writing, and
   neither log is ever sent anywhere.
 - **Outbound traffic is a short allowlist.** Provider requests may only reach
@@ -197,9 +197,9 @@ billable AI requests.
   only open pages on `claude.ai`, `anthropic.com`, `grok.com`, and `x.ai`, and its usage reads
   may only reach `claude.ai` and `grok.com`. Update checks may only reach `api.github.com` and
   GitHub's release hosts, and they carry no credentials. The official Codex and Antigravity
-  CLIs that QuotaDock starts talk to their own services. Everything else is loopback. No
+  CLIs that QuotaVault starts talk to their own services. Everything else is loopback. No
   telemetry, no analytics, no crash reporting.
-- **Your settings stay yours.** Configuration lives in `%APPDATA%\QuotaDock\settings.json`
+- **Your settings stay yours.** Configuration lives in `%APPDATA%\QuotaVault\settings.json`
   and survives uninstall. Nothing is synced anywhere.
 - **No billable requests.** Refreshing usage never spends your quota or credits.
 
@@ -231,9 +231,9 @@ Fyne uses CGO, so Go alone is not enough.
 - A C compiler (Windows: MinGW-w64 / macOS: Xcode Command Line Tools)
 
 ```sh
-git clone https://github.com/jungdosa/QuotaDock.git
-cd QuotaDock
-go build ./cmd/quotadock
+git clone https://github.com/mehdizabo/QuotaVault.git
+cd QuotaVault
+go build ./cmd/quotavault
 ```
 
 Release artifacts (Setup.exe, portable, SHA256SUMS) are produced by
@@ -241,21 +241,21 @@ Release artifacts (Setup.exe, portable, SHA256SUMS) are produced by
 
 ## Bugs, questions, security
 
-- Something broken, or an idea: [open an issue](https://github.com/jungdosa/QuotaDock/issues)
+- Something broken, or an idea: [open an issue](https://github.com/mehdizabo/QuotaVault/issues)
 - Something exploitable: please
-  [report it privately](https://github.com/jungdosa/QuotaDock/security/advisories/new).
+  [report it privately](https://github.com/mehdizabo/QuotaVault/security/advisories/new).
   Details in [SECURITY.md](SECURITY.md).
 - What changed between versions: [CHANGELOG.md](CHANGELOG.md)
 - Sending a patch: [CONTRIBUTING.md](CONTRIBUTING.md)
 
-QuotaDock is maintained by one person, [@jungdosa](https://github.com/jungdosa), so please
+QuotaVault is maintained by one person, [@jungdosa](https://github.com/jungdosa), so please
 treat response times as best effort.
 
 ## License
 
 MIT — see [LICENSE](LICENSE).
 
-QuotaDock's source, wording, screen design, and app icon are original work.
+QuotaVault's source, wording, screen design, and app icon are original work.
 Remaining work is tracked in [docs/REMAINING-WORK.md](docs/REMAINING-WORK.md).
 
 ### Third-party assets
@@ -266,7 +266,7 @@ Remaining work is tracked in [docs/REMAINING-WORK.md](docs/REMAINING-WORK.md).
 | `assets/providers/*.svg` | [lobe-icons](https://github.com/lobehub/lobe-icons) | MIT — [`LICENSE-lobe-icons.txt`](assets/providers/LICENSE-lobe-icons.txt) |
 
 Provider logos are the trademarks of their respective owners (Anthropic, OpenAI, Google) and
-are used solely to identify the services whose usage QuotaDock displays.
+are used solely to identify the services whose usage QuotaVault displays.
 
 ---
 

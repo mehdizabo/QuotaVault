@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/model"
 )
 
 var liveResetAt = time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)

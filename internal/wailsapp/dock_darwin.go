@@ -8,7 +8,7 @@ package wailsapp
 
 #include <Cocoa/Cocoa.h>
 
-static void qd_set_dock_visible(int visible) {
+static void qv_set_dock_visible(int visible) {
 	[NSApp setActivationPolicy: visible ? NSApplicationActivationPolicyRegular
 	                                     : NSApplicationActivationPolicyAccessory];
 }
@@ -20,8 +20,8 @@ import "C"
 // call; callers must marshal it to the main thread.
 func setDockVisible(visible bool) {
 	if visible {
-		C.qd_set_dock_visible(1)
+		C.qv_set_dock_visible(1)
 		return
 	}
-	C.qd_set_dock_visible(0)
+	C.qv_set_dock_visible(0)
 }

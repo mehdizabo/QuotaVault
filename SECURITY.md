@@ -1,21 +1,21 @@
 # Security
 
-QuotaDock reads usage limits from tools you are already signed in to, and it runs on your own
+QuotaVault reads usage limits from tools you are already signed in to, and it runs on your own
 machine. This page explains what it touches, what it sends, and how to report a problem.
 
 ## Reporting a vulnerability
 
 Use GitHub's private reporting form:
-[**Report a vulnerability**](https://github.com/jungdosa/QuotaDock/security/advisories/new).
+[**Report a vulnerability**](https://github.com/mehdizabo/QuotaVault/security/advisories/new).
 That keeps the report private until there is a fix.
 
 Please do not open a public issue for anything exploitable. For ordinary bugs, a normal
-[issue](https://github.com/jungdosa/QuotaDock/issues) is the right place.
+[issue](https://github.com/mehdizabo/QuotaVault/issues) is the right place.
 
 This is a single-maintainer project, so treat any timeline as best effort. I will acknowledge
 a report as soon as I see it and tell you what I plan to do about it.
 
-## What QuotaDock does with credentials
+## What QuotaVault does with credentials
 
 It does not ask you for any. There is no login screen, no field to paste a session key, and
 no cookie extraction.
@@ -24,10 +24,10 @@ What it actually does, per provider:
 
 - **Claude.** Reads the OAuth credentials that Claude Code already stored, either from its
   local credentials file or from an environment override. When those file-based credentials
-  are close to expiry, QuotaDock sends the refresh token to Anthropic's token endpoint and
+  are close to expiry, QuotaVault sends the refresh token to Anthropic's token endpoint and
   writes the refreshed values back to that same file atomically. It then sends the access
   token to Anthropic's usage endpoint to read your limits.
-- **Codex.** Talks to the official Codex CLI app-server over stdio. QuotaDock does not handle
+- **Codex.** Talks to the official Codex CLI app-server over stdio. QuotaVault does not handle
   the credentials itself.
 - **Antigravity.** Reads from the IDE's language server on `127.0.0.1`, after verifying the
   process it is talking to.
@@ -61,11 +61,29 @@ in any release yet, so it is not in the binary you downloaded.
 
 | Path | Contents |
 |---|---|
-| `%APPDATA%\QuotaDock\settings.json` | Your settings. Survives uninstall. Never synced. |
-| `%LOCALAPPDATA%\QuotaDock\quotadock.log` | Diagnostic log, capped at 1 MB. Secrets and email addresses are redacted before writing. |
-| `%LOCALAPPDATA%\QuotaDock\crash.log` | Written only after an abnormal exit. |
+| `%APPDATA%\QuotaVault\settings.json` | Your settings. Survives uninstall. Never synced. |
+| `%LOCALAPPDATA%\QuotaVault\quotavault.log` | Diagnostic log, capped at 1 MB. Secrets and email addresses are redacted before writing. |
+| `%LOCALAPPDATA%\QuotaVault\crash.log` | Written only after an abnormal exit. |
 
 Neither log is transmitted anywhere. If you attach one to an issue, skim it first.
+
+## Wallet (saved API keys)
+
+The optional Wallet tab stores API keys you add yourself; QuotaVault does not ask for any.
+
+- Secrets live in an AES-256-GCM encrypted vault (`wallet.vault` in the app data directory,
+  file mode `0600`, atomic writes, a fresh random nonce per save). The 256-bit master key is a
+  single generic-password item in the OS credential store (Apple Keychain on macOS, Credential
+  Manager on Windows, Secret Service on Linux). Earlier builds kept one keychain item per key;
+  those are folded into the vault on launch and the old copies deleted.
+- `settings.json` only ever holds the identifier, endpoint and masked preview (`sk••••1234`).
+  The full key never crosses the UI bridge: Copy puts it on the clipboard from Go, and balance
+  checks send it only in the `Authorization` header to the saved endpoint.
+- A vault that fails authentication (tampered or encrypted under another key) is refused,
+  never silently reset. A missing master key never regenerates over an existing vault.
+- Balance probes call the saved endpoint's origin for standard billing shapes (OpenRouter,
+  DeepSeek, Moonshot, LiteLLM, OpenAI-compatible billing) and display at most a formatted
+  figure. Services with no balance API show no figure and keep the key.
 
 ## Verifying a download
 
@@ -76,7 +94,7 @@ through it.
 Every release ships `SHA256SUMS.txt`. In PowerShell:
 
 ```powershell
-Get-FileHash .\QuotaDock-<version>-win-x64-portable.exe -Algorithm SHA256
+Get-FileHash .\QuotaVault-<version>-win-x64-portable.exe -Algorithm SHA256
 ```
 
 Compare the result with the matching line in `SHA256SUMS.txt` from the same release.
@@ -89,7 +107,7 @@ Code signing is being pursued. Until it is in place, checksums and the public bu
 
 ## Updates
 
-QuotaDock checks GitHub Releases once at startup and whenever you ask it to. There is no
+QuotaVault checks GitHub Releases once at startup and whenever you ask it to. There is no
 background polling and the check carries no credentials. A downloaded update is verified
 against the release asset's SHA-256 twice: after the download completes, and again
 immediately before the installer runs.

@@ -16,7 +16,7 @@ import (
 var errUnsupportedPlatform = errors.New("Windows desktop integration is unavailable on this platform")
 
 const (
-	launchAgentLabel = "com.jungdosa.quotadock"
+	launchAgentLabel = "com.mehdizabo.quotavault"
 	launchAgentFile  = launchAgentLabel + ".plist"
 	launchctlPath    = "/bin/launchctl"
 )
@@ -27,7 +27,7 @@ type RunKey interface {
 	Delete(name string) error
 }
 
-// AutoStartManager registers QuotaDock as a per-user LaunchAgent, the macOS
+// AutoStartManager registers QuotaVault as a per-user LaunchAgent, the macOS
 // equivalent of the per-user Run registry key. The plist is the source of
 // truth: launchctl is asked to load it for the current session, but a failure
 // there only delays activation until the next login.

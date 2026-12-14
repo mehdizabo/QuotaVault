@@ -1,5 +1,5 @@
 # Created: 2026-10-16
-# Purpose: Install a verified local release build and restore a running QuotaDock.
+# Purpose: Install a verified local release build and restore a running QuotaVault.
 # Author: Codex
 # Usage: .\build\windows\install-local.ps1 -Version x.y.z [-Apply] [-Launch]
 # Without -Apply this script prints the intended action and changes nothing.
@@ -12,8 +12,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $dist = Join-Path $repo 'dist'
-$setupName = "QuotaDock-$Version-win-x64-Setup.exe"
-$portableName = "QuotaDock-$Version-win-x64-portable.exe"
+$setupName = "QuotaVault-$Version-win-x64-Setup.exe"
+$portableName = "QuotaVault-$Version-win-x64-portable.exe"
 $setup = Join-Path $dist $setupName
 $portable = Join-Path $dist $portableName
 $sumFile = Join-Path $dist 'SHA256SUMS.txt'
@@ -31,7 +31,7 @@ function Assert-AssetHash([string]$Path, [string]$Name, [string[]]$Sums) {
     return $actual
 }
 
-function Get-QuotaDockInstall {
+function Get-QuotaVaultInstall {
     foreach ($root in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
                       'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall')) {
         $entry = Get-ItemProperty -LiteralPath (Join-Path $root $uninstallKey) -ErrorAction SilentlyContinue
@@ -44,11 +44,11 @@ if (-not (Test-Path -LiteralPath $sumFile -PathType Leaf)) { throw "Missing chec
 $sums = @(Get-Content -LiteralPath $sumFile)
 $setupHash = Assert-AssetHash $setup $setupName $sums
 $portableHash = Assert-AssetHash $portable $portableName $sums
-$previous = Get-QuotaDockInstall
-$previousExe = if ($previous) { Join-Path $previous.InstallLocation 'quotadock.exe' } else { $null }
+$previous = Get-QuotaVaultInstall
+$previousExe = if ($previous) { Join-Path $previous.InstallLocation 'quotavault.exe' } else { $null }
 $runningBefore = @()
 if ($previousExe) {
-    $runningBefore = @(Get-Process QuotaDock -ErrorAction SilentlyContinue |
+    $runningBefore = @(Get-Process QuotaVault -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -eq $previousExe })
 }
 $restart = $Launch -or $runningBefore.Count -gt 0
@@ -80,28 +80,28 @@ try {
         '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS', '/NORESTARTAPPLICATIONS')
     if ($installer.ExitCode -ne 0) { throw "Installer exited with $($installer.ExitCode)" }
 
-    $installed = Get-QuotaDockInstall
+    $installed = Get-QuotaVaultInstall
     if (-not $installed -or $installed.DisplayVersion -ne $Version) {
         throw "Installed version is not $Version"
     }
-    $installedExe = Join-Path $installed.InstallLocation 'quotadock.exe'
+    $installedExe = Join-Path $installed.InstallLocation 'quotavault.exe'
     if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf)) { throw "Installed executable missing: $installedExe" }
     $installedHash = (Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($installedHash -ne $portableHash) { throw 'Installed executable does not match verified portable asset' }
-    Write-Host "Installed QuotaDock $Version; executable SHA-256 verified."
+    Write-Host "Installed QuotaVault $Version; executable SHA-256 verified."
 
     if ($restart) {
-        $existing = @(Get-Process QuotaDock -ErrorAction SilentlyContinue |
+        $existing = @(Get-Process QuotaVault -ErrorAction SilentlyContinue |
             Where-Object { $_.Path -eq $installedExe })
         if ($existing.Count -eq 0) {
             $started = Start-Process -FilePath $installedExe -WindowStyle Normal -PassThru
             Start-Sleep -Seconds 3
             if (-not (Get-Process -Id $started.Id -ErrorAction SilentlyContinue)) {
-                throw 'QuotaDock exited immediately after installation'
+                throw 'QuotaVault exited immediately after installation'
             }
-            Write-Host "QuotaDock restarted (PID $($started.Id))."
+            Write-Host "QuotaVault restarted (PID $($started.Id))."
         } else {
-            Write-Host "QuotaDock is already running (PID $($existing[0].Id))."
+            Write-Host "QuotaVault is already running (PID $($existing[0].Id))."
         }
     }
 } finally {

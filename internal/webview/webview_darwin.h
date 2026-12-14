@@ -1,10 +1,10 @@
-#ifndef QUOTADOCK_WEBVIEW_DARWIN_H
-#define QUOTADOCK_WEBVIEW_DARWIN_H
+#ifndef QUOTAVAULT_WEBVIEW_DARWIN_H
+#define QUOTAVAULT_WEBVIEW_DARWIN_H
 
 #include <stdint.h>
 
-char *qd_wkwebview_version(void);
-void qd_wv_open(uintptr_t token,
+char *qv_wkwebview_version(void);
+void qv_wv_open(uintptr_t token,
                 const char *uuidStr,
                 const char *startURL,
                 const char *title,
@@ -12,9 +12,9 @@ void qd_wv_open(uintptr_t token,
                 int height,
                 int visible,
                 int enforceNavAllowlist);
-void qd_wv_eval(uintptr_t token, const char *script);
-void qd_wv_close(uintptr_t token);
-void qd_wv_clear_data(const char *uuidStr);
+void qv_wv_eval(uintptr_t token, const char *script);
+void qv_wv_close(uintptr_t token);
+void qv_wv_clear_data(const char *uuidStr);
 
 extern int qdWebviewAllowNavigation(uintptr_t token, char *url);
 extern void qdWebviewURLEvent(uintptr_t token, char *url);

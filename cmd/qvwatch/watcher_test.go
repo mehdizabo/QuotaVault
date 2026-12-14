@@ -25,7 +25,7 @@ func TestEventXMLKeepsOnlyCrashAndDisplayEvidence(t *testing.T) {
 	xmlData := []byte(
 		"<?xml version=\"1.0\" encoding=\"utf-8\"?>" +
 			"<Events>" +
-			"<Event><System><Provider Name=\"Application Error\"/><EventID>1000</EventID><TimeCreated SystemTime=\"2026-08-04T08:00:00.125Z\"/></System><EventData><Data>quotadock.exe</Data></EventData></Event>" +
+			"<Event><System><Provider Name=\"Application Error\"/><EventID>1000</EventID><TimeCreated SystemTime=\"2026-08-04T08:00:00.125Z\"/></System><EventData><Data>quotavault.exe</Data></EventData></Event>" +
 			"<Event><System><Provider Name=\"Windows Error Reporting\"/><EventID>1001</EventID><TimeCreated SystemTime=\"2026-08-04T08:00:01.250Z\"/></System><EventData><Data>LiveKernelEvent</Data></EventData></Event>" +
 			"<Event><System><Provider Name=\"nvlddmkm\"/><EventID>14</EventID><TimeCreated SystemTime=\"2026-08-04T08:00:02.375Z\"/></System><EventData><Data>reset</Data></EventData></Event>" +
 			"<Event><System><Provider Name=\"Unrelated Provider\"/><EventID>7</EventID><TimeCreated SystemTime=\"2026-08-04T08:00:03.500Z\"/></System></Event>" +

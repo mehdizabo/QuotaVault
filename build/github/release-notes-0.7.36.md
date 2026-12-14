@@ -1,6 +1,6 @@
-QuotaDock 0.7.36 — 세션 리셋 직후의 낡은 Claude 사용률 수정.
+QuotaVault 0.7.36 — 세션 리셋 직후의 낡은 Claude 사용률 수정.
 
-**QuotaDock** is a tiny always-on-top Windows desktop widget that monitors your
+**QuotaVault** is a tiny always-on-top Windows desktop widget that monitors your
 **Claude, OpenAI Codex, Google Antigravity (Gemini), and Grok** usage limits — session/weekly
 quotas and reset timers — in one glance. Built with Go + Fyne. No telemetry, no
 browser-cookie extraction: it reuses your already-signed-in official CLIs, or lets you
@@ -23,8 +23,8 @@ lane has always used — and falls back to the legacy field when no such entry e
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-0.7.36-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
-| `QuotaDock-0.7.36-win-x64-portable.exe` | Portable single executable |
+| `QuotaVault-0.7.36-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
+| `QuotaVault-0.7.36-win-x64-portable.exe` | Portable single executable |
 | `SHA256SUMS.txt` | Checksums |
 
 Binaries are unsigned — verify with `SHA256SUMS.txt`. Windows 10 22H2+ / 11, x64.

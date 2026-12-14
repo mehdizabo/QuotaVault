@@ -7,14 +7,14 @@ import (
 	"sync"
 	"time"
 
-	appmetadata "github.com/jungdosa/QuotaDock"
-	"github.com/jungdosa/QuotaDock/internal/diagnostics"
-	platform "github.com/jungdosa/QuotaDock/internal/platform/windows"
+	appmetadata "github.com/mehdizabo/QuotaVault"
+	"github.com/mehdizabo/QuotaVault/internal/diagnostics"
+	platform "github.com/mehdizabo/QuotaVault/internal/platform/windows"
 )
 
 const (
-	pollInterval   = time.Second
-	eventWindow    = 2 * time.Minute
+	pollInterval    = time.Second
+	eventWindow     = 2 * time.Minute
 	eventTimeLayout = "2006-01-02T15:04:05.000Z07:00"
 )
 
@@ -51,7 +51,7 @@ func run(ctx context.Context) error {
 	logger := fileLogger.Logger()
 
 	areas := platform.MonitorWorkAreas()
-	initialPIDs, initialProcessErr := quotaDockPIDs()
+	initialPIDs, initialProcessErr := quotaVaultPIDs()
 	slices.Sort(initialPIDs)
 	var tracked *watchedProcess
 	if initialProcessErr == nil && len(initialPIDs) > 0 {
@@ -83,7 +83,7 @@ func run(ctx context.Context) error {
 			areas = append([]platform.Rect(nil), currentAreas...)
 		}
 
-		pids, processErr := quotaDockPIDs()
+		pids, processErr := quotaVaultPIDs()
 		if processErr != nil {
 			if !processQueryFailed {
 				logger.Info("watch.sysevent", "ok", false, "err", "process_query_failed")

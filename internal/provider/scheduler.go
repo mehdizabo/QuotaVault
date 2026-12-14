@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/diagnostics"
+	"github.com/mehdizabo/QuotaVault/internal/diagnostics"
 )
 
 // Scheduler owns at most one refresh timer. Start is idempotent until Stop.

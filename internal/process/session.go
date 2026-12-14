@@ -13,8 +13,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/diagnostics"
-	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/diagnostics"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
 var ErrRPCResponse = errors.New("RPC request failed")

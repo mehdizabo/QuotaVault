@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/i18n"
+	"github.com/mehdizabo/QuotaVault/internal/i18n"
 )
 
 type Format string

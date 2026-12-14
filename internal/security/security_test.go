@@ -16,7 +16,7 @@ func TestSensitiveLogMasking(t *testing.T) {
 }
 
 func TestURLAllowlist(t *testing.T) {
-	for _, value := range []string{"https://openai.com/", "https://auth.openai.com/login", "https://claude.ai/", "https://code.claude.com/docs/en/quickstart", "https://developers.openai.com/codex/cli/", "https://docs.x.ai/docs/grok-build", "https://opencode.ai/docs/", "https://tokenharbor.ai/", "https://tokenharbor.ai/docs/", "https://github.com/jungdosa/QuotaDock/releases/latest"} {
+	for _, value := range []string{"https://openai.com/", "https://auth.openai.com/login", "https://claude.ai/", "https://code.claude.com/docs/en/quickstart", "https://developers.openai.com/codex/cli/", "https://docs.x.ai/docs/grok-build", "https://opencode.ai/docs/", "https://tokenharbor.ai/", "https://tokenharbor.ai/docs/", "https://github.com/mehdizabo/QuotaVault/releases/latest"} {
 		if !IsAllowedExternalURL(value) {
 			t.Errorf("expected allowed: %s", value)
 		}
@@ -43,12 +43,12 @@ func TestProviderRequestURLAllowlist(t *testing.T) {
 
 func TestUpdateURLAllowlist(t *testing.T) {
 	for _, value := range []string{
-		"https://api.github.com/repos/jungdosa/QuotaDock/releases/latest",
+		"https://api.github.com/repos/mehdizabo/QuotaVault/releases/latest",
 		"https://objects.githubusercontent.com/github-production-release-asset/file",
 		"https://release-assets.githubusercontent.com/github-production-release-asset/file",
-		"https://api.github.com:443/repos/jungdosa/QuotaDock/releases/latest",
+		"https://api.github.com:443/repos/mehdizabo/QuotaVault/releases/latest",
 		// A release asset's browser_download_url is served from github.com itself.
-		"https://github.com/jungdosa/QuotaDock/releases/download/v0.7.10/QuotaDock-0.7.10-win-x64-Setup.exe",
+		"https://github.com/mehdizabo/QuotaVault/releases/download/v0.7.10/QuotaVault-0.7.10-win-x64-Setup.exe",
 	} {
 		if !IsAllowedUpdateURL(value) {
 			t.Errorf("expected update URL to be allowed: %s", value)
@@ -57,11 +57,11 @@ func TestUpdateURLAllowlist(t *testing.T) {
 	for _, value := range []string{
 		"https://api.github.com.evil.com/",
 		"https://evil.com/api.github.com",
-		"http://api.github.com/repos/jungdosa/QuotaDock/releases/latest",
-		"https://api.github.com:444/repos/jungdosa/QuotaDock/releases/latest",
-		"https://user@api.github.com/repos/jungdosa/QuotaDock/releases/latest",
-		"https://github.com.evil.com/jungdosa/QuotaDock/releases/download/v1/x.exe",
-		"https://gist.github.com/jungdosa/QuotaDock/releases/download/v1/x.exe",
+		"http://api.github.com/repos/mehdizabo/QuotaVault/releases/latest",
+		"https://api.github.com:444/repos/mehdizabo/QuotaVault/releases/latest",
+		"https://user@api.github.com/repos/mehdizabo/QuotaVault/releases/latest",
+		"https://github.com.evil.com/mehdizabo/QuotaVault/releases/download/v1/x.exe",
+		"https://gist.github.com/mehdizabo/QuotaVault/releases/download/v1/x.exe",
 	} {
 		if IsAllowedUpdateURL(value) {
 			t.Errorf("expected update URL to be rejected: %s", value)
@@ -83,7 +83,7 @@ func TestModulePathsSurviveMasking(t *testing.T) {
 	fyne.io/fyne/v2@v2.8.0/internal/driver/glfw/window_desktop.go:297
 github.com/go-gl/glfw/v3.4/glfw.PollEvents
 	github.com/go-gl/glfw/v3.4@v3.4.0-20240506104042-037f3cc74f2a/v3.4/glfw/window.go:1010
-github.com/jungdosa/QuotaDock/cmd/quotadock/main.go:609`
+github.com/mehdizabo/QuotaVault/cmd/quotavault/main.go:609`
 
 	masked := MaskSecrets(stack)
 	for _, keep := range []string{

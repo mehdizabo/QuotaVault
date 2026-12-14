@@ -1,159 +1,173 @@
 /*
- * QuotaDock theme tokens.
+ * QuotaVault theme tokens — "Dock Cards" look.
  *
- * Every colour below is taken from internal/ui/colors.go: the two BrandColors
- * sets and the 17-entry dark/light palettes. Do not introduce ad-hoc hues here;
- * a provider colour is always a --qd-palette-* reference so the swatch picker
- * and the meters can never drift apart.
+ * Surfaces, text and chrome are tuned per theme; provider hues always come
+ * from the 17-entry palettes mirrored in internal/ui/colors.go, so a swatch
+ * picked in Settings repaints every tint, badge and meter.
  */
 
 :root {
   color-scheme: dark;
 
-  /* Brand surfaces (darkPaletteColors / DarkBrandColors) */
-  --qd-bg: #0c1521;
-  --qd-bg-elevated: #101c2a;
-  --qd-glass: rgba(14, 22, 34, 0.78);
-  --qd-glass-strong: rgba(12, 20, 31, 0.94);
-  --qd-title-top: #20364f;
-  --qd-title-bottom: #182b41;
-  --qd-title-divider: rgba(63, 102, 139, 0.82);
-  --qd-card: #182b41;
-  --qd-card-border: rgba(66, 87, 112, 0.75);
-  --qd-accent: #6e9ce8;
-  --qd-accent-soft: rgba(110, 156, 232, 0.16);
-  --qd-toggle-on: rgba(96, 165, 250, 0.78);
-  --qd-danger: #e0656c;
-  --qd-label: #91a4b8;
-  --qd-secondary: #75889c;
-  --qd-text: #e6edf5;
-  --qd-percent: #e2eaf3;
-  --qd-track: #253445;
-  --qd-connected: #5faf86;
-  --qd-disconnected: #617082;
-  --qd-plan-chip: #788ca3;
-  --qd-plan-chip-text: #0c1521;
-  --qd-radio-border: #74879e;
-  --qd-icon-color: #e6edf5;
+  /* Surfaces (Dock Cards dark) */
+  --qv-bg: #0d1117;
+  --qv-bg-elevated: #111722;
+  --qv-widget-top: #111722;
+  --qv-widget-bottom: #0c1016;
+  --qv-glass: rgba(13, 17, 23, 0.92);
+  --qv-glass-strong: rgba(13, 17, 23, 0.97);
+  --qv-card: #141a23;
+  --qv-card-top: #171d28;
+  --qv-card-border: rgba(255, 255, 255, 0.075);
+
+  /* Legacy titlebar tokens — kept so older rules never resolve empty */
+  --qv-title-top: #111722;
+  --qv-title-bottom: #111722;
+  --qv-title-divider: rgba(255, 255, 255, 0.08);
+
+  /* Controls + signals */
+  --qv-accent: #6aa5ff;
+  --qv-accent-soft: rgba(106, 165, 255, 0.16);
+  --qv-accent-ink: #08101f;
+  --qv-toggle-on: rgba(96, 165, 250, 0.82);
+  --qv-danger: #f0656b;
+  --qv-label: #93a0b1;
+  --qv-secondary: #6d7a89;
+  --qv-credit: #c9d3e0;
+  --qv-text: #eef1f6;
+  --qv-percent: #eef1f6;
+  --qv-track: #262c36;
+  --qv-connected: #5fe0b0;
+  --qv-disconnected: #7d8794;
+  --qv-plan-chip: #788ca3;
+  --qv-plan-chip-text: #0d1117;
+  --qv-radio-border: #74879e;
+  --qv-icon-color: #eef1f6;
 
   /* Depth + hairlines */
-  --qd-hairline: rgba(255, 255, 255, 0.07);
-  --qd-hairline-strong: rgba(255, 255, 255, 0.12);
-  --qd-hover: rgba(255, 255, 255, 0.055);
-  --qd-hover-strong: rgba(255, 255, 255, 0.09);
-  --qd-pressed: rgba(255, 255, 255, 0.14);
-  --qd-scrim: rgba(0, 0, 0, 0.42);
-  --qd-shadow-window: 0 22px 60px rgba(0, 0, 0, 0.55), 0 2px 10px rgba(0, 0, 0, 0.35);
-  --qd-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --qd-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.48), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
-  --qd-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --qv-hairline: rgba(255, 255, 255, 0.08);
+  --qv-hairline-strong: rgba(255, 255, 255, 0.12);
+  --qv-hover: rgba(255, 255, 255, 0.05);
+  --qv-hover-strong: rgba(255, 255, 255, 0.09);
+  --qv-pressed: rgba(255, 255, 255, 0.13);
+  --qv-scrim: rgba(0, 0, 0, 0.45);
+  --qv-shadow-window: 0 42px 90px -24px rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.4);
+  --qv-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --qv-shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  --qv-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 
   /* Dark palette — internal/ui/colors.go darkPaletteColors */
-  --qd-palette-white: #f4f7fb;
-  --qd-palette-slate: #7e8fa6;
-  --qd-palette-gray: #9aa7b7;
-  --qd-palette-red: #e0656c;
-  --qd-palette-orange: #dd9a63;
-  --qd-palette-amber: #e0a94e;
-  --qd-palette-yellow: #d7bd5a;
-  --qd-palette-lime: #9bbe67;
-  --qd-palette-green: #5fb88a;
-  --qd-palette-emerald: #4fb397;
-  --qd-palette-teal: #45a9a5;
-  --qd-palette-cyan: #4fa6c1;
-  --qd-palette-sky: #5b9ccb;
-  --qd-palette-blue: #5b8def;
-  --qd-palette-indigo: #7c8aed;
-  --qd-palette-violet: #9b8cec;
-  --qd-palette-purple: #a78bd8;
+  --qv-palette-white: #f4f7fb;
+  --qv-palette-slate: #7e8fa6;
+  --qv-palette-gray: #9aa7b7;
+  --qv-palette-red: #e0656c;
+  --qv-palette-orange: #dd9a63;
+  --qv-palette-amber: #e0a94e;
+  --qv-palette-yellow: #d7bd5a;
+  --qv-palette-lime: #9bbe67;
+  --qv-palette-green: #5fb88a;
+  --qv-palette-emerald: #4fb397;
+  --qv-palette-teal: #45a9a5;
+  --qv-palette-cyan: #4fa6c1;
+  --qv-palette-sky: #5b9ccb;
+  --qv-palette-blue: #5b8def;
+  --qv-palette-indigo: #7c8aed;
+  --qv-palette-violet: #9b8cec;
+  --qv-palette-purple: #a78bd8;
 
   /* Type */
-  --qd-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+  --qv-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
     "Inter", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
-  --qd-font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace;
-  --qd-text-2xs: 9.5px;
-  --qd-text-xs: 10.5px;
-  --qd-text-sm: 11.5px;
-  --qd-text-base: 12.5px;
-  --qd-text-md: 13.5px;
-  --qd-text-lg: 15px;
+  --qv-font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace;
+  --qv-text-2xs: 9.5px;
+  --qv-text-xs: 10.5px;
+  --qv-text-sm: 11.5px;
+  --qv-text-base: 12.5px;
+  --qv-text-md: 13.5px;
+  --qv-text-lg: 15px;
 
   /* Geometry */
-  --qd-radius-window: 14px;
-  --qd-radius-card: 10px;
-  --qd-radius-control: 7px;
-  --qd-radius-pill: 999px;
-  --qd-titlebar-height: 38px;
+  --qv-radius-window: 14px;
+  --qv-radius-card: 11px;
+  --qv-radius-control: 6px;
+  --qv-radius-pill: 999px;
+  --qv-titlebar-height: 38px;
 
   /* Motion */
-  --qd-ease: cubic-bezier(0.22, 0.75, 0.24, 1);
-  --qd-fast: 120ms;
-  --qd-medium: 190ms;
+  --qv-ease: cubic-bezier(0.22, 0.75, 0.24, 1);
+  --qv-fast: 120ms;
+  --qv-medium: 190ms;
 }
 
 [data-theme="light"] {
   color-scheme: light;
 
-  /* LightBrandColors */
-  --qd-bg: #f1f5fa;
-  --qd-bg-elevated: #edf2f8;
-  --qd-glass: rgba(248, 251, 255, 0.76);
-  --qd-glass-strong: rgba(255, 255, 255, 0.96);
-  --qd-title-top: #e3edf8;
-  --qd-title-bottom: #d6e4f3;
-  --qd-title-divider: rgba(135, 166, 200, 0.72);
-  --qd-card: #ffffff;
-  --qd-card-border: rgba(135, 155, 178, 0.32);
-  --qd-accent: #2e6fd6;
-  --qd-accent-soft: rgba(46, 111, 214, 0.12);
-  --qd-toggle-on: rgba(59, 130, 246, 0.8);
-  --qd-danger: #c94f5a;
-  --qd-label: #46586c;
-  --qd-secondary: #667587;
-  --qd-text: #1d2b3a;
-  --qd-percent: #1d2b3a;
-  --qd-track: #d7e1ec;
-  --qd-connected: #39845e;
-  --qd-disconnected: #7c8999;
-  --qd-plan-chip: #596d84;
-  --qd-plan-chip-text: #f7fafb;
-  --qd-radio-border: #7c8999;
-  --qd-icon-color: #1d2b3a;
+  /* Surfaces (Dock Cards light) */
+  --qv-bg: #eef1f6;
+  --qv-bg-elevated: #e8edf5;
+  --qv-widget-top: #f9fbfe;
+  --qv-widget-bottom: #eef1f6;
+  --qv-glass: rgba(248, 250, 253, 0.94);
+  --qv-glass-strong: rgba(255, 255, 255, 0.98);
+  --qv-card: #ffffff;
+  --qv-card-top: #ffffff;
+  --qv-card-border: rgba(24, 38, 58, 0.1);
+  --qv-title-top: #f9fbfe;
+  --qv-title-bottom: #eef1f6;
+  --qv-title-divider: rgba(24, 38, 58, 0.1);
 
-  --qd-hairline: rgba(29, 43, 58, 0.09);
-  --qd-hairline-strong: rgba(29, 43, 58, 0.16);
-  --qd-hover: rgba(29, 43, 58, 0.055);
-  --qd-hover-strong: rgba(29, 43, 58, 0.09);
-  --qd-pressed: rgba(29, 43, 58, 0.14);
-  --qd-scrim: rgba(16, 30, 48, 0.24);
-  --qd-shadow-window: 0 18px 40px rgba(23, 43, 70, 0.2), 0 1px 3px rgba(23, 43, 70, 0.12);
-  --qd-shadow-card: 0 1px 2px rgba(24, 42, 66, 0.06);
-  --qd-shadow-pop: 0 14px 34px rgba(23, 43, 70, 0.22), 0 0 0 0.5px rgba(23, 43, 70, 0.06);
-  --qd-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --qv-accent: #2f6be0;
+  --qv-accent-soft: rgba(47, 107, 224, 0.12);
+  --qv-accent-ink: #ffffff;
+  --qv-toggle-on: rgba(59, 130, 246, 0.8);
+  --qv-danger: #d24d54;
+  --qv-label: #566376;
+  --qv-secondary: #76849a;
+  --qv-credit: #3c4859;
+  --qv-text: #18212e;
+  --qv-percent: #18212e;
+  --qv-track: #e3e8f0;
+  --qv-connected: #2f9a76;
+  --qv-disconnected: #8a97a8;
+  --qv-plan-chip: #596d84;
+  --qv-plan-chip-text: #f7fafb;
+  --qv-radio-border: #7c8999;
+  --qv-icon-color: #18212e;
+
+  --qv-hairline: rgba(24, 38, 58, 0.08);
+  --qv-hairline-strong: rgba(24, 38, 58, 0.14);
+  --qv-hover: rgba(24, 38, 58, 0.05);
+  --qv-hover-strong: rgba(24, 38, 58, 0.085);
+  --qv-pressed: rgba(24, 38, 58, 0.13);
+  --qv-scrim: rgba(16, 30, 48, 0.24);
+  --qv-shadow-window: 0 30px 70px -18px rgba(23, 43, 70, 0.35), 0 4px 14px rgba(23, 43, 70, 0.12);
+  --qv-shadow-card: 0 1px 2px rgba(24, 42, 66, 0.06);
+  --qv-shadow-pop: 0 14px 34px rgba(23, 43, 70, 0.2), 0 0 0 0.5px rgba(23, 43, 70, 0.06);
+  --qv-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 
   /* Light palette — internal/ui/colors.go lightPaletteColors */
-  --qd-palette-white: #354354;
-  --qd-palette-slate: #5f7086;
-  --qd-palette-gray: #727e90;
-  --qd-palette-red: #c94f5a;
-  --qd-palette-orange: #b86b3d;
-  --qd-palette-amber: #a66c16;
-  --qd-palette-yellow: #917320;
-  --qd-palette-lime: #69823b;
-  --qd-palette-green: #39845e;
-  --qd-palette-emerald: #338678;
-  --qd-palette-teal: #2f7e86;
-  --qd-palette-cyan: #347f9c;
-  --qd-palette-sky: #3e78a8;
-  --qd-palette-blue: #3f6fbe;
-  --qd-palette-indigo: #5d63b3;
-  --qd-palette-violet: #7560b0;
-  --qd-palette-purple: #875ba0;
+  --qv-palette-white: #354354;
+  --qv-palette-slate: #5f7086;
+  --qv-palette-gray: #727e90;
+  --qv-palette-red: #c94f5a;
+  --qv-palette-orange: #b86b3d;
+  --qv-palette-amber: #a66c16;
+  --qv-palette-yellow: #917320;
+  --qv-palette-lime: #69823b;
+  --qv-palette-green: #39845e;
+  --qv-palette-emerald: #338678;
+  --qv-palette-teal: #2f7e86;
+  --qv-palette-cyan: #347f9c;
+  --qv-palette-sky: #3e78a8;
+  --qv-palette-blue: #3f6fbe;
+  --qv-palette-indigo: #5d63b3;
+  --qv-palette-violet: #7560b0;
+  --qv-palette-purple: #875ba0;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --qd-fast: 1ms;
-    --qd-medium: 1ms;
+    --qv-fast: 1ms;
+    --qv-medium: 1ms;
   }
 }

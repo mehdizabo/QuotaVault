@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
 )
 
 type credentialRow struct {

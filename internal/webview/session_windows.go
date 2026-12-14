@@ -113,7 +113,7 @@ var (
 // registerWindowClass installs the shared window class once per process.
 func registerWindowClass() (*uint16, error) {
 	classOnce.Do(func() {
-		name, err := syscall.UTF16PtrFromString("QuotaDockAuthWindow")
+		name, err := syscall.UTF16PtrFromString("QuotaVaultAuthWindow")
 		if err != nil {
 			classErr = err
 			return
@@ -166,7 +166,7 @@ func windowProc(hwnd uintptr, message uint32, wparam, lparam uintptr) uintptr {
 
 // Session owns one sign-in window and the browser profile behind it. The
 // profile lives in the user-data folder, which is the only place the browser
-// session is kept; QuotaDock never reads the cookie store itself.
+// session is kept; QuotaVault never reads the cookie store itself.
 type Session struct {
 	userDataDir string
 
@@ -357,7 +357,7 @@ func (s *Session) SignIn(ctx context.Context, startURL string, ready func(url st
 				done <- fmt.Errorf("sign-in window failed: %v", recovered)
 			}
 		}()
-		err := s.open(windowOptions{title: "QuotaDock — Sign in", width: 520, height: 680, visible: true, startURL: startURL}, func(message string) bool {
+		err := s.open(windowOptions{title: "QuotaVault — Sign in", width: 520, height: 680, visible: true, startURL: startURL}, func(message string) bool {
 			url, ok := decodeURLMessage(message)
 			if !ok {
 				return false
@@ -460,7 +460,7 @@ func (s *Session) FetchRequests(ctx context.Context, opts FetchOptions, next fun
 				done <- fmt.Errorf("fetch window failed: %v", recovered)
 			}
 		}()
-		err := s.open(windowOptions{title: "QuotaDock", width: 480, height: 360, visible: false, startURL: startURL}, func(message string) bool {
+		err := s.open(windowOptions{title: "QuotaVault", width: 480, height: 360, visible: false, startURL: startURL}, func(message string) bool {
 			// This callback runs on the pump thread, which is the only thread
 			// allowed to call the browser, so every request is issued from here
 			// once the origin has loaded and its cookies are in scope.

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QuotaDock — see what's left of your Claude, Codex and Antigravity quota</title>
+<title>QuotaVault — see what's left of your Claude, Codex and Antigravity quota</title>
 <meta name="description" content="A Windows desktop widget showing how much Claude Code, OpenAI Codex and Google Antigravity quota you have left, and exactly when each resets. Free, open source, no telemetry.">
 <link rel="icon" href="icon-64.png">
-<meta property="og:title" content="QuotaDock">
+<meta property="og:title" content="QuotaVault">
 <meta property="og:description" content="See how much Claude, Codex and Antigravity quota you have left — and when it resets. A small Windows widget.">
-<meta property="og:image" content="https://jungdosa.github.io/QuotaDock/marketing/quotadock-normal-en.png">
+<meta property="og:image" content="https://jungdosa.github.io/QuotaVault/marketing/quotavault-normal-en.png">
 <meta property="og:type" content="website">
 <style>
   :root {
@@ -64,24 +64,24 @@
 <div class="wrap">
 
 <header>
-  <h1>QuotaDock</h1>
+  <h1>QuotaVault</h1>
   <p class="tag">A small Windows widget that shows how much Claude, Codex and Antigravity
   quota you have <strong>left</strong> — and exactly when each one resets.</p>
-  <img class="shot" src="marketing/quotadock-demo.gif"
-       alt="QuotaDock showing usage bars and reset countdowns for Claude, Codex and Antigravity">
+  <img class="shot" src="marketing/quotavault-demo.gif"
+       alt="QuotaVault showing usage bars and reset countdowns for Claude, Codex and Antigravity">
   <div class="cta">
-    <a class="btn" href="https://github.com/jungdosa/QuotaDock/releases">Download</a>
-    <a class="btn ghost" href="https://github.com/jungdosa/QuotaDock">Source on GitHub</a>
+    <a class="btn" href="https://github.com/mehdizabo/QuotaVault/releases">Download</a>
+    <a class="btn ghost" href="https://github.com/mehdizabo/QuotaVault">Source on GitHub</a>
   </div>
   <p class="note">Windows 10 22H2+ / 11 · MIT · free · no account</p>
-  <p class="note">or <code>winget install jungdosa.QuotaDock</code></p>
+  <p class="note">or <code>winget install jungdosa.QuotaVault</code></p>
 </header>
 
 <h2>What it does</h2>
 
 <p>If you work with Claude Code, Codex CLI or Antigravity, you end up asking the same two
 questions all day: how much of the 5-hour session is left, and when does the weekly limit
-come back. QuotaDock answers both without you having to go and look.</p>
+come back. QuotaVault answers both without you having to go and look.</p>
 
 <p>Each row draws remaining quota above a thin bar counting down to reset. Comparing the two
 tells you whether you are burning through the window faster than the clock is.</p>
@@ -117,7 +117,7 @@ tells you whether you are burning through the window faster than the clock is.</
 </ul>
 
 <p>The precise details of what it reads and where it connects are in
-<a href="https://github.com/jungdosa/QuotaDock/blob/main/SECURITY.md">SECURITY.md</a>,
+<a href="https://github.com/mehdizabo/QuotaVault/blob/main/SECURITY.md">SECURITY.md</a>,
 written to match the code rather than to sound reassuring.</p>
 
 <h2>Before you download</h2>
@@ -128,7 +128,7 @@ hasn't seen the file before, not that it found something wrong.</p>
 
 <p>Every release ships <code>SHA256SUMS.txt</code>. In PowerShell:</p>
 
-<pre><code>Get-FileHash .\QuotaDock-&lt;version&gt;-win-x64-portable.exe -Algorithm SHA256</code></pre>
+<pre><code>Get-FileHash .\QuotaVault-&lt;version&gt;-win-x64-portable.exe -Algorithm SHA256</code></pre>
 
 <p>Compare that against the matching line in the release. You can also build from source —
 the release script is in <code>build/windows/</code>. If you would rather not run an
@@ -136,7 +136,7 @@ installer, the portable executable is one file and deleting it is the whole unin
 
 <h2 id="code-signing-policy">Code signing policy</h2>
 
-<p>QuotaDock is maintained by one person,
+<p>QuotaVault is maintained by one person,
 <a href="https://github.com/jungdosa">jungdosa</a>, who writes the code, reviews it and
 approves every release. Release artifacts are produced from the public source in this
 repository using the build script under <code>build/windows/</code>.</p>
@@ -157,13 +157,13 @@ deliberate manual step by the maintainer, and signing, once in place, will requi
 per-release approval rather than running unattended.</p>
 
 <h3>Privacy</h3>
-<p>QuotaDock collects nothing. It has no telemetry, no analytics and no crash reporting, and
+<p>QuotaVault collects nothing. It has no telemetry, no analytics and no crash reporting, and
 it does not transmit any personal data. Diagnostic logs stay on your machine with secrets and
 email addresses redacted before they are written. Update checks reach GitHub without
 credentials attached.</p>
 
 <h3>Code signing</h3>
-<p id="signpath">QuotaDock uses the <a href="https://signpath.org/">SignPath Foundation</a>
+<p id="signpath">QuotaVault uses the <a href="https://signpath.org/">SignPath Foundation</a>
 for code signing: free code signing is provided by <a href="https://about.signpath.io/">SignPath.io</a>,
 with a certificate issued by the SignPath Foundation. While the application is in progress the
 binaries remain unsigned, so verify downloads with the checksums below.</p>
@@ -179,22 +179,22 @@ German, French, Italian, Indonesian, Portuguese (Brazil), Spanish (Spain and Lat
 Japanese, Simplified Chinese and Traditional Chinese.</p>
 
 <p class="langs">
-  <a href="https://github.com/jungdosa/QuotaDock/blob/main/README.md">English</a> ·
-  <a href="https://github.com/jungdosa/QuotaDock/blob/main/README.ko-KR.md">한국어</a> ·
-  <a href="https://github.com/jungdosa/QuotaDock/blob/main/README.ja-JP.md">日本語</a> ·
-  <a href="https://github.com/jungdosa/QuotaDock/blob/main/README.zh-CN.md">简体中文</a> ·
-  <a href="https://github.com/jungdosa/QuotaDock/blob/main/README.zh-TW.md">繁體中文</a>
+  <a href="https://github.com/mehdizabo/QuotaVault/blob/main/README.md">English</a> ·
+  <a href="https://github.com/mehdizabo/QuotaVault/blob/main/README.ko-KR.md">한국어</a> ·
+  <a href="https://github.com/mehdizabo/QuotaVault/blob/main/README.ja-JP.md">日本語</a> ·
+  <a href="https://github.com/mehdizabo/QuotaVault/blob/main/README.zh-CN.md">简体中文</a> ·
+  <a href="https://github.com/mehdizabo/QuotaVault/blob/main/README.zh-TW.md">繁體中文</a>
 </p>
 
 <footer>
   <p>MIT licensed. Provider logos are trademarks of Anthropic, OpenAI and Google, used only
-  to identify the services whose usage QuotaDock displays.</p>
+  to identify the services whose usage QuotaVault displays.</p>
   <p>
-    <a href="https://github.com/jungdosa/QuotaDock">Source</a> ·
-    <a href="https://github.com/jungdosa/QuotaDock/releases">Releases</a> ·
-    <a href="https://github.com/jungdosa/QuotaDock/blob/main/CHANGELOG.md">Changelog</a> ·
-    <a href="https://github.com/jungdosa/QuotaDock/issues">Issues</a> ·
-    <a href="https://github.com/jungdosa/QuotaDock/blob/main/SECURITY.md">Security</a>
+    <a href="https://github.com/mehdizabo/QuotaVault">Source</a> ·
+    <a href="https://github.com/mehdizabo/QuotaVault/releases">Releases</a> ·
+    <a href="https://github.com/mehdizabo/QuotaVault/blob/main/CHANGELOG.md">Changelog</a> ·
+    <a href="https://github.com/mehdizabo/QuotaVault/issues">Issues</a> ·
+    <a href="https://github.com/mehdizabo/QuotaVault/blob/main/SECURITY.md">Security</a>
   </p>
 </footer>
 

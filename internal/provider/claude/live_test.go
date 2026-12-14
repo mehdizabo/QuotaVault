@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/model"
 )
 
 func TestLiveClaudeOAuthUsageSchema(t *testing.T) {
-	if os.Getenv("QUOTADOCK_LIVE_CLAUDE") != "1" {
-		t.Skip("set QUOTADOCK_LIVE_CLAUDE=1 to validate the Claude OAuth usage schema")
+	if os.Getenv("QUOTAVAULT_LIVE_CLAUDE") != "1" {
+		t.Skip("set QUOTAVAULT_LIVE_CLAUDE=1 to validate the Claude OAuth usage schema")
 	}
 	provider := New(NewCLIClient(nil), MinimumCLIVersion)
 	defer provider.Close()

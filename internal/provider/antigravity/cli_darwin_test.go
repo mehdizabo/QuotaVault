@@ -90,7 +90,7 @@ func TestAGYProbeDirectoryDarwin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if dir != filepath.Join(home, "Library", "Caches", "QuotaDock", "agy-probe") {
+	if dir != filepath.Join(home, "Library", "Caches", "QuotaVault", "agy-probe") {
 		t.Fatalf("probe dir = %q", dir)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "leftover"), []byte("x"), 0o600); err != nil {
@@ -132,8 +132,8 @@ func TestCLIEnvironmentDarwinAllowlist(t *testing.T) {
 }
 
 func TestLiveAGYCLIQuota(t *testing.T) {
-	if os.Getenv("QUOTADOCK_LIVE_ANTIGRAVITY_CLI") != "1" {
-		t.Skip("set QUOTADOCK_LIVE_ANTIGRAVITY_CLI=1 to probe the installed agy CLI")
+	if os.Getenv("QUOTAVAULT_LIVE_ANTIGRAVITY_CLI") != "1" {
+		t.Skip("set QUOTAVAULT_LIVE_ANTIGRAVITY_CLI=1 to probe the installed agy CLI")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), cliUsageTimeout)
 	defer cancel()

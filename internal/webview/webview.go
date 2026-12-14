@@ -1,8 +1,8 @@
-// Package webview hosts QuotaDock's embedded browser auth infrastructure.
+// Package webview hosts QuotaVault's embedded browser auth infrastructure.
 //
 // The visible sign-in surface and the hidden usage fetch both run inside a
 // WebView2 control so the browser session — cookies included — stays owned by
-// the OS. QuotaDock never reads the cookie store: the session lives only in
+// the OS. QuotaVault never reads the cookie store: the session lives only in
 // the WebView2 user-data folder, and account responses are never logged.
 //
 // This file is platform-agnostic. The Windows implementation lives in

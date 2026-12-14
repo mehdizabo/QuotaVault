@@ -6,8 +6,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
 )
 
 // The embedded webview session used by the web auth path runs on Windows and macOS.

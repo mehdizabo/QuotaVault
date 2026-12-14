@@ -13,17 +13,17 @@ import (
 // download, and SHA-256 verification. It stops short of running the installer
 // by injecting a fake launcher.
 //
-//	QUOTADOCK_LIVE_UPDATE=1 go test ./internal/update -run TestLiveGitHubUpdateFlow -v
+//	QUOTAVAULT_LIVE_UPDATE=1 go test ./internal/update -run TestLiveGitHubUpdateFlow -v
 //
-// QUOTADOCK_LIVE_UPDATE_FROM sets the version the check pretends to run as; it
+// QUOTAVAULT_LIVE_UPDATE_FROM sets the version the check pretends to run as; it
 // must be older than the published release for the available path to trigger.
 func TestLiveGitHubUpdateFlow(t *testing.T) {
-	if os.Getenv("QUOTADOCK_LIVE_UPDATE") != "1" {
-		t.Skip("set QUOTADOCK_LIVE_UPDATE=1 to test against the live GitHub release API")
+	if os.Getenv("QUOTAVAULT_LIVE_UPDATE") != "1" {
+		t.Skip("set QUOTAVAULT_LIVE_UPDATE=1 to test against the live GitHub release API")
 	}
-	from := os.Getenv("QUOTADOCK_LIVE_UPDATE_FROM")
+	from := os.Getenv("QUOTAVAULT_LIVE_UPDATE_FROM")
 	if from == "" {
-		t.Fatal("set QUOTADOCK_LIVE_UPDATE_FROM to the installed version under test")
+		t.Fatal("set QUOTAVAULT_LIVE_UPDATE_FROM to the installed version under test")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
@@ -56,7 +56,7 @@ func TestLiveGitHubUpdateFlow(t *testing.T) {
 	installer := &Installer{
 		DownloadDir:    directory,
 		Version:        from,
-		ExecutablePath: func() (string, error) { return filepath.Join(directory, "quotadock.exe"), nil },
+		ExecutablePath: func() (string, error) { return filepath.Join(directory, "quotavault.exe"), nil },
 		Launcher:       launcher,
 	}
 	var stages []Stage

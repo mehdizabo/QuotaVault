@@ -2,7 +2,7 @@ param(
     # 검증 대상 실행 파일. 기본값은 dist 의 최신 portable 빌드다.
     [string]$Exe = (Get-ChildItem (Join-Path $PSScriptRoot "..\..\dist\*-portable.exe") -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName,
     # 캡처 산출물 위치. 저장소 밖 임시 폴더에 남긴다.
-    [string]$OutDir = (Join-Path $env:TEMP "quotadock-qa")
+    [string]$OutDir = (Join-Path $env:TEMP "quotavault-qa")
 )
 if (-not $Exe) { throw "검증 대상 exe 를 찾지 못했습니다. dist 를 빌드하거나 -Exe 로 지정하십시오." }
 if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir | Out-Null }
@@ -19,7 +19,7 @@ public class TV {
   public static readonly IntPtr TOP = new IntPtr(-1);
 }
 "@
-$cfg = "$env:APPDATA\QuotaDock\settings.json"
+$cfg = "$env:APPDATA\QuotaVault\settings.json"
 $exe = $Exe
 Copy-Item $cfg "$cfg.tvbak" -Force
 

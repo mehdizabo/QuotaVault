@@ -1,6 +1,6 @@
-QuotaDock 0.7.56 — Antigravity 사용량을 IDE 없이도 표시하고, 배율이 다른 모니터로 드래그할 때 창이 깨지지 않습니다.
+QuotaVault 0.7.56 — Antigravity 사용량을 IDE 없이도 표시하고, 배율이 다른 모니터로 드래그할 때 창이 깨지지 않습니다.
 
-**QuotaDock** is a Windows desktop widget for Claude, OpenAI Codex,
+**QuotaVault** is a Windows desktop widget for Claude, OpenAI Codex,
 Google Antigravity (Gemini), and Grok usage limits and reset timers.
 
 ## Added
@@ -11,7 +11,7 @@ Google Antigravity (Gemini), and Grok usage limits and reset timers.
 에이전트 턴을 시작하지 않고 쿼터를 쓰지 않으며, 읽기 전용임을 확인할 수 없는 보고가 오면
 그 세션 동안 CLI 경로를 다시 쓰지 않습니다.
 
-**Antigravity usage from the CLI first.** QuotaDock now reads the signed-in Antigravity
+**Antigravity usage from the CLI first.** QuotaVault now reads the signed-in Antigravity
 CLI's read-only usage report (`agy` 1.1.11 or later), so usage shows without the IDE open.
 When the CLI is missing or signed out, it reads the IDE's language server as before and
 tries the CLI again five minutes later. The report starts no agent turn and spends no quota;
@@ -38,12 +38,12 @@ a report that cannot be verified as read-only stops the CLI path for the rest of
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-0.7.56-win-x64-portable.exe` | Portable executable |
-| `QuotaDock-0.7.56-win-x64-Setup.exe` | Installer |
+| `QuotaVault-0.7.56-win-x64-portable.exe` | Portable executable |
+| `QuotaVault-0.7.56-win-x64-Setup.exe` | Installer |
 | `SHA256SUMS.txt` | Checksums |
 
 The Windows Package Manager catalog receives new versions after review:
-`winget install jungdosa.QuotaDock`.
+`winget install jungdosa.QuotaVault`.
 
 Windows 10 22H2+ / 11, x64. Binaries are unsigned; verify downloads against
 `SHA256SUMS.txt`.

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jungdosa/QuotaDock/internal/i18n"
-	"github.com/jungdosa/QuotaDock/internal/wallet"
+	"github.com/mehdizabo/QuotaVault/internal/i18n"
+	"github.com/mehdizabo/QuotaVault/internal/wallet"
 )
 
 func TestSettingsSaveRestoreAndValidation(t *testing.T) {

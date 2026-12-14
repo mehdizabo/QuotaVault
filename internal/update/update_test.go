@@ -70,8 +70,8 @@ func TestDigestParsing(t *testing.T) {
 
 func TestAssetSelection(t *testing.T) {
 	digest := "sha256:" + strings.Repeat("a", 64)
-	setup := Asset{Name: "QuotaDock-0.7.10-win-x64-Setup.exe", Digest: digest}
-	portable := Asset{Name: "QuotaDock-0.7.10-win-x64-Portable.exe", Digest: digest}
+	setup := Asset{Name: "QuotaVault-0.7.10-win-x64-Setup.exe", Digest: digest}
+	portable := Asset{Name: "QuotaVault-0.7.10-win-x64-Portable.exe", Digest: digest}
 	if got, ok := SelectInstallAsset(Release{Assets: []Asset{portable, setup}}); !ok || got.Name != setup.Name {
 		t.Fatalf("setup selection = %+v, %v", got, ok)
 	}
@@ -109,7 +109,7 @@ func TestCheckFailuresAreUnavailable(t *testing.T) {
 				if request.Header.Get("Authorization") != "" {
 					t.Fatal("update request carried Authorization")
 				}
-				if request.Header.Get("Accept") != "application/vnd.github+json" || request.Header.Get("User-Agent") != "QuotaDock/0.7.9" {
+				if request.Header.Get("Accept") != "application/vnd.github+json" || request.Header.Get("User-Agent") != "QuotaVault/0.7.9" {
 					t.Fatalf("unexpected update headers: %v", request.Header)
 				}
 				if test.err != nil {
@@ -163,7 +163,7 @@ func TestHashMismatchDeletesDownloadAndDoesNotLaunch(t *testing.T) {
 		Launcher:       launcher,
 	}
 	asset := Asset{
-		Name:               "QuotaDock-0.7.10-win-x64-Setup.exe",
+		Name:               "QuotaVault-0.7.10-win-x64-Setup.exe",
 		BrowserDownloadURL: "https://objects.githubusercontent.com/update.exe",
 		Digest:             "sha256:" + strings.Repeat("0", sha256.Size*2),
 		Size:               int64(len(payload)),
@@ -198,7 +198,7 @@ func TestInstallerReverifiesImmediatelyBeforeLaunch(t *testing.T) {
 	})}
 	launcher := &fakeLauncher{}
 	directory := t.TempDir()
-	name := "QuotaDock-0.7.10-win-x64-Setup.exe"
+	name := "QuotaVault-0.7.10-win-x64-Setup.exe"
 	stagedPath := filepath.Join(directory, stagedInstallerName)
 	installer := &Installer{
 		Client:      client,
@@ -242,9 +242,9 @@ func (f *fakeInstallRunner) Install(context.Context, Asset, func(Progress)) erro
 func TestPortableFlowOpensReleasePageWithoutInstalling(t *testing.T) {
 	digest := "sha256:" + strings.Repeat("a", 64)
 	release := Release{
-		HTMLURL: "https://github.com/jungdosa/QuotaDock/releases/tag/v0.7.10",
+		HTMLURL: "https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.10",
 		Assets: []Asset{{
-			Name:   "QuotaDock-0.7.10-win-x64-Setup.exe",
+			Name:   "QuotaVault-0.7.10-win-x64-Setup.exe",
 			Digest: digest,
 		}},
 	}

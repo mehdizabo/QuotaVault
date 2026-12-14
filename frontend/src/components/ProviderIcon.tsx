@@ -176,7 +176,7 @@ export function ProviderIcon({ kind, size = 18, className, svgs, muted }: Provid
   const style = {
     width: size,
     height: size,
-    color: muted ? "var(--qd-disconnected)" : "var(--qd-icon-color)",
+    color: muted ? "var(--qv-disconnected)" : "var(--qv-icon-color)",
     opacity: muted ? 0.7 : 1,
   } as React.CSSProperties;
 
@@ -220,15 +220,16 @@ export function AppMark({ size = 18 }: { size?: number }) {
       aria-hidden="true"
       focusable="false"
     >
-      <rect x="2.5" y="3.5" width="19" height="17" rx="4.5" fill="url(#qd-mark-gradient)" />
+      <rect x="2.5" y="3.5" width="19" height="17" rx="6" fill="url(#qv-mark-gradient)" />
       <path
-        d="M6.5 15.4V9.2h2.6v6.2H6.5Zm4.2 0V7h2.6v8.4h-2.6Zm4.2 0v-4.1h2.6v4.1h-2.6Z"
-        fill="rgba(255,255,255,0.92)"
+        d="M6.9 15.1V9.6h2.4v5.5H6.9Zm4 0V7.6h2.4v7.5h-2.4Zm4 0v-3.8h2.4v3.8h-2.4Z"
+        fill="rgba(255,255,255,0.95)"
       />
       <defs>
-        <linearGradient id="qd-mark-gradient" x1="2.5" y1="3.5" x2="21.5" y2="20.5">
-          <stop stopColor="#7BA7F0" />
-          <stop offset="1" stopColor="#4F72C8" />
+        <linearGradient id="qv-mark-gradient" x1="2.5" y1="3.5" x2="21.5" y2="20.5">
+          <stop stopColor="#7CB7FF" />
+          <stop offset="0.58" stopColor="#4B7BF5" />
+          <stop offset="1" stopColor="#6C5CE7" />
         </linearGradient>
       </defs>
     </svg>

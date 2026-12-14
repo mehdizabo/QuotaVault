@@ -10,7 +10,7 @@ import (
 )
 
 func TestSingleInstanceMutexBlocksSecondOwnerAndReleases(t *testing.T) {
-	name := fmt.Sprintf("QuotaDock_Test_%d_%d", os.Getpid(), time.Now().UnixNano())
+	name := fmt.Sprintf("QuotaVault_Test_%d_%d", os.Getpid(), time.Now().UnixNano())
 	first, exists, err := acquireSingleInstance(name)
 	if err != nil || exists || first == nil {
 		t.Fatalf("first acquire guard=%v exists=%v err=%v", first, exists, err)

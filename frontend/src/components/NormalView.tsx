@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import type { AppSnapshot, Config, LaneDTO, UsageRowDTO } from "../types/quotadock";
+import type { AppSnapshot, Config, LaneDTO, UsageRowDTO } from "../types/quotavault";
 import type { Translator } from "../i18n";
-import { meterColor, ResetBar, SegmentedMeter, severityColor } from "./SegmentedMeter";
+import { meterColor, SegmentedMeter, severityColor } from "./SegmentedMeter";
+import { providerColorVar } from "../lib/palette";
 import { ProviderIcon, useProviderSvgs } from "./ProviderIcon";
 import { ConnectionGuide } from "./ConnectionGuide";
 
@@ -63,10 +64,6 @@ function UsageRow({
         </span>
         <div className="meter-stack">
           <SegmentedMeter percent={row.displayPercent} color={color} muted={unknown} height={8} />
-          <ResetBar
-            percent={unknown ? 0 : row.remainingTimePercent}
-            color={row.severity === "normal" ? "var(--qd-label)" : color}
-          />
         </div>
       </div>
       <span className={`usage-percent ${unknown ? "is-unknown" : ""}`} style={{ color: numberColor }}>
@@ -74,7 +71,9 @@ function UsageRow({
       </span>
       <div className="usage-reset">
         {unknown ? (
-          <span className="usage-countdown is-unknown">{t("error.usage_unavailable", "Usage unavailable")}</span>
+          <span className="usage-countdown is-unknown">
+            {lane.provider === "wallet" ? "—" : t("error.usage_unavailable", "Usage unavailable")}
+          </span>
         ) : (
           <>
             <span className="usage-countdown">{row.countdown || "—"}</span>
@@ -132,12 +131,16 @@ export function NormalView({
           const connected = lane.status === "connected";
           const showGuide = openGuide === lane.provider;
           const credits = creditLine(lane, config, t);
+          const pc = providerColorVar(lane.colorKey, config.providerColors);
           return (
             <article
               key={lane.provider}
+              style={{ ["--pc" as string]: pc }}
               className={`provider-card ${connected ? "" : "is-offline"} ${
-                dropTarget === lane.provider ? "is-drop-target" : ""
-              } ${dragging === lane.provider ? "is-dragging" : ""}`}
+                lane.provider === "wallet" ? "is-wallet" : ""
+              } ${dropTarget === lane.provider ? "is-drop-target" : ""} ${
+                dragging === lane.provider ? "is-dragging" : ""
+              }`}
               draggable
               onDragStart={(event) => {
                 setDragging(lane.provider);
@@ -178,7 +181,9 @@ export function NormalView({
                     </g>
                   </svg>
                 </span>
-                <ProviderIcon kind={lane.iconKind || lane.provider} svgs={svgs} size={17} muted={!connected} />
+                <span className={`provider-badge ${connected ? "" : "is-muted"}`}>
+                  <ProviderIcon kind={lane.iconKind || lane.provider} svgs={svgs} size={13} muted={!connected} />
+                </span>
                 <span className="card-name">{lane.displayName}</span>
                 {lane.plan && lane.plan !== "UNKNOWN" && (
                   <span className="plan-pill">{lane.plan}</span>

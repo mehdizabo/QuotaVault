@@ -5,11 +5,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$settingsPath = "$env:APPDATA\QuotaDock\settings.json"
-$exe = "C:\Users\jungd\AppData\Local\Programs\QuotaDock\quotadock.exe"
+$settingsPath = "$env:APPDATA\QuotaVault\settings.json"
+$exe = "C:\Users\jungd\AppData\Local\Programs\QuotaVault\quotavault.exe"
 
 # Ensure app is not running
-Get-Process quotadock -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process quotavault -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 800
 
 # Configure settings for capture

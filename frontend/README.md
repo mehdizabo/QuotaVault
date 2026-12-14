@@ -1,6 +1,6 @@
-# QuotaDock frontend
+# QuotaVault frontend
 
-React 19 + TypeScript + Vite 6 shell for the QuotaDock desktop widget, driven by
+React 19 + TypeScript + Vite 6 shell for the QuotaVault desktop widget, driven by
 the Wails v3 `internal/wailsapp.Service` bridge.
 
 ```bash
@@ -13,11 +13,11 @@ pnpm build      # typecheck + dist/ for //go:embed all:frontend/dist
 ## Layout
 
 - `src/api/bridge.ts` — every service call (`Call.ByName` on
-  `github.com/jungdosa/QuotaDock/internal/wailsapp.Service`) plus the
-  `quotadock:state` / `quotadock:open-settings` event subscriptions. When no
+  `github.com/mehdizabo/QuotaVault/internal/wailsapp.Service`) plus the
+  `quotavault:state` / `quotavault:open-settings` event subscriptions. When no
   Wails runtime is present it degrades to `src/mock/mockBackend.ts`, so
   `vite dev` renders realistic lanes in a plain browser.
-- `src/types/quotadock.ts` — DTOs copied field-for-field from the Go service.
+- `src/types/quotavault.ts` — DTOs copied field-for-field from the Go service.
 - `src/styles/theme.css` — BrandColors and the 17-entry palette from
   `internal/ui/colors.go`, as CSS custom properties for light and dark.
 - `src/components/` — `TitleBar`, `NormalView`, `CompactView`, `NanoView`

@@ -1,4 +1,4 @@
-; QuotaDock Windows 설치 스크립트 (Inno Setup)
+; QuotaVault Windows 설치 스크립트 (Inno Setup)
 ; 계획서 §13 준수: 사용자 권한 설치, 설치 경로 선택, 시작 메뉴, 제거 프로그램, 설정 유지
 ; 빌드: ISCC.exe /DAppVersion=x.y.z installer.iss
 
@@ -6,10 +6,10 @@
   #define AppVersion "0.0.0"
 #endif
 
-#define AppName "QuotaDock"
+#define AppName "QuotaVault"
 #define AppPublisher "jungdosa"
-#define AppExeName "quotadock.exe"
-#define AppId "com.jungdosa.quotadock"
+#define AppExeName "quotavault.exe"
+#define AppId "com.mehdizabo.quotavault"
 
 [Setup]
 AppId={{A5F3C2E1-9D4B-4A7C-8E6F-1B2C3D4E5F60}
@@ -24,7 +24,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\..\dist
-OutputBaseFilename=QuotaDock-{#AppVersion}-win-x64-Setup
+OutputBaseFilename=QuotaVault-{#AppVersion}-win-x64-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -75,7 +75,7 @@ Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; F
 
 [UninstallDelete]
 ; 제거 시 사용자 설정은 유지 (§11, §13). settings.json 을 삭제하지 않는다.
-; %APPDATA%\QuotaDock 은 의도적으로 제거 목록에 넣지 않음.
+; %APPDATA%\QuotaVault 은 의도적으로 제거 목록에 넣지 않음.
 
 [Code]
 // 제거 시 자동 실행 레지스트리 정리는 uninsdeletevalue 로 처리됨.

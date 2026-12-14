@@ -7,10 +7,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
-const ReleasesPageURL = "https://github.com/jungdosa/QuotaDock/releases/latest"
+const ReleasesPageURL = "https://github.com/mehdizabo/QuotaVault/releases/latest"
 
 func ParseSHA256Digest(raw string) (string, bool) {
 	const prefix = "sha256:"

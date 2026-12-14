@@ -1,7 +1,8 @@
 import { useMemo } from "react";
-import type { AppSnapshot, Config, LaneDTO, UsageRowDTO } from "../types/quotadock";
+import type { AppSnapshot, Config, LaneDTO, UsageRowDTO } from "../types/quotavault";
 import type { Translator } from "../i18n";
 import { meterColor, SegmentedMeter, severityColor } from "./SegmentedMeter";
+import { providerColorVar } from "../lib/palette";
 import { ProviderIcon, useProviderSvgs } from "./ProviderIcon";
 import { HoverTip, TipLines } from "./Tooltip";
 
@@ -246,9 +247,12 @@ export function NanoView({ snapshot, t, onSelect, onCycle, onToggleVertical, onS
 
   return (
     <div className={`nano-view ${vertical ? "is-vertical" : "is-horizontal"}`}>
-      {cells.map((cell) => (
+      {cells.map((cell) => {
+        const pc = providerColorVar(cell.rows[0]?.colorKey, snapshot.config.providerColors);
+        return (
         <div
           key={cell.key}
+          style={{ ["--pc" as string]: pc }}
           className={`nano-cell ${cell.connected ? "" : "is-offline"}`}
           role="button"
           tabIndex={0}
@@ -261,13 +265,16 @@ export function NanoView({ snapshot, t, onSelect, onCycle, onToggleVertical, onS
           }}
         >
           <div className="nano-cell-inner">
-            <ProviderIcon
-              kind={cell.iconKind}
-              svgs={svgs}
-              size={vertical ? 16 : 18}
-              muted={!cell.connected}
-            />
+            <span className={`provider-badge is-xs ${cell.connected ? "" : "is-muted"}`}>
+              <ProviderIcon
+                kind={cell.iconKind}
+                svgs={svgs}
+                size={vertical ? 11 : 10}
+                muted={!cell.connected}
+              />
+            </span>
             <div className="nano-readout">
+              <span className="nano-name">{cell.name}</span>
               {cell.connected && cell.rows.length > 0 ? (
                 cell.rows.map((row) => (
                   <CellRow
@@ -337,7 +344,8 @@ export function NanoView({ snapshot, t, onSelect, onCycle, onToggleVertical, onS
             </button>
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

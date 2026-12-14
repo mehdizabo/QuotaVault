@@ -1,6 +1,6 @@
 # macOS 서명·공증 참고 (Phase 4 대비)
 
-작성일: 2026-07-30 · 대상: QuotaDock Go/Fyne
+작성일: 2026-07-30 · 대상: QuotaVault Go/Fyne
 
 Phase 4(macOS) 착수 전에 필요한 **계정·자격 요건과 공증 흐름**을 정리한 문서다.
 실제 Apple Team ID 등 계정 식별값은 이 저장소에 두지 않는다. 개발자의 로컬 기록을 참조한다.
@@ -34,7 +34,7 @@ Phase 4(macOS) 착수 전에 필요한 **계정·자격 요건과 공증 흐름*
 
 - 패키징은 `fyne package -os darwin`으로 `.app` 번들을 만든다. 서명·공증을 자동으로 처리하는
   파이프라인이 없으므로 두 단계를 **직접 호출**해야 한다.
-- 서명: `codesign --deep --force --options runtime --sign "Developer ID Application: …" QuotaDock.app`
+- 서명: `codesign --deep --force --options runtime --sign "Developer ID Application: …" QuotaVault.app`
   (`--options runtime`으로 Hardened Runtime 활성화 — 공증 필수 조건)
 - 공증: `xcrun notarytool submit --wait` → `xcrun stapler staple`
   (구 `altool`은 폐지되었다)

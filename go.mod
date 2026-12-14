@@ -1,4 +1,4 @@
-module github.com/jungdosa/QuotaDock
+module github.com/mehdizabo/QuotaVault
 
 go 1.26.5
 

@@ -1,4 +1,4 @@
-// Package providers embeds the provider SVG assets shipped with QuotaDock.
+// Package providers embeds the provider SVG assets shipped with QuotaVault.
 package providers
 
 import "embed"

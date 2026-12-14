@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bridge } from "./api/bridge";
-import { useQuotaDock } from "./hooks/useQuotaDock";
+import { useQuotaVault } from "./hooks/useQuotaVault";
 import { useAutoSize } from "./hooks/useAutoSize";
 import { useTheme } from "./hooks/useTheme";
 import { makeTranslator } from "./i18n";
@@ -10,7 +10,7 @@ import { CompactView } from "./components/CompactView";
 import { NanoView, nanoCells } from "./components/NanoView";
 import { SettingsView, type SettingsTab } from "./components/SettingsView";
 import { TrayPopover } from "./components/TrayPopover";
-import type { DisplayMode } from "./types/quotadock";
+import type { DisplayMode } from "./types/quotavault";
 
 const NORMAL_WIDTH = 460;
 const COMPACT_WIDTH = 316;
@@ -36,7 +36,7 @@ export default function App() {
 }
 
 function MainWidgetApp() {
-  const state = useQuotaDock();
+  const state = useQuotaVault();
   const { snapshot, settingsOpen, setSettingsOpen } = state;
   const [tab, setTab] = useState<SettingsTab>("general");
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -85,7 +85,7 @@ function MainWidgetApp() {
   }, [settingsOpen, setSettingsOpen]);
 
   // Cmd+, toggles settings, the macOS convention. The native key binding
-  // consumes the press when a QuotaDock window is key; this listener covers
+  // consumes the press when a QuotaVault window is key; this listener covers
   // the webview-first case and is what the browser preview exercises.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -107,7 +107,7 @@ function MainWidgetApp() {
       <div ref={rootRef} className="widget is-booting" style={{ width: settingsOpen ? SETTINGS_WIDTH : 320 }}>
         <div className="boot-card">
           <span className="boot-mark" />
-          <span className="boot-label">{state.error ? state.error : "QuotaDock"}</span>
+          <span className="boot-label">{state.error ? state.error : "QuotaVault"}</span>
           {state.error && (
             <button
               type="button"

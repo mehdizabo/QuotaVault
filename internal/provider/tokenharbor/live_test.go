@@ -12,12 +12,12 @@ import (
 // usable key, and because a live call is the only way to catch what fixtures
 // cannot model: the endpoint changing shape under a fixed parser.
 //
-//	QUOTADOCK_LIVE_TOKENHARBOR=1 go test ./internal/provider/tokenharbor -run TestLiveTokenHarborAllowance -v
+//	QUOTAVAULT_LIVE_TOKENHARBOR=1 go test ./internal/provider/tokenharbor -run TestLiveTokenHarborAllowance -v
 //
 // It prints the plan and the windows but never the key.
 func TestLiveTokenHarborAllowance(t *testing.T) {
-	if os.Getenv("QUOTADOCK_LIVE_TOKENHARBOR") != "1" {
-		t.Skip("set QUOTADOCK_LIVE_TOKENHARBOR=1 to run the live Token Harbor check")
+	if os.Getenv("QUOTAVAULT_LIVE_TOKENHARBOR") != "1" {
+		t.Skip("set QUOTAVAULT_LIVE_TOKENHARBOR=1 to run the live Token Harbor check")
 	}
 	provider := New(nil)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

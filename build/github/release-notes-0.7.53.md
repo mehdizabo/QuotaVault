@@ -1,6 +1,6 @@
-QuotaDock 0.7.53 — 최대 5개의 Claude 계정, 제공자 순서 변경, 세로 나노, Codex 한도 정정.
+QuotaVault 0.7.53 — 최대 5개의 Claude 계정, 제공자 순서 변경, 세로 나노, Codex 한도 정정.
 
-**QuotaDock** is a tiny always-on-top Windows desktop widget that monitors your
+**QuotaVault** is a tiny always-on-top Windows desktop widget that monitors your
 **Claude, OpenAI Codex, Google Antigravity (Gemini), and Grok** usage limits — session and
 weekly quotas with their reset timers — in one glance. Built with Go + Fyne. No telemetry:
 it reads the credentials your official CLIs and IDE already hold, and only ever calls their
@@ -65,8 +65,8 @@ The browser-backed Claude account no longer times out on roughly one refresh in 
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-0.7.53-win-x64-portable.exe` | Portable single executable — no installation |
-| `QuotaDock-0.7.53-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
+| `QuotaVault-0.7.53-win-x64-portable.exe` | Portable single executable — no installation |
+| `QuotaVault-0.7.53-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
 | `SHA256SUMS.txt` | Checksums |
 
 Binaries are unsigned, so SmartScreen may warn. Verify with `SHA256SUMS.txt`, or build from

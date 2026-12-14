@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
 const syntheticUsage = `{
@@ -446,7 +446,7 @@ func TestOAuthRefreshPersistsCredentialsAtomically(t *testing.T) {
 	if oauth["accessToken"] != "new-access" || oauth["refreshToken"] != "new-refresh" || root["unrelated"] == nil {
 		t.Fatal("atomic persistence did not merge only refreshed fields")
 	}
-	temps, err := filepath.Glob(filepath.Join(filepath.Dir(path), ".credentials.json.quotadock-*"))
+	temps, err := filepath.Glob(filepath.Join(filepath.Dir(path), ".credentials.json.quotavault-*"))
 	if err != nil || len(temps) != 0 {
 		t.Fatalf("temporary credential files remain: %v", temps)
 	}

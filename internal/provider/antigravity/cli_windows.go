@@ -12,7 +12,7 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/jungdosa/QuotaDock/internal/process"
+	"github.com/mehdizabo/QuotaVault/internal/process"
 	"golang.org/x/sys/windows"
 )
 
@@ -92,7 +92,7 @@ func agyProbeDirectory(localAppData string) (string, error) {
 	if !filepath.IsAbs(localAppData) {
 		return "", errCLIUnavailable
 	}
-	dir := filepath.Join(localAppData, "QuotaDock", "agy-probe")
+	dir := filepath.Join(localAppData, "QuotaVault", "agy-probe")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", errCLIUnavailable
 	}

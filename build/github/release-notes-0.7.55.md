@@ -1,6 +1,6 @@
-QuotaDock 0.7.55 — Codex 계정을 최대 5개까지 함께 확인할 수 있습니다.
+QuotaVault 0.7.55 — Codex 계정을 최대 5개까지 함께 확인할 수 있습니다.
 
-**QuotaDock** is a Windows desktop widget for Claude, OpenAI Codex,
+**QuotaVault** is a Windows desktop widget for Claude, OpenAI Codex,
 Google Antigravity (Gemini), and Grok usage limits and reset timers.
 
 ## Added
@@ -27,12 +27,12 @@ has its own display name and colour.
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-0.7.55-win-x64-portable.exe` | Portable executable |
-| `QuotaDock-0.7.55-win-x64-Setup.exe` | Installer |
+| `QuotaVault-0.7.55-win-x64-portable.exe` | Portable executable |
+| `QuotaVault-0.7.55-win-x64-Setup.exe` | Installer |
 | `SHA256SUMS.txt` | Checksums |
 
 The Windows Package Manager catalog receives new versions after review:
-`winget install jungdosa.QuotaDock`.
+`winget install jungdosa.QuotaVault`.
 
 Windows 10 22H2+ / 11, x64. Binaries are unsigned; verify downloads against
 `SHA256SUMS.txt`.

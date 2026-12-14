@@ -1,4 +1,4 @@
-# QuotaDock Windows 릴리스 빌드 스크립트
+# QuotaVault Windows 릴리스 빌드 스크립트
 # 계획서 §13 산출물: Setup.exe, portable.exe, SHA256SUMS.txt, BUILD-REPORT.md
 # 사용법: build-release.ps1 -Version 0.5.0
 
@@ -31,7 +31,7 @@ $env:GOROOT = $GoRoot
 $env:CGO_ENABLED = "1"
 $env:Path = "$GoRoot\bin;$MinGW;$env:Path"
 
-Write-Host "=== QuotaDock $Version 릴리스 빌드 ===" -ForegroundColor Cyan
+Write-Host "=== QuotaVault $Version 릴리스 빌드 ===" -ForegroundColor Cyan
 Set-Location $repo
 
 # 0. 사전 검증
@@ -52,22 +52,22 @@ if (-not (Test-Path $rsrc)) {
     Write-Host "  rsrc 설치..." -ForegroundColor DarkGray
     go install github.com/akavel/rsrc@latest 2>&1 | Out-Null
 }
-$syso = Join-Path $repo "cmd\quotadock\rsrc_windows_amd64.syso"
+$syso = Join-Path $repo "cmd\quotavault\rsrc_windows_amd64.syso"
 & $rsrc -ico (Join-Path $repo "assets\icon.ico") -arch amd64 -o $syso
 if ($LASTEXITCODE -ne 0) { throw "아이콘 리소스 생성 실패" }
 
-$ldflags = "-H windowsgui -X main.version=$Version -X github.com/jungdosa/QuotaDock/internal/diagnostics.LogProfile=release -s -w"
-go build -trimpath -ldflags $ldflags -o "$dist\quotadock.exe" ./cmd/quotadock
+$ldflags = "-H windowsgui -X main.version=$Version -X github.com/mehdizabo/QuotaVault/internal/diagnostics.LogProfile=release -s -w"
+go build -trimpath -ldflags $ldflags -o "$dist\quotavault.exe" ./cmd/quotavault
 $buildExit = $LASTEXITCODE
 Remove-Item $syso -ErrorAction SilentlyContinue  # 저장소 오염 방지
 if ($buildExit -ne 0) { throw "빌드 실패" }
-$exeSize = [math]::Round((Get-Item "$dist\quotadock.exe").Length/1MB, 1)
-Write-Host "  quotadock.exe ($exeSize MB)" -ForegroundColor Green
+$exeSize = [math]::Round((Get-Item "$dist\quotavault.exe").Length/1MB, 1)
+Write-Host "  quotavault.exe ($exeSize MB)" -ForegroundColor Green
 
 # 3. Portable 산출물 (실행 파일 복사 + 마커)
 Write-Host "[2/5] Portable 생성..."
-$portable = "$dist\QuotaDock-$Version-win-x64-portable.exe"
-Copy-Item "$dist\quotadock.exe" $portable
+$portable = "$dist\QuotaVault-$Version-win-x64-portable.exe"
+Copy-Item "$dist\quotavault.exe" $portable
 # Portable 마커: 자동 실행 제한 신호 (§11)
 "portable" | Out-File "$dist\.portable" -Encoding ascii
 Write-Host "  $(Split-Path $portable -Leaf)" -ForegroundColor Green
@@ -76,13 +76,13 @@ Write-Host "  $(Split-Path $portable -Leaf)" -ForegroundColor Green
 Write-Host "[3/5] Setup.exe 생성..."
 & $ISCC "/DAppVersion=$Version" "$PSScriptRoot\installer.iss" 2>&1 | Select-Object -Last 5
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup 컴파일 실패" }
-$setup = Join-Path $dist "QuotaDock-$Version-win-x64-Setup.exe"
+$setup = Join-Path $dist "QuotaVault-$Version-win-x64-Setup.exe"
 if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw "설치기 산출물 누락: $setup" }
-Write-Host "  QuotaDock-$Version-win-x64-Setup.exe" -ForegroundColor Green
+Write-Host "  QuotaVault-$Version-win-x64-Setup.exe" -ForegroundColor Green
 
 # 5. SHA-256 + 빌드 보고서
 Write-Host "[4/5] SHA-256 계산..."
-$artifacts = Get-ChildItem $dist -Filter "QuotaDock-*.exe"
+$artifacts = Get-ChildItem $dist -Filter "QuotaVault-*.exe"
 $shaLines = foreach ($a in $artifacts) {
     $h = (Get-FileHash $a.FullName -Algorithm SHA256).Hash.ToLower()
     "$h  $($a.Name)"
@@ -93,7 +93,7 @@ Write-Host "  SHA256SUMS.txt" -ForegroundColor Green
 Write-Host "[5/5] 빌드 보고서..."
 $goVer = (go version) -replace "go version ", ""
 $report = @"
-# QuotaDock $Version 빌드 보고서
+# QuotaVault $Version 빌드 보고서
 
 - 빌드 시각: (스크립트 실행 시점)
 - Go: $goVer
@@ -115,7 +115,7 @@ $($shaLines -join "`n")
 
 - 같은 버전 재설치 / 이전 버전 위 업그레이드
 - 설치 위치 선택, 시작 메뉴, 선택적 바탕화면 바로가기, 제거 프로그램
-- 제거 시 %APPDATA%\QuotaDock 설정 유지
+- 제거 시 %APPDATA%\QuotaVault 설정 유지
 - 설치형 자동 실행 경로 갱신, Portable 이동 후 자동 실행 제한
 - 실행 스모크: 세 화면, 종료 후 자식 프로세스/트레이 잔류 없음
 "@

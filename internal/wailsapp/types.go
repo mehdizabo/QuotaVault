@@ -1,4 +1,4 @@
-// Package wailsapp is QuotaDock's Wails v3 backend. It owns the JSON wire
+// Package wailsapp is QuotaVault's Wails v3 backend. It owns the JSON wire
 // contract served to the React frontend, the provider controller that is kept
 // free of any GUI toolkit, and the native window/tray wiring.
 //
@@ -6,26 +6,39 @@
 // internal/platform/windows: the Wails build carries zero Fyne code.
 package wailsapp
 
-import "github.com/jungdosa/QuotaDock/internal/settings"
+import "github.com/mehdizabo/QuotaVault/internal/settings"
 
 // AppSnapshot is the single payload the frontend renders from. Every field
-// name is part of the bridge contract mirrored by frontend/src/types/quotadock.ts.
+// name is part of the bridge contract mirrored by frontend/src/types/quotavault.ts.
 type AppSnapshot struct {
-	Lanes             []LaneDTO         `json:"lanes"`
-	LastRefresh       string            `json:"lastRefresh"`
-	LastRefreshLabel  string            `json:"lastRefreshLabel"`
-	Config            settings.Config   `json:"config"`
-	Strings           map[string]string `json:"strings"`
-	Languages         []LanguageOption  `json:"languages"`
-	EffectiveLanguage string            `json:"effectiveLanguage"`
-	AppVersion        string            `json:"appVersion"`
-	DemoMode          bool              `json:"demoMode"`
-	FirstRun          bool              `json:"firstRun"`
-	WebAuthAvailable  bool              `json:"webAuthAvailable"`
-	Platform          string            `json:"platform"`
-	DevMode           bool              `json:"devMode"`
-	DevRepoDir        string            `json:"devRepoDir,omitempty"`
-	UpdateStatus      *UpdateStatusDTO  `json:"updateStatus,omitempty"`
+	Lanes             []LaneDTO                   `json:"lanes"`
+	LastRefresh       string                      `json:"lastRefresh"`
+	LastRefreshLabel  string                      `json:"lastRefreshLabel"`
+	Config            settings.Config             `json:"config"`
+	Strings           map[string]string           `json:"strings"`
+	Languages         []LanguageOption            `json:"languages"`
+	EffectiveLanguage string                      `json:"effectiveLanguage"`
+	AppVersion        string                      `json:"appVersion"`
+	DemoMode          bool                        `json:"demoMode"`
+	FirstRun          bool                        `json:"firstRun"`
+	WebAuthAvailable  bool                        `json:"webAuthAvailable"`
+	Platform          string                      `json:"platform"`
+	DevMode           bool                        `json:"devMode"`
+	DevRepoDir        string                      `json:"devRepoDir,omitempty"`
+	UpdateStatus      *UpdateStatusDTO            `json:"updateStatus,omitempty"`
+	WalletBalances    map[string]WalletBalanceDTO `json:"walletBalances,omitempty"`
+}
+
+// WalletBalanceDTO is the last known balance (or failure reason) for one
+// saved wallet key. Only the formatted figure crosses the bridge, never the
+// secret behind it.
+type WalletBalanceDTO struct {
+	Text      string  `json:"text"`
+	Amount    float64 `json:"amount"`
+	Currency  string  `json:"currency,omitempty"`
+	Source    string  `json:"source,omitempty"`
+	CheckedAt string  `json:"checkedAt,omitempty"`
+	Error     string  `json:"error,omitempty"`
 }
 
 // LanguageOption is one selectable UI language, named in its own script.

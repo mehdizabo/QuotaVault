@@ -8,7 +8,8 @@ import {
   type Severity,
   type UpdateStatusDTO,
   type UsageRowDTO,
-} from "../types/quotadock";
+  type WalletBalanceDTO,
+} from "../types/quotavault";
 import { FALLBACK_LANGUAGES, MOCK_LOCALES, intlLocale, makeTranslator } from "../i18n";
 
 // Browser-only stand-in for internal/wailsapp.Service. It exists so `vite dev`
@@ -225,7 +226,7 @@ const CONNECTION_HELP: Record<string, { title: string; body: string; retry: stri
   },
   antigravity: {
     title: "Antigravity",
-    body: "Antigravity IDE must be running and signed in. QuotaDock connects only to the local LSP to read Gemini and Claude usage.",
+    body: "Antigravity IDE must be running and signed in. QuotaVault connects only to the local LSP to read Gemini and Claude usage.",
     retry: "If 'Not found' appears, start Antigravity IDE and reconnect.",
   },
   grok: {
@@ -235,22 +236,22 @@ const CONNECTION_HELP: Record<string, { title: string; body: string; retry: stri
   },
   opencode: {
     title: "OpenCode",
-    body: "The official OpenCode CLI must be installed and signed in. QuotaDock reads only the credential the CLI already stored.",
+    body: "The official OpenCode CLI must be installed and signed in. QuotaVault reads only the credential the CLI already stored.",
     retry: "Run opencode --version, sign in with opencode auth login, then reconnect.",
   },
   tokenharbor: {
     title: "Token Harbor",
-    body: "The official Token Harbor CLI must be installed and signed in. QuotaDock reads only the key the CLI already stored.",
+    body: "The official Token Harbor CLI must be installed and signed in. QuotaVault reads only the key the CLI already stored.",
     retry: "Run tokenharbor --version, sign in with tokenharbor auth login, then reconnect.",
   },
   sideren: {
     title: "Sideren",
-    body: "QuotaDock reads your Sideren key from ~/.config/opencode/opencode.json or SIDEREN_API_KEY and asks api.sideren.io for the plan windows and wallet balance.",
+    body: "QuotaVault reads your Sideren key from ~/.config/opencode/opencode.json or SIDEREN_API_KEY and asks api.sideren.io for the plan windows and wallet balance.",
     retry: "Check the key on sideren.io/dashboard, then reconnect.",
   },
   opendesign: {
     title: "OpenDesign",
-    body: "Sign in to OpenDesign Cloud (including Google SSO) inside QuotaDock to read your Coding Plan windows (5h, 7d) and wallet balance.",
+    body: "Sign in to OpenDesign Cloud (including Google SSO) inside QuotaVault to read your Coding Plan windows (5h, 7d) and wallet balance.",
     retry: "Sign in again if the session expired, then reconnect.",
   },
 };
@@ -292,12 +293,21 @@ class MockBackend {
     ],
   };
   private listeners = new Set<(snapshot: AppSnapshot) => void>();
+  private walletBalances: Record<string, WalletBalanceDTO> = {
+    openrouter: {
+      text: "$30.00",
+      amount: 30,
+      currency: "USD",
+      source: "openrouter-credits",
+      checkedAt: new Date().toISOString(),
+    },
+  };
   private jitter = 0;
   private updateStatus: UpdateStatusDTO = {
     checking: false,
     available: true,
     latestVersion: "1.8.0",
-    releaseURL: "https://github.com/jungdosa/QuotaDock/releases/latest",
+    releaseURL: "https://github.com/mehdizabo/QuotaVault/releases/latest",
     error: "",
   };
 
@@ -417,7 +427,7 @@ class MockBackend {
                     ? ""
                     : "npm install -g @anthropic-ai/claude-code",
         searchPaths: "/opt/homebrew/bin, /usr/local/bin, ~/.local/bin",
-        docsURL: "https://github.com/jungdosa/QuotaDock#connections",
+        docsURL: "https://github.com/mehdizabo/QuotaVault#connections",
         helpTitle: t(`help.${helpKey}_title`, help.title),
         helpBody: t(`help.${helpKey}`, help.body),
         helpRetry: t(`help.${helpKey}_retry`, help.retry),
@@ -446,6 +456,7 @@ class MockBackend {
       webAuthAvailable: true,
       platform: "darwin",
       updateStatus: this.updateStatus,
+      walletBalances: this.walletBalances,
     };
   }
 
@@ -551,6 +562,10 @@ class MockBackend {
         { id, label: trimmed, endpoint: endpoint.trim(), preview },
       ],
     };
+    this.walletBalances = {
+      ...this.walletBalances,
+      [id]: { text: "$25.00", amount: 25, currency: "USD", source: "mock", checkedAt: new Date().toISOString() },
+    };
     return this.publish();
   }
 
@@ -559,12 +574,20 @@ class MockBackend {
       ...this.config,
       walletEntries: (this.config.walletEntries ?? []).filter((entry) => entry.id !== id),
     };
+    const balances = { ...this.walletBalances };
+    delete balances[id];
+    this.walletBalances = balances;
     return this.publish();
   }
 
   copyWalletEntryKey(_id: string): void {}
 
-  checkWalletEntry(_id: string): string {
+  checkWalletEntry(id: string): string {
+    this.walletBalances = {
+      ...this.walletBalances,
+      [id]: { text: "$12.34", amount: 12.34, currency: "USD", source: "mock", checkedAt: new Date().toISOString() },
+    };
+    this.publish();
     return "$12.34";
   }
 

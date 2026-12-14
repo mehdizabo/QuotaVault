@@ -24,9 +24,9 @@ public class PV {
 }
 "@
 
-$portable = (Join-Path $PSScriptRoot "..\..\dist\QuotaDock-0.5.1-win-x64-portable.exe")
+$portable = (Join-Path $PSScriptRoot "..\..\dist\QuotaVault-0.5.1-win-x64-portable.exe")
 Write-Host "=== Portable 검증: $portable ==="
-Get-Process -Name "QuotaDock-0.5.1-win-x64-portable","quotadock" -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process -Name "QuotaVault-0.5.1-win-x64-portable","quotavault" -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep 2
 $p = Start-Process $portable -PassThru
 $appPid = $p.Id
@@ -56,7 +56,7 @@ $hitPid = 0; [PV]::GetWindowThreadProcessId([PV]::WindowFromPoint($pt), [ref]$hi
 if ($hitPid -eq $appPid) { Write-Host "2. 본문 클릭: 앱에 닿음 PASS" } else { Write-Host "2. 본문 클릭: 다른 창(PID $hitPid) FAIL" }
 
 # 3. 자동실행 레지스트리 (Portable 은 안 걸려야 §11)
-$run = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "QuotaDock" -ErrorAction SilentlyContinue
+$run = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "QuotaVault" -ErrorAction SilentlyContinue
 if ($run) { Write-Host "3. Portable 자동실행: 등록됨 (§11 위반 가능)" } else { Write-Host "3. Portable 자동실행 레지스트리: 없음 PASS" }
 
 Write-Host "창 크기: $($r.R-$r.L) x $($r.B-$r.T), 제목 있음"

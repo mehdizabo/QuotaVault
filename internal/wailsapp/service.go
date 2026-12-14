@@ -12,29 +12,29 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/assets/providers"
-	"github.com/jungdosa/QuotaDock/internal/clipboard"
-	"github.com/jungdosa/QuotaDock/internal/diagnostics"
-	"github.com/jungdosa/QuotaDock/internal/i18n"
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/security"
-	"github.com/jungdosa/QuotaDock/internal/settings"
-	updater "github.com/jungdosa/QuotaDock/internal/update"
-	"github.com/jungdosa/QuotaDock/internal/wallet"
-	"github.com/jungdosa/QuotaDock/internal/webview"
+	"github.com/mehdizabo/QuotaVault/assets/providers"
+	"github.com/mehdizabo/QuotaVault/internal/clipboard"
+	"github.com/mehdizabo/QuotaVault/internal/diagnostics"
+	"github.com/mehdizabo/QuotaVault/internal/i18n"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/settings"
+	updater "github.com/mehdizabo/QuotaVault/internal/update"
+	"github.com/mehdizabo/QuotaVault/internal/wallet"
+	"github.com/mehdizabo/QuotaVault/internal/webview"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 const (
 	// StateEvent carries a full AppSnapshot after any change.
-	StateEvent = "quotadock:state"
+	StateEvent = "quotavault:state"
 	// SettingsEvent asks the frontend to open the settings surface.
-	SettingsEvent = "quotadock:open-settings"
+	SettingsEvent = "quotavault:open-settings"
 	// ToggleSettingsEvent asks the frontend to flip the settings surface, so
 	// the same shortcut opens and closes it.
-	ToggleSettingsEvent = "quotadock:toggle-settings"
+	ToggleSettingsEvent = "quotavault:toggle-settings"
 	// RebuildStatusEvent reports dev-mode rebuild progress to all webviews.
-	RebuildStatusEvent = "quotadock:rebuild-status"
+	RebuildStatusEvent = "quotavault:rebuild-status"
 
 	refreshTimeout = 12 * time.Second
 	actionTimeout  = 30 * time.Second
@@ -126,6 +126,13 @@ type ServiceHooks struct {
 	Quit func()
 }
 
+// WalletBalanceStore keeps the last known balance for each saved wallet key.
+// *wallet.Source satisfies it.
+type WalletBalanceStore interface {
+	RecordBalance(id string, state wallet.BalanceState)
+	Balances() map[string]wallet.BalanceState
+}
+
 // ServiceOptions assembles a Service. Only Controller, Catalog and Config are
 // required; everything else has a safe zero behaviour.
 type ServiceOptions struct {
@@ -133,6 +140,7 @@ type ServiceOptions struct {
 	CodexSignIn      CodexSignIn
 	WebSignIn        WebSignIn
 	WalletStore      wallet.Store
+	WalletBalances   WalletBalanceStore
 	Catalog          *i18n.Catalog
 	SystemLanguage   i18n.Language
 	Config           settings.Config
@@ -157,6 +165,7 @@ type Service struct {
 	codexSignIn    CodexSignIn
 	webSignIn      WebSignIn
 	walletStore    wallet.Store
+	walletBalances WalletBalanceStore
 	walletMu       sync.Mutex
 	catalog        *i18n.Catalog
 	systemLanguage i18n.Language
@@ -177,6 +186,10 @@ type Service struct {
 
 	refreshMu  sync.Mutex
 	refreshing bool
+
+	walletRefreshMu      sync.Mutex
+	walletRefreshRunning bool
+	walletRefreshPending bool
 
 	signInMu     sync.Mutex
 	signingIn    bool
@@ -201,6 +214,7 @@ func NewService(options ServiceOptions) *Service {
 		codexSignIn:    options.CodexSignIn,
 		webSignIn:      options.WebSignIn,
 		walletStore:    options.WalletStore,
+		walletBalances: options.WalletBalances,
 		catalog:        options.Catalog,
 		systemLanguage: options.SystemLanguage,
 		config:         options.Config.Validated(),
@@ -313,7 +327,9 @@ func (s *Service) meta() SnapshotMeta {
 // snapshot builds the payload without publishing it.
 func (s *Service) snapshot() AppSnapshot {
 	config := s.configValue()
-	return BuildSnapshot(s.stateValue(), config, s.catalog, s.systemLanguage, s.now(), s.meta())
+	snapshot := BuildSnapshot(s.stateValue(), config, s.catalog, s.systemLanguage, s.now(), s.meta())
+	snapshot.WalletBalances = s.walletBalancesSnapshot()
+	return snapshot
 }
 
 // publish builds the payload, pushes it to the frontend and refreshes the tray
@@ -323,6 +339,7 @@ func (s *Service) publish() AppSnapshot {
 	state := s.stateValue()
 	now := s.now()
 	snapshot := BuildSnapshot(state, config, s.catalog, s.systemLanguage, now, s.meta())
+	snapshot.WalletBalances = s.walletBalancesSnapshot()
 	hooks := s.hooksValue()
 	if hooks.Emit != nil {
 		hooks.Emit(StateEvent, snapshot)
@@ -331,6 +348,65 @@ func (s *Service) publish() AppSnapshot {
 		hooks.UpdateTooltip(BuildTrayTooltip(state, config, s.systemLanguage, now))
 	}
 	return snapshot
+}
+
+// walletBalancesSnapshot turns the cached wallet readings into the wire map.
+func (s *Service) walletBalancesSnapshot() map[string]WalletBalanceDTO {
+	if s.walletBalances == nil {
+		return nil
+	}
+	states := s.walletBalances.Balances()
+	if len(states) == 0 {
+		return nil
+	}
+	output := make(map[string]WalletBalanceDTO, len(states))
+	for id, state := range states {
+		dto := WalletBalanceDTO{
+			Text:     state.Text,
+			Amount:   state.Amount,
+			Currency: state.Currency,
+			Source:   state.Source,
+			Error:    state.Error,
+		}
+		if !state.CheckedAt.IsZero() {
+			dto.CheckedAt = state.CheckedAt.UTC().Format(time.RFC3339)
+		}
+		output[id] = dto
+	}
+	return output
+}
+
+// refreshWalletLane re-measures just the wallet lane in the background, so a
+// new or checked key reaches Settings and the widget without waiting for the
+// periodic refresh. Repeated requests coalesce into one pending pass.
+func (s *Service) refreshWalletLane() {
+	if s.demo || s.controller == nil || !s.controller.HasProvider(model.ProviderWallet) {
+		return
+	}
+	s.walletRefreshMu.Lock()
+	if s.walletRefreshRunning {
+		s.walletRefreshPending = true
+		s.walletRefreshMu.Unlock()
+		return
+	}
+	s.walletRefreshRunning = true
+	s.walletRefreshMu.Unlock()
+	go func() {
+		for {
+			ctx, cancel := context.WithTimeout(context.Background(), refreshTimeout)
+			s.controller.RefreshOne(ctx, model.ProviderWallet)
+			cancel()
+			s.publish()
+			s.walletRefreshMu.Lock()
+			if !s.walletRefreshPending {
+				s.walletRefreshRunning = false
+				s.walletRefreshMu.Unlock()
+				return
+			}
+			s.walletRefreshPending = false
+			s.walletRefreshMu.Unlock()
+		}
+	}()
 }
 
 // GetSnapshot returns the current state without contacting any provider.
@@ -640,7 +716,9 @@ func (s *Service) SaveWalletEntry(label, endpoint, secret string) (AppSnapshot, 
 		_ = s.walletStore.Delete(entry.ID)
 		return s.snapshot(), err
 	}
-	return s.publish(), nil
+	snapshot := s.publish()
+	s.refreshWalletLane()
+	return snapshot, nil
 }
 
 // DeleteWalletEntry removes one entry and the secret saved for it.
@@ -673,7 +751,9 @@ func (s *Service) DeleteWalletEntry(id string) (AppSnapshot, error) {
 	if err := s.applyConfig(config); err != nil {
 		return s.snapshot(), err
 	}
-	return s.publish(), nil
+	snapshot := s.publish()
+	s.refreshWalletLane()
+	return snapshot, nil
 }
 
 // CopyWalletEntryKey puts the saved secret on the clipboard without returning
@@ -717,9 +797,20 @@ func (s *Service) CheckWalletEntry(id string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), actionTimeout)
 	defer cancel()
 	balance, err := wallet.Probe(ctx, nil, entry.Endpoint, secret)
+	if s.walletBalances != nil {
+		state := wallet.BalanceState{CheckedAt: time.Now().UTC()}
+		if err != nil {
+			state.Error = wallet.DescribeBalanceError(err)
+		} else {
+			state.Amount, state.Currency, state.Text, state.Source = balance.Amount, balance.Currency, balance.Text, balance.Source
+		}
+		s.walletBalances.RecordBalance(id, state)
+		s.publish()
+	}
 	if err != nil {
 		return "", err
 	}
+	s.refreshWalletLane()
 	return balance.Text, nil
 }
 
@@ -1020,7 +1111,7 @@ func defaultUpdateCheck(version string) UpdateCheckFunc {
 // platformName is the runtime the snapshot reports to the frontend.
 func platformName() string { return runtime.GOOS }
 
-// systemLocale reads the OS locale from the environment. QuotaDock only needs
+// systemLocale reads the OS locale from the environment. QuotaVault only needs
 // the language tag, never a formatting locale, so the raw environment value is
 // enough and needs no platform call.
 func systemLocale() string {

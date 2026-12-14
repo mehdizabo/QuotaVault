@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <title>QuotaDock</title>
+    <title>QuotaVault</title>
     <script>
       // Resolve the stored theme before first paint so the widget never flashes
       // the wrong surface while the Wails snapshot is still in flight.
       (function () {
         try {
-          var pref = localStorage.getItem("quotadock.theme") || "system";
+          var pref = localStorage.getItem("quotavault.theme") || "system";
           var dark =
             pref === "dark" ||
             (pref === "system" &&
@@ -20,8 +20,8 @@
         } catch (e) {}
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-cJMB4_dt.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/style-BDAf-H_D.css">
+    <script type="module" crossorigin src="./assets/index-JGGjBUHy.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/style-C6zp0b7L.css">
   </head>
   <body>
     <div id="root"></div>

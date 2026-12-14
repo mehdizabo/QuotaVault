@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef } from "react";
 import { bridge } from "../api/bridge";
-import { useQuotaDock } from "../hooks/useQuotaDock";
+import { useQuotaVault } from "../hooks/useQuotaVault";
 import { useTheme } from "../hooks/useTheme";
 import { makeTranslator } from "../i18n";
-import type { AppSnapshot, UsageRowDTO } from "../types/quotadock";
+import type { AppSnapshot, UsageRowDTO } from "../types/quotavault";
 import { ConcentricRings, extractRings } from "./ConcentricRings";
 import { AppMark, ProviderIcon, useProviderSvgs } from "./ProviderIcon";
 
@@ -87,7 +87,7 @@ function buildPopoverCards(snapshot: AppSnapshot): {
 }
 
 export function TrayPopover() {
-  const state = useQuotaDock();
+  const state = useQuotaVault();
   const { snapshot, busy, rebuildStatus } = state;
   const svgs = useProviderSvgs();
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -155,7 +155,7 @@ export function TrayPopover() {
       >
         <div className="popover-boot">
           <AppMark size={18} />
-          <span>QuotaDock</span>
+          <span>QuotaVault</span>
         </div>
       </div>
     );
@@ -177,7 +177,7 @@ export function TrayPopover() {
       <header className="popover-header">
         <div className="popover-brand">
           <AppMark size={16} />
-          <span className="popover-title">QuotaDock</span>
+          <span className="popover-title">QuotaVault</span>
           <span className="popover-mode-tag">{modeBadge}</span>
         </div>
         <div className="popover-actions">
@@ -231,7 +231,7 @@ export function TrayPopover() {
               className="popover-open-btn"
               onClick={() => void bridge.openMainWindow()}
             >
-              {t("tray.show", "Open QuotaDock")}
+              {t("tray.show", "Open QuotaVault")}
             </button>
           </div>
         )}

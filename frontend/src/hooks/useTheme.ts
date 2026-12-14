@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import type { ThemeMode } from "../types/quotadock";
+import type { ThemeMode } from "../types/quotavault";
 
-const STORAGE_KEY = "quotadock.theme";
+const STORAGE_KEY = "quotavault.theme";
 
 /** Applies the stored preference to <html data-theme> and resolves "system". */
 export function useTheme(preference: ThemeMode): "light" | "dark" {

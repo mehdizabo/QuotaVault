@@ -15,7 +15,7 @@ type nativeProcessHandle struct {
 	handle windows.Handle
 }
 
-func quotaDockPIDs() ([]uint32, error) {
+func quotaVaultPIDs() ([]uint32, error) {
 	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
 		return nil, err
@@ -31,7 +31,7 @@ func quotaDockPIDs() ([]uint32, error) {
 	}
 	var pids []uint32
 	for {
-		if strings.EqualFold(windows.UTF16ToString(entry.ExeFile[:]), "quotadock.exe") {
+		if strings.EqualFold(windows.UTF16ToString(entry.ExeFile[:]), "quotavault.exe") {
 			pids = append(pids, entry.ProcessID)
 		}
 		err = windows.Process32Next(snapshot, &entry)

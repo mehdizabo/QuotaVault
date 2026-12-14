@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest something QuotaDock should do
+description: Suggest something QuotaVault should do
 labels: ["enhancement"]
 body:
   - type: textarea

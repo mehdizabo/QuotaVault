@@ -10,10 +10,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/process"
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
-	"github.com/jungdosa/QuotaDock/internal/security"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/process"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
 const (
@@ -119,7 +119,7 @@ func (p *Provider) fetch(ctx context.Context, credential Credential) (model.Usag
 	request.Header.Set("x-user-agent", "connect-es/2.1.1")
 	request.Header.Set("Origin", "https://grok.com")
 	request.Header.Set("Referer", "https://grok.com/?_s=usage")
-	request.Header.Set("User-Agent", "QuotaDock")
+	request.Header.Set("User-Agent", "QuotaVault")
 
 	response, err := p.client.Do(request)
 	if err != nil {

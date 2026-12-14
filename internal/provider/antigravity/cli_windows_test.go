@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jungdosa/QuotaDock/internal/process"
+	"github.com/mehdizabo/QuotaVault/internal/process"
 )
 
 func TestCLIExecutableDiscoveryOnlyAcceptsFixedLocations(t *testing.T) {
@@ -62,7 +62,7 @@ func TestCLIExecutableDiscoveryOnlyAcceptsFixedLocations(t *testing.T) {
 func TestCLIProbeRequiresDedicatedEmptyDirectory(t *testing.T) {
 	root := t.TempDir()
 	dir, err := agyProbeDirectory(root)
-	if err != nil || dir != filepath.Join(root, "QuotaDock", "agy-probe") {
+	if err != nil || dir != filepath.Join(root, "QuotaVault", "agy-probe") {
 		t.Fatal("incorrect probe directory")
 	}
 	if _, err := agyProbeDirectory(root); err != nil {

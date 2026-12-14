@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/process"
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/process"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
 )
 
 const MinimumCLIVersion = "2.1.215"

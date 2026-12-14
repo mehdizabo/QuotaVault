@@ -1,22 +1,22 @@
-# QuotaDock
+# QuotaVault
 
 [English](./README.md) | [한국어](./README.ko-KR.md) | [简体中文](./README.zh-CN.md) | [繁體中文（臺灣）](./README.zh-TW.md) | [日本語](./README.ja-JP.md)
 
-QuotaDock은 **Claude · OpenAI Codex · Google Antigravity**의 사용량 한도 — 세션·주간 할당량과
+QuotaVault은 **Claude · OpenAI Codex · Google Antigravity**의 사용량 한도 — 세션·주간 할당량과
 리셋 타이머 — 를 한 화면에서 지켜보는 작은 Windows 데스크톱 위젯입니다.
 
-[![Release](https://img.shields.io/github/v/release/jungdosa/QuotaDock?include_prereleases&label=release)](https://github.com/jungdosa/QuotaDock/releases)
+[![Release](https://img.shields.io/github/v/release/mehdizabo/QuotaVault?include_prereleases&label=release)](https://github.com/mehdizabo/QuotaVault/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 [![Fyne](https://img.shields.io/badge/GUI-Fyne-orange)](https://fyne.io/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?logo=windows&logoColor=white)](#지원-대상)
 
 <p align="center">
-  <img src="docs/marketing/quotadock-demo.gif" alt="움직이는 QuotaDock — Claude / Codex / Antigravity 사용량 막대와 리셋 카운트다운" width="539">
+  <img src="docs/marketing/quotavault-demo.gif" alt="움직이는 QuotaVault — Claude / Codex / Antigravity 사용량 막대와 리셋 카운트다운" width="539">
 </p>
 
 Claude Code, Codex CLI, Antigravity IDE를 쓰다 보면 "5시간 세션이 얼마나 남았지?",
-"주간 한도는 언제 풀리지?"를 계속 확인하게 됩니다. QuotaDock이 대신 지켜봅니다.
+"주간 한도는 언제 풀리지?"를 계속 확인하게 됩니다. QuotaVault이 대신 지켜봅니다.
 
 | 공급자 | 표시 항목 | 연결 방식 |
 |---|---|---|
@@ -74,28 +74,28 @@ Claude Code, Codex CLI, Antigravity IDE를 쓰다 보면 "5시간 세션이 얼�
 가장 빠른 방법은 Windows 패키지 관리자입니다.
 
 ```powershell
-winget install jungdosa.QuotaDock
+winget install jungdosa.QuotaVault
 ```
 
-[**Releases**](https://github.com/jungdosa/QuotaDock/releases)에서 받습니다.
+[**Releases**](https://github.com/mehdizabo/QuotaVault/releases)에서 받습니다.
 
 | 파일 | 용도 |
 |---|---|
-| `QuotaDock-<버전>-win-x64-Setup.exe` | 설치본 — 시작 메뉴 등록, 선택적 Windows 시작 시 자동 실행 |
-| `QuotaDock-<버전>-win-x64-portable.exe` | 무설치 단일 실행 파일 |
+| `QuotaVault-<버전>-win-x64-Setup.exe` | 설치본 — 시작 메뉴 등록, 선택적 Windows 시작 시 자동 실행 |
+| `QuotaVault-<버전>-win-x64-portable.exe` | 무설치 단일 실행 파일 |
 
 바이너리는 코드 서명이 없어 SmartScreen 경고가 나올 수 있습니다. `SHA256SUMS.txt`로
 무결성을 확인하세요. 별도 설정 없이, 이미 로그인된 공식 CLI/IDE를 자동 탐색해 연결합니다.
 
 > 현재 버전은 이 문서 상단의 **릴리스 배지**와
-> [Releases](https://github.com/jungdosa/QuotaDock/releases) 페이지에서 확인할 수 있습니다.
+> [Releases](https://github.com/mehdizabo/QuotaVault/releases) 페이지에서 확인할 수 있습니다.
 > Windows 기능 검증을 마치는 시점에 `1.0.0`이 됩니다.
 
 ## 처음 실행
 
 설정 마법사도, 로그인 화면도, 어딘가에 붙여넣을 것도 없습니다.
 
-1. **QuotaDock**을 실행합니다. 항상 위에 뜨는 작은 위젯이 나타납니다.
+1. **QuotaVault**을 실행합니다. 항상 위에 뜨는 작은 위젯이 나타납니다.
 2. 이미 쓰고 계신 공식 도구를 스스로 찾아 연결합니다 — Claude Code CLI, Codex CLI,
    Antigravity IDE.
 3. 로그인되어 있는 공급자는 몇 초 안에 사용량을 표시하기 시작합니다.
@@ -103,31 +103,31 @@ winget install jungdosa.QuotaDock
 처음 실행하면 찾은 도구와 못 찾은 도구를 위젯 안에 한 번 보여 주고, 못 찾은 도구는 설치·로그인 방법을 안내합니다.
 
 CLI가 없다고 표시되면 **설정 → 연결**에서 해당 공급자의 `CLI` 버튼을 누르십시오. 카드 안에서
-설치 안내가 펼쳐집니다 — 실행할 명령, 로그인 방법, QuotaDock이 탐색하는 경로. 설치를 마친 뒤
+설치 안내가 펼쳐집니다 — 실행할 명령, 로그인 방법, QuotaVault이 탐색하는 경로. 설치를 마친 뒤
 `다시 탐색`을 누르면 되고 재시작은 필요 없습니다.
 
 ### Claude를 연결하는 세 가지 방법
 
-QuotaDock은 Claude 계정을 최대 5개까지 나란히 보여줍니다. **설정 → 연결**의 마지막 Claude
+QuotaVault은 Claude 계정을 최대 5개까지 나란히 보여줍니다. **설정 → 연결**의 마지막 Claude
 카드에서 `+`로 계정을 추가하고 `−`로 마지막 계정을 뺍니다. 계정마다 표시명과 색을 따로 둘 수
 있습니다. Claude 카드마다 연결 방식 버튼이 셋 있습니다. 계정마다 하나를 고릅니다.
 
 | 방식 | 읽는 것 | 이럴 때 |
 |---|---|---|
 | `CLI` | 이 PC의 Claude Code가 이미 보관 중인 자격 증명 | 여기서 Claude Code를 쓰는 경우. CLI 로그인은 하나뿐이라 **계정 하나만** 가능합니다. |
-| `Auth` | QuotaDock 자체 브라우저 창에서 한 Claude 로그인 | 두 번째 계정이거나, Claude Code가 없는 PC. |
+| `Auth` | QuotaVault 자체 브라우저 창에서 한 Claude 로그인 | 두 번째 계정이거나, Claude Code가 없는 PC. |
 | `기타` | 환경변수 `CLAUDE_CODE_OAUTH_TOKEN` | 직접 관리하는 장기 토큰 — 예를 들어 SSH로 들어가는 장비. |
 
 Codex 계정도 각각 `CLI`(이 PC의 Codex CLI 로그인, 한 계정만) 또는 `Auth`(앱에서 그 계정 전용 격리 프로필에 로그인)를 고를 수 있습니다. `Auth`에도 공식 Codex CLI 설치가 필요합니다.
 
-`기타`에는 붙여넣을 칸이 없습니다 — 일부러 그렇습니다. QuotaDock은 토큰을 직접 입력하라고
+`기타`에는 붙여넣을 칸이 없습니다 — 일부러 그렇습니다. QuotaVault은 토큰을 직접 입력하라고
 요구하지 않습니다. 쓰는 순서:
 
 1. 터미널에서 `claude setup-token`을 실행하고 안내를 따릅니다. 장기 토큰이 출력됩니다
    (Claude 구독이 필요합니다).
 2. 그 값을 **사용자 환경변수** `CLAUDE_CODE_OAUTH_TOKEN`으로 저장합니다
    (Windows: *설정 → 시스템 → 정보 → 고급 시스템 설정 → 환경 변수*).
-3. QuotaDock을 다시 시작합니다 — 환경변수는 프로그램이 시작될 때 읽힙니다 — 그다음 Claude
+3. QuotaVault을 다시 시작합니다 — 환경변수는 프로그램이 시작될 때 읽힙니다 — 그다음 Claude
    카드의 `기타`를 누릅니다. 카드가 환경변수가 구성됐다고 표시합니다.
 
 이 변수는 실행하는 모든 프로그램이 읽을 수 있으니 비밀번호처럼 다루십시오. 공유하는
@@ -141,7 +141,7 @@ Codex 계정도 각각 `CLI`(이 PC의 Codex CLI 로그인, 한 계정만) 또�
 
 ## 개인정보 보호
 
-QuotaDock은 **공식 도구가 이미 맺어 둔 인증 상태를 사용합니다.** 비밀 값을 붙여넣으라고
+QuotaVault은 **공식 도구가 이미 맺어 둔 인증 상태를 사용합니다.** 비밀 값을 붙여넣으라고
 요구하지 않고, 브라우저 쿠키를 추출하지 않으며, 웹 스크래핑도, 텔레메트리 전송도,
 과금되는 AI 요청도 하지 않습니다.
 
@@ -159,16 +159,16 @@ QuotaDock은 **공식 도구가 이미 맺어 둔 인증 상태를 사용합니�
   로그에 기록되지도 않습니다. 화면에 전달되는 것은 정규화된 사용률, 허용 목록으로 검증된
   요금제 라벨, 초기화 시각뿐입니다.
 - **진단 기록은 로컬에만 남습니다.** 평상시에는 작은 용량으로 제한된 JSON 진단 로그를
-  `%LOCALAPPDATA%\QuotaDock\quotadock.log`에 기록합니다. 비정상 종료가 발생하면 같은 폴더에
+  `%LOCALAPPDATA%\QuotaVault\quotavault.log`에 기록합니다. 비정상 종료가 발생하면 같은 폴더에
   `crash.log`가 남을 수 있습니다. 비밀 값·이메일은 기록 전에 가려지며 어디로도 전송되지 않습니다.
 - **외부 통신은 짧은 허용 목록뿐입니다.** 공급자 요청은 `api.anthropic.com`,
   `platform.claude.com`, `grok.com`에만 갈 수 있습니다. 내장 로그인 창은 `claude.ai`,
   `anthropic.com`, `grok.com`, `x.ai` 페이지만 열 수 있고, 그 창의 사용량 조회는 `claude.ai`와
-  `grok.com`에만 갑니다. QuotaDock이 실행하는 공식 Codex·Antigravity CLI는 각자의 서비스에
+  `grok.com`에만 갑니다. QuotaVault이 실행하는 공식 Codex·Antigravity CLI는 각자의 서비스에
   접속합니다. 업데이트 확인은 `api.github.com`과 GitHub 배포
   호스트에만 가며 인증 정보를 싣지 않습니다. 나머지는 전부 루프백입니다. 텔레메트리도,
   분석 도구도, 오류 수집도 없습니다.
-- **설정은 사용자 것입니다.** 설정은 `%APPDATA%\QuotaDock\settings.json`에 있고 제거해도
+- **설정은 사용자 것입니다.** 설정은 `%APPDATA%\QuotaVault\settings.json`에 있고 제거해도
   남습니다. 어디로도 동기화하지 않습니다.
 - **과금되는 요청을 보내지 않습니다.** 사용량을 갱신한다고 할당량이나 크레딧을 쓰지 않습니다.
 
@@ -195,9 +195,9 @@ Fyne은 CGO를 사용하므로 Go만으로는 빌드되지 않습니다.
 - C 컴파일러 (Windows: MinGW-w64 / macOS: Xcode Command Line Tools)
 
 ```sh
-git clone https://github.com/jungdosa/QuotaDock.git
-cd QuotaDock
-go build ./cmd/quotadock
+git clone https://github.com/mehdizabo/QuotaVault.git
+cd QuotaVault
+go build ./cmd/quotavault
 ```
 
 릴리스 산출물(Setup.exe, portable, SHA256SUMS)은 `build/windows/build-release.ps1`로 만듭니다.
@@ -206,7 +206,7 @@ go build ./cmd/quotadock
 
 MIT — [LICENSE](LICENSE) 참조.
 
-QuotaDock의 소스, 문구, 화면 설계, 앱 아이콘은 새로 작성한 것입니다. 남은 작업 계획은
+QuotaVault의 소스, 문구, 화면 설계, 앱 아이콘은 새로 작성한 것입니다. 남은 작업 계획은
 [docs/REMAINING-WORK.md](docs/REMAINING-WORK.md)에 있습니다.
 
 ### 제3자 자산
@@ -216,7 +216,7 @@ QuotaDock의 소스, 문구, 화면 설계, 앱 아이콘은 새로 작성한 �
 | `assets/fonts/Pretendard-*.ttf` | [Pretendard](https://github.com/orioncactus/pretendard) | SIL OFL 1.1 — [`Pretendard-OFL.txt`](assets/fonts/Pretendard-OFL.txt) |
 | `assets/providers/*.svg` | [lobe-icons](https://github.com/lobehub/lobe-icons) | MIT — [`LICENSE-lobe-icons.txt`](assets/providers/LICENSE-lobe-icons.txt) |
 
-공급자 로고는 각사(Anthropic, OpenAI, Google)의 상표이며, QuotaDock이 사용량을 표시하는
+공급자 로고는 각사(Anthropic, OpenAI, Google)의 상표이며, QuotaVault이 사용량을 표시하는
 서비스를 식별하기 위한 목적으로만 사용합니다.
 
 ---

@@ -1,4 +1,4 @@
-// Package assets embeds application and tray icons shipped with QuotaDock.
+// Package assets embeds application and tray icons shipped with QuotaVault.
 package assets
 
 import _ "embed"

@@ -1,6 +1,6 @@
-QuotaDock 0.7.26 — 크레딧 표시, 12개 언어, 자동 복구.
+QuotaVault 0.7.26 — 크레딧 표시, 12개 언어, 자동 복구.
 
-**QuotaDock** is a tiny always-on-top Windows desktop widget that monitors your
+**QuotaVault** is a tiny always-on-top Windows desktop widget that monitors your
 **Claude, OpenAI Codex, and Google Antigravity (Gemini)** usage limits — session/weekly
 quotas and reset timers — in one glance. Built with Go + Fyne. No telemetry, no
 credential handling: it reuses your already-signed-in official CLIs/IDE locally.
@@ -51,10 +51,10 @@ notices and repaints itself.
 들어오도록 치수를 정리했습니다.
 The display-mode icons were resized so the size hierarchy reads at a glance.
 
-**문제 진단용 로그를 남깁니다.** `%LOCALAPPDATA%\QuotaDock\quotadock.log`에 앱 시작·종료,
+**문제 진단용 로그를 남깁니다.** `%LOCALAPPDATA%\QuotaVault\quotavault.log`에 앱 시작·종료,
 공급자 갱신 성공 여부, 연결 상태 변화가 기록됩니다. **사용량 수치·계정·토큰은 기록하지
 않습니다.** 크기는 1 MB로 제한되며 외부로 전송되지 않습니다.
-A local diagnostic log is written to `%LOCALAPPDATA%\QuotaDock\quotadock.log`. It records
+A local diagnostic log is written to `%LOCALAPPDATA%\QuotaVault\quotavault.log`. It records
 start/exit, refresh outcomes and connection-state changes — never usage figures, accounts
 or tokens. Capped at 1 MB and never transmitted anywhere.
 
@@ -62,8 +62,8 @@ or tokens. Capped at 1 MB and never transmitted anywhere.
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-0.7.26-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
-| `QuotaDock-0.7.26-win-x64-portable.exe` | Portable single executable |
+| `QuotaVault-0.7.26-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
+| `QuotaVault-0.7.26-win-x64-portable.exe` | Portable single executable |
 | `SHA256SUMS.txt` | Checksums |
 
 Binaries are unsigned — verify with `SHA256SUMS.txt`. Windows 10 22H2+ / 11, x64.

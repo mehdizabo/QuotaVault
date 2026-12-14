@@ -11,14 +11,15 @@ import (
 	"reflect"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/i18n"
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/provider"
-	"github.com/jungdosa/QuotaDock/internal/settings"
-	"github.com/jungdosa/QuotaDock/internal/wallet"
+	"github.com/mehdizabo/QuotaVault/internal/i18n"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/settings"
+	"github.com/mehdizabo/QuotaVault/internal/wallet"
 )
 
 func testCatalog(t *testing.T) *i18n.Catalog {
@@ -47,7 +48,7 @@ func newPersistentService(t *testing.T) (*Service, string) {
 		Version:        "9.9.9",
 		Platform:       "darwin",
 		UpdateCheck: func(context.Context) UpdateStatusDTO {
-			return UpdateStatusDTO{Available: true, LatestVersion: "9.9.10", ReleaseURL: "https://github.com/jungdosa/QuotaDock/releases/latest"}
+			return UpdateStatusDTO{Available: true, LatestVersion: "9.9.10", ReleaseURL: "https://github.com/mehdizabo/QuotaVault/releases/latest"}
 		},
 		Now: func() time.Time { return time.Date(2026, time.July, 24, 12, 33, 0, 0, time.UTC) },
 	})
@@ -566,7 +567,7 @@ func TestOpenURLAllowlist(t *testing.T) {
 		"https://opencode.ai/docs/",
 		"https://tokenharbor.ai/docs/",
 		"https://code.claude.com/docs/en/quickstart",
-		"https://github.com/jungdosa/QuotaDock/releases/latest",
+		"https://github.com/mehdizabo/QuotaVault/releases/latest",
 	} {
 		if err := service.OpenURL(good); err != nil {
 			t.Fatalf("OpenURL(%q) error = %v", good, err)
@@ -586,7 +587,7 @@ func TestCheckUpdate(t *testing.T) {
 	if status.Checking {
 		t.Fatal("a finished check must not report checking")
 	}
-	if status.ReleaseURL != "https://github.com/jungdosa/QuotaDock/releases/latest" {
+	if status.ReleaseURL != "https://github.com/mehdizabo/QuotaVault/releases/latest" {
 		t.Fatalf("release url = %q", status.ReleaseURL)
 	}
 	snapshot := service.GetSnapshot()
@@ -687,7 +688,7 @@ func TestBuildTrayTooltip(t *testing.T) {
 	quiet.ShowAGGemini = false
 	quiet.ShowAGClaude = false
 	quiet.ShowOpencode = false
-	if got := BuildTrayTooltip(ViewState{}, quiet, i18n.English, time.Now()); got != "QuotaDock" {
+	if got := BuildTrayTooltip(ViewState{}, quiet, i18n.English, time.Now()); got != "QuotaVault" {
 		t.Errorf("empty tooltip = %q", got)
 	}
 }
@@ -734,14 +735,14 @@ func TestTranslationStringsCoverCatalog(t *testing.T) {
 func TestPackageHasNoFyneDependencies(t *testing.T) {
 	forbidden := []string{
 		"fyne.io/",
-		"github.com/jungdosa/QuotaDock/internal/ui\"",
-		"github.com/jungdosa/QuotaDock/internal/platform/windows",
+		"github.com/mehdizabo/QuotaVault/internal/ui\"",
+		"github.com/mehdizabo/QuotaVault/internal/platform/windows",
 	}
 	entries, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatalf("read package dir: %v", err)
 	}
-	importPattern := regexp.MustCompile(`"(fyne\.io/[^"]+|github\.com/jungdosa/QuotaDock/internal/(ui|platform/windows))"`)
+	importPattern := regexp.MustCompile(`"(fyne\.io/[^"]+|github\.com/mehdizabo/QuotaVault/internal/(ui|platform/windows))"`)
 	for _, entry := range entries {
 		name := entry.Name()
 		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
@@ -764,13 +765,15 @@ func TestPackageHasNoFyneDependencies(t *testing.T) {
 
 // fakeProvider drives the controller without touching a CLI or a network.
 type fakeProvider struct {
-	state    model.ConnectionState
-	snapshot model.UsageSnapshot
-	err      error
+	state     model.ConnectionState
+	snapshot  model.UsageSnapshot
+	err       error
+	refreshes atomic.Int32
 }
 
 func (f *fakeProvider) Inspect(context.Context) model.ConnectionState { return f.state }
 func (f *fakeProvider) Refresh(context.Context) (model.UsageSnapshot, error) {
+	f.refreshes.Add(1)
 	return f.snapshot, f.err
 }
 func (f *fakeProvider) Reconnect(ctx context.Context) (model.UsageSnapshot, error) {
@@ -978,6 +981,27 @@ func TestWalletLaneFollowsTheSavedEntries(t *testing.T) {
 	}
 }
 
+func TestWalletRowKeepsAmountAndShare(t *testing.T) {
+	config := settings.Default()
+	config.UsageMode = settings.UsageRemaining
+	state := LaneState{Provider: model.ProviderWallet, Status: model.StatusConnected}
+	rows := []UsageRowState{
+		{Label: "Local Test $37.50", Percent: 100},
+		{Label: "Nous Portal", Percent: 0},
+	}
+	assignUniqueDisplayLabels(model.ProviderWallet, rows)
+	dto := buildRow(state, rows[0], config, i18n.English, i18n.English, time.Now())
+	if dto.DisplayLabel != "Local Test $37.50" {
+		t.Fatalf("display label = %q, want the full amount", dto.DisplayLabel)
+	}
+	if dto.DisplayPercent != 100 {
+		t.Fatalf("display percent = %v, want the 100%% share", dto.DisplayPercent)
+	}
+	if dto.Severity != string(model.AlertNormal) {
+		t.Fatalf("severity = %q, want normal", dto.Severity)
+	}
+}
+
 // TestClearAccountSessionWipesOneSlot checks that clearing an account erases
 // only that slot's browser profile, works for OpenDesign, and that an id
 // outside the app-owned sessions is refused (it becomes a path component).
@@ -986,7 +1010,7 @@ func TestClearAccountSessionWipesOneSlot(t *testing.T) {
 	t.Setenv("HOME", home)
 	service, _ := newPersistentService(t)
 
-	dataDir := filepath.Join(home, "Library", "Caches", "QuotaDock")
+	dataDir := filepath.Join(home, "Library", "Caches", "QuotaVault")
 	slot := webviewProfileDir(dataDir, model.ProviderClaude3)
 	other := webviewProfileDir(dataDir, model.ProviderClaude4)
 	design := webviewProfileDir(dataDir, model.ProviderOpenDesign)
@@ -1061,6 +1085,133 @@ func TestWalletEntriesStoreSecretsOutsideTheSettingsFile(t *testing.T) {
 	}
 	if _, err := store.Load("openrouter"); !errors.Is(err, wallet.ErrNotFound) {
 		t.Fatalf("secret after delete = %v", err)
+	}
+}
+
+func TestCheckWalletEntryRecordsTheBalanceInTheSnapshot(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/credits" {
+			_, _ = w.Write([]byte(`{"data":{"total_credits":22,"total_usage":4.5}}`))
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer server.Close()
+	rejecting := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer rejecting.Close()
+
+	store := wallet.NewMemoryStore()
+	source := wallet.NewSource(store)
+	service := NewService(ServiceOptions{
+		Catalog:        testCatalog(t),
+		SystemLanguage: i18n.English,
+		Config:         settings.Default(),
+		SettingsPath:   filepath.Join(t.TempDir(), "settings.json"),
+		WalletStore:    store,
+		WalletBalances: source,
+	})
+	if _, err := service.SaveWalletEntry("OpenRouter", server.URL+"/api/v1", "sk-test-secret"); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	if _, err := service.SaveWalletEntry("Bad Key", rejecting.URL, "sk-bad-secret"); err != nil {
+		t.Fatalf("save second: %v", err)
+	}
+	text, err := service.CheckWalletEntry("openrouter")
+	if err != nil || text != "$17.50" {
+		t.Fatalf("check = %q, %v", text, err)
+	}
+	if _, err := service.CheckWalletEntry("bad-key"); !errors.Is(err, wallet.ErrInvalidKey) {
+		t.Fatalf("bad key check err = %v", err)
+	}
+	snapshot := service.GetSnapshot()
+	balance, ok := snapshot.WalletBalances["openrouter"]
+	if !ok || balance.Text != "$17.50" || balance.Amount != 17.5 || balance.Currency != "USD" || balance.Error != "" || balance.CheckedAt == "" {
+		t.Fatalf("balance = %+v (ok=%v)", balance, ok)
+	}
+	failed := snapshot.WalletBalances["bad-key"]
+	if failed.Error != "invalid key" || failed.Text != "" {
+		t.Fatalf("failed balance = %+v", failed)
+	}
+}
+
+func TestSaveWalletEntryRefreshesTheWalletLane(t *testing.T) {
+	walletLane := &fakeProvider{
+		state:    model.ConnectionState{Status: model.StatusConnected},
+		snapshot: model.UsageSnapshot{Provider: model.ProviderWallet, FetchedAt: time.Now().UTC(), Limits: []model.UsageLimit{{Label: "Test $5.00", UsedPercent: 100}}},
+	}
+	controller := NewController(&fakeCoordinator{providers: map[model.ProviderID]*fakeProvider{
+		model.ProviderWallet: walletLane,
+	}}, settings.Default())
+	service := NewService(ServiceOptions{
+		Controller:     controller,
+		Catalog:        testCatalog(t),
+		SystemLanguage: i18n.English,
+		Config:         settings.Default(),
+		SettingsPath:   filepath.Join(t.TempDir(), "settings.json"),
+		WalletStore:    wallet.NewMemoryStore(),
+	})
+	if _, err := service.SaveWalletEntry("Test", "https://example.com", "sk-test-secret"); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		for _, lane := range controller.State().Lanes {
+			if lane.Provider == model.ProviderWallet && len(lane.Rows) == 1 && lane.Rows[0].Label == "Test $5.00" {
+				return
+			}
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("saving a key did not refresh the wallet lane")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestControllerRefreshOneReplacesOnlyItsLane(t *testing.T) {
+	claude := &fakeProvider{
+		state:    model.ConnectionState{Status: model.StatusConnected},
+		snapshot: model.UsageSnapshot{Provider: model.ProviderClaude, FetchedAt: time.Now().UTC(), Limits: []model.UsageLimit{{Label: "Session", UsedPercent: 10, WindowMinutes: 300}}},
+	}
+	walletLane := &fakeProvider{
+		state:    model.ConnectionState{Status: model.StatusConnected},
+		snapshot: model.UsageSnapshot{Provider: model.ProviderWallet, FetchedAt: time.Now().UTC(), Limits: []model.UsageLimit{{Label: "OpenRouter $10.00", UsedPercent: 100}}},
+	}
+	controller := NewController(&fakeCoordinator{providers: map[model.ProviderID]*fakeProvider{
+		model.ProviderClaude: claude,
+		model.ProviderWallet: walletLane,
+	}}, settings.Default())
+	controller.Refresh(context.Background())
+	claudeCalls := claude.refreshes.Load()
+	walletCalls := walletLane.refreshes.Load()
+	walletLane.snapshot.Limits = []model.UsageLimit{{Label: "OpenRouter $12.50", UsedPercent: 100}}
+	claude.snapshot.Limits = []model.UsageLimit{{Label: "Stale", UsedPercent: 99, WindowMinutes: 300}}
+	state := controller.RefreshOne(context.Background(), model.ProviderWallet)
+	if claude.refreshes.Load() != claudeCalls {
+		t.Fatal("refresh one touched another provider")
+	}
+	if walletLane.refreshes.Load() != walletCalls+1 {
+		t.Fatal("the target provider was not refreshed")
+	}
+	var walletRow, claudeLabel string
+	for _, lane := range state.Lanes {
+		switch lane.Provider {
+		case model.ProviderWallet:
+			if len(lane.Rows) == 1 {
+				walletRow = lane.Rows[0].Label
+			}
+		case model.ProviderClaude:
+			if len(lane.Rows) == 1 {
+				claudeLabel = lane.Rows[0].Label
+			}
+		}
+	}
+	if walletRow != "OpenRouter $12.50" {
+		t.Fatalf("wallet row = %q", walletRow)
+	}
+	if claudeLabel != "Session" {
+		t.Fatalf("another lane changed: %q", claudeLabel)
 	}
 }
 
@@ -1277,10 +1428,10 @@ func TestDevRepoResolutionAndNoCache(t *testing.T) {
 	if got := resolveDevRepoDir(dir); got != filepath.Clean(dir) {
 		t.Fatalf("valid repo resolved to %q, want %q", got, filepath.Clean(dir))
 	}
-	if got := appBundlePath("/Users/test/Applications/QuotaDock.app/Contents/MacOS/QuotaDock"); got != "/Users/test/Applications/QuotaDock.app" {
+	if got := appBundlePath("/Users/test/Applications/QuotaVault.app/Contents/MacOS/QuotaVault"); got != "/Users/test/Applications/QuotaVault.app" {
 		t.Fatalf("appBundlePath = %q", got)
 	}
-	if got := appBundlePath("/tmp/quotadock"); got != "" {
+	if got := appBundlePath("/tmp/quotavault"); got != "" {
 		t.Fatalf("plain binary appBundlePath = %q", got)
 	}
 

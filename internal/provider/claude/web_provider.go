@@ -6,12 +6,12 @@ import (
 	"errors"
 	"sync/atomic"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/process"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/process"
 )
 
 // WebProvider is the independently rendered Claude account held by
-// QuotaDock's isolated WebView2 profile. It deliberately exposes no account
+// QuotaVault's isolated WebView2 profile. It deliberately exposes no account
 // identity and never reads browser cookies directly.
 type WebProvider struct {
 	parent *Provider

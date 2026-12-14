@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
 )
 
 const (

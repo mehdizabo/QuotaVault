@@ -6,7 +6,7 @@ import type {
   DisplayMode,
   RebuildStatusDTO,
   UpdateStatusDTO,
-} from "../types/quotadock";
+} from "../types/quotavault";
 
 interface Actions {
   refresh: () => Promise<void>;
@@ -23,7 +23,7 @@ interface Actions {
   checkUpdate: () => Promise<UpdateStatusDTO>;
 }
 
-interface QuotaDockState extends Actions {
+interface QuotaVaultState extends Actions {
   snapshot: AppSnapshot | null;
   loading: boolean;
   error: string | null;
@@ -34,7 +34,7 @@ interface QuotaDockState extends Actions {
   rebuildStatus: RebuildStatusDTO | null;
 }
 
-export function useQuotaDock(): QuotaDockState {
+export function useQuotaVault(): QuotaVaultState {
   const [snapshot, setSnapshot] = useState<AppSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

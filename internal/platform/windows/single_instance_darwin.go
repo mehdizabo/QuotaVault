@@ -21,7 +21,7 @@ func lockPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(cache, "QuotaDock", "instance.lock"), nil
+	return filepath.Join(cache, "QuotaVault", "instance.lock"), nil
 }
 
 func AcquireSingleInstance() (*SingleInstanceGuard, bool, error) {

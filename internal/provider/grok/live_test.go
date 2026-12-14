@@ -12,12 +12,12 @@ import (
 // a live call is the only way to catch the failure mode fixtures cannot model:
 // the endpoint changing shape under a heuristic parser.
 //
-//	QUOTADOCK_LIVE_GROK=1 go test ./internal/provider/grok -run TestLiveGrokBilling -v
+//	QUOTAVAULT_LIVE_GROK=1 go test ./internal/provider/grok -run TestLiveGrokBilling -v
 //
 // It prints the window but never the token.
 func TestLiveGrokBilling(t *testing.T) {
-	if os.Getenv("QUOTADOCK_LIVE_GROK") != "1" {
-		t.Skip("set QUOTADOCK_LIVE_GROK=1 to run the live Grok billing check")
+	if os.Getenv("QUOTAVAULT_LIVE_GROK") != "1" {
+		t.Skip("set QUOTAVAULT_LIVE_GROK=1 to run the live Grok billing check")
 	}
 	provider := New(nil, "")
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

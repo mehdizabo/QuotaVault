@@ -1,6 +1,6 @@
-QuotaDock 0.7.54 — 여러 모니터 사이를 옮길 때 창이 틀어지거나 뒤로 숨던 문제 수정.
+QuotaVault 0.7.54 — 여러 모니터 사이를 옮길 때 창이 틀어지거나 뒤로 숨던 문제 수정.
 
-**QuotaDock** is a tiny always-on-top Windows desktop widget that monitors your
+**QuotaVault** is a tiny always-on-top Windows desktop widget that monitors your
 **Claude, OpenAI Codex, Google Antigravity (Gemini), and Grok** usage limits — session and
 weekly quotas with their reset timers — in one glance. Built with Go + Fyne. No telemetry:
 it reads the credentials your official CLIs and IDE already hold, and only ever calls their
@@ -28,11 +28,11 @@ aside, as before.
 
 | File | Purpose |
 |---|---|
-| `QuotaDock-0.7.54-win-x64-portable.exe` | Portable single executable — no installation |
-| `QuotaDock-0.7.54-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
+| `QuotaVault-0.7.54-win-x64-portable.exe` | Portable single executable — no installation |
+| `QuotaVault-0.7.54-win-x64-Setup.exe` | Installer (Start Menu, optional launch at startup) |
 | `SHA256SUMS.txt` | Checksums |
 
-Also available through the Windows Package Manager: `winget install jungdosa.QuotaDock`
+Also available through the Windows Package Manager: `winget install jungdosa.QuotaVault`
 (the catalog picks up new versions after review).
 
 Binaries are unsigned, so SmartScreen may warn. Verify with `SHA256SUMS.txt`, or build from

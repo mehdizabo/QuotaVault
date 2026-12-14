@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { LaneDTO } from "../types/quotadock";
+import type { LaneDTO } from "../types/quotavault";
 import type { Translator } from "../i18n";
 import { GhostButton } from "./controls";
 

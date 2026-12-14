@@ -1,4 +1,4 @@
-# QuotaDock — Go/Fyne
+# QuotaVault — Go/Fyne
 # 계획서 §23.3 저장소 경계 규칙에 따라 빌드 산출물과 캐시는 커밋하지 않는다.
 
 # 컴파일 산출물
@@ -8,8 +8,8 @@
 *.so
 *.dylib
 *.syso
-/quotadock
-/quotadock.exe
+/quotavault
+/quotavault.exe
 
 # 배포 산출물
 /dist/

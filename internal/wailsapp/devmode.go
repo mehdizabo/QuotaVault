@@ -14,10 +14,10 @@ import (
 	"time"
 )
 
-const devRepoEnvVar = "QUOTADOCK_DEV_DIR"
+const devRepoEnvVar = "QUOTAVAULT_DEV_DIR"
 
 // resolveDevRepoDir finds the source checkout linked to a live-dev app bundle.
-// Precedence: explicit --dev-dir flag, QUOTADOCK_DEV_DIR env var, then
+// Precedence: explicit --dev-dir flag, QUOTAVAULT_DEV_DIR env var, then
 // Contents/Resources/dev-repo.txt next to the running macOS app binary.
 func resolveDevRepoDir(flagVal string) string {
 	candidates := []string{
@@ -219,7 +219,7 @@ func rebuildAndRelaunch(ctx context.Context, devDir string, emit func(RebuildSta
 
 	report(RebuildStatusDTO{Running: true, Phase: "backend", Message: "Compiling Go binary..."})
 	tmpBin := exePath + ".rebuild.tmp"
-	if err := runBuildCommand(buildCtx, devDir, env, "go", "build", "-tags=production", "-o", tmpBin, "./cmd/quotadock"); err != nil {
+	if err := runBuildCommand(buildCtx, devDir, env, "go", "build", "-tags=production", "-o", tmpBin, "./cmd/quotavault"); err != nil {
 		_ = os.Remove(tmpBin)
 		slog.Warn("dev rebuild backend failed", "error", err)
 		report(RebuildStatusDTO{Running: false, Phase: "error", Error: err.Error()})
@@ -236,7 +236,7 @@ func rebuildAndRelaunch(ctx context.Context, devDir string, emit func(RebuildSta
 		return err
 	}
 
-	report(RebuildStatusDTO{Running: true, Phase: "restarting", Message: "Restarting QuotaDock..."})
+	report(RebuildStatusDTO{Running: true, Phase: "restarting", Message: "Restarting QuotaVault..."})
 
 	pidStr := strconv.Itoa(os.Getpid())
 	if runtime.GOOS == "darwin" {

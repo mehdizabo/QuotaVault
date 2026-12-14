@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	shared "github.com/jungdosa/QuotaDock/internal/provider"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	shared "github.com/mehdizabo/QuotaVault/internal/provider"
 )
 
 // ProviderID is the lane id this provider serves.
@@ -30,7 +30,7 @@ const (
 
 	// userAgent is not cosmetic: the gateway sits behind Cloudflare and
 	// answers 403 (error 1010) to requests without an ordinary agent.
-	userAgent = "QuotaDock/1.0 (macOS)"
+	userAgent = "QuotaVault/1.0 (macOS)"
 
 	requestTimeout   = 15 * time.Second
 	maxResponseBytes = 1 << 20
@@ -255,7 +255,7 @@ func planActive(plan string) bool {
 	return true
 }
 
-// NormalizeMe maps the account document onto QuotaDock limits and credits.
+// NormalizeMe maps the account document onto QuotaVault limits and credits.
 // With a plan, the rings are the plan's 5h/weekly/monthly windows; without
 // one, only the free-model windows exist, so those drive the rings instead.
 func NormalizeMe(raw []byte, fetchedAt time.Time) (model.UsageSnapshot, error) {

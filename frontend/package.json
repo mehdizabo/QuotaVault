@@ -1,9 +1,9 @@
 {
-  "name": "quotadock-frontend",
+  "name": "quotavault-frontend",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "QuotaDock macOS widget frontend (React 19 + Vite 6 + Wails v3)",
+  "description": "QuotaVault macOS widget frontend (React 19 + Vite 6 + Wails v3)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

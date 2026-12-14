@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { bridge } from "../api/bridge";
-import type { AppSnapshot, Config, DisplayMode, RebuildStatusDTO, UpdateStatusDTO } from "../types/quotadock";
+import type { AppSnapshot, Config, DisplayMode, RebuildStatusDTO, UpdateStatusDTO } from "../types/quotavault";
 import type { Translator } from "../i18n";
 import { DATE_TIME_FORMATS, dateTimeFormatKey } from "../i18n";
 import { uiLabels } from "../i18n/uiLabels";
@@ -109,7 +109,7 @@ export function SettingsView({
   const [checking, setChecking] = useState(false);
   const [walletDraft, setWalletDraft] = useState({ label: "", endpoint: "", secret: "" });
   const [walletError, setWalletError] = useState<string | null>(null);
-  const [walletBalances, setWalletBalances] = useState<Record<string, string>>({});
+  const [walletChecking, setWalletChecking] = useState<Record<string, boolean>>({});
   const lanesByProvider = useMemo(
     () => new Map(snapshot.lanes.map((lane) => [lane.provider, lane])),
     [snapshot.lanes],
@@ -196,12 +196,26 @@ export function SettingsView({
   };
 
   const checkWalletEntry = async (id: string) => {
+    setWalletChecking((current) => ({ ...current, [id]: true }));
     try {
-      const text = await bridge.checkWalletEntry(id);
-      setWalletBalances((current) => ({ ...current, [id]: text }));
+      await bridge.checkWalletEntry(id);
     } catch {
-      setWalletBalances((current) => ({ ...current, [id]: "—" }));
+      // The failure reason arrives with the walletBalances snapshot entry.
+    } finally {
+      setWalletChecking((current) => ({ ...current, [id]: false }));
     }
+  };
+
+  const walletBalanceView = (id: string): { text: string; title?: string } | null => {
+    if (walletChecking[id]) return { text: "…" };
+    const live = snapshot.walletBalances?.[id];
+    if (!live) return null;
+    if (live.text) {
+      const parts = [live.source, live.checkedAt].filter(Boolean);
+      return { text: live.text, title: parts.length > 0 ? parts.join(" · ") : undefined };
+    }
+    if (live.error) return { text: "—", title: live.error };
+    return null;
   };
 
   const runCheck = async () => {
@@ -680,12 +694,14 @@ export function SettingsView({
             {(config.walletEntries ?? []).length === 0 ? (
               <EmptyNote>{t("settings.wallet_empty", "No saved keys yet.")}</EmptyNote>
             ) : (
-              (config.walletEntries ?? []).map((entry) => (
+              (config.walletEntries ?? []).map((entry) => {
+                const balance = walletBalanceView(entry.id);
+                return (
                 <div className="wallet-entry" key={entry.id}>
                   <span
                     className="wallet-entry-icon"
                     aria-hidden="true"
-                    style={{ "--tile": `var(--qd-palette-${walletTileColor(entry.id)})` } as CSSProperties}
+                    style={{ "--tile": `var(--qv-palette-${walletTileColor(entry.id)})` } as CSSProperties}
                   >
                     {entry.label.slice(0, 1).toUpperCase()}
                   </span>
@@ -694,14 +710,20 @@ export function SettingsView({
                     <span className="wallet-entry-endpoint">{entry.endpoint}</span>
                   </div>
                   <span className="wallet-entry-preview">{entry.preview || "••••"}</span>
-                  {walletBalances[entry.id] && (
-                    <span className="wallet-entry-balance">{walletBalances[entry.id]}</span>
+                  {balance && (
+                    <span
+                      className={`wallet-entry-balance${balance.text === "—" || balance.text === "…" ? " is-muted" : ""}`}
+                      title={balance.title}
+                    >
+                      {balance.text}
+                    </span>
                   )}
                   <button
                     type="button"
                     className="account-remove"
                     title={t("settings.wallet_check", "Check balance")}
                     aria-label={`${entry.label} · ${t("settings.wallet_check", "Check balance")}`}
+                    disabled={Boolean(walletChecking[entry.id])}
                     onClick={() => void checkWalletEntry(entry.id)}
                   >
                     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
@@ -751,7 +773,8 @@ export function SettingsView({
                     </svg>
                   </button>
                 </div>
-              ))
+                );
+              })
             )}
             <div className="wallet-add">
               <input
@@ -840,7 +863,7 @@ export function SettingsView({
             <Section>
               <div className="about-hero">
                 <span className="about-version">v{snapshot.appVersion}</span>
-                <span className="about-name">{t("app.title", "QuotaDock")}</span>
+                <span className="about-name">{t("app.title", "QuotaVault")}</span>
                 <span className="about-platform">{snapshot.platform}</span>
               </div>
               <div className="about-update">

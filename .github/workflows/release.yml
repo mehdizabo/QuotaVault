@@ -56,9 +56,9 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: QuotaDock-${{ steps.ver.outputs.version }}
+          name: QuotaVault-${{ steps.ver.outputs.version }}
           path: |
-            dist/QuotaDock-*.exe
+            dist/QuotaVault-*.exe
             dist/SHA256SUMS.txt
             dist/BUILD-REPORT.md
           if-no-files-found: error

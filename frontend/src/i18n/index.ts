@@ -63,7 +63,7 @@ export function dateTimeFormatKey(value: string): string {
   return `datetime.${value.replace(/-/g, "_")}`;
 }
 
-/** Full BCP-47 tag for Intl formatting from a QuotaDock locale code. */
+/** Full BCP-47 tag for Intl formatting from a QuotaVault locale code. */
 export function intlLocale(code: string): string {
   switch (code) {
     case "es-419":

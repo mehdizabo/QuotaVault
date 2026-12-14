@@ -1,22 +1,22 @@
-# QuotaDock
+# QuotaVault
 
 [English](./README.md) | [한국어](./README.ko-KR.md) | [简体中文](./README.zh-CN.md) | [繁體中文（臺灣）](./README.zh-TW.md) | [日本語](./README.ja-JP.md)
 
-QuotaDock 是一款常駐最上層的輕巧 Windows 桌面小工具，讓你一眼掌握 **Claude、OpenAI Codex 與
+QuotaVault 是一款常駐最上層的輕巧 Windows 桌面小工具，讓你一眼掌握 **Claude、OpenAI Codex 與
 Google Antigravity** 的用量額度 —— 工作階段/每週配額，以及重設倒數。
 
-[![Release](https://img.shields.io/github/v/release/jungdosa/QuotaDock?include_prereleases&label=release)](https://github.com/jungdosa/QuotaDock/releases)
+[![Release](https://img.shields.io/github/v/release/mehdizabo/QuotaVault?include_prereleases&label=release)](https://github.com/mehdizabo/QuotaVault/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 [![Fyne](https://img.shields.io/badge/GUI-Fyne-orange)](https://fyne.io/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?logo=windows&logoColor=white)](#支援平台)
 
 <p align="center">
-  <img src="docs/marketing/quotadock-demo.gif" alt="運作中的 QuotaDock —— Claude / Codex / Antigravity 用量條與重設倒數" width="539">
+  <img src="docs/marketing/quotavault-demo.gif" alt="運作中的 QuotaVault —— Claude / Codex / Antigravity 用量條與重設倒數" width="539">
 </p>
 
 使用 Claude Code、Codex CLI 與 Antigravity IDE 時，你總是在問同樣的問題：*5 小時的工作階段還剩多少？
-每週上限什麼時候重設？* QuotaDock 幫你盯著，不必再一個個開儀表板查看。
+每週上限什麼時候重設？* QuotaVault 幫你盯著，不必再一個個開儀表板查看。
 
 | 服務供應商 | 顯示內容 | 連線方式 |
 |---|---|---|
@@ -37,21 +37,21 @@ Google Antigravity** 的用量額度 —— 工作階段/每週配額，以及�
 
 依供應商分組，顯示方案標章、用量長條與重設長條、倒數計時與重設時刻。
 
-<p align="center"><img src="docs/marketing/quotadock-normal-en.png" alt="一般檢視（深色）" width="480"></p>
+<p align="center"><img src="docs/marketing/quotavault-normal-en.png" alt="一般檢視（深色）" width="480"></p>
 
 ### 精簡 —— 每列一行
 
 較窄的檢視，百分比旁邊直接顯示距離重設的剩餘時間。將滑鼠停留在時間上會出現精確重設時刻的
 提示訊息。
 
-<p align="center"><img src="docs/marketing/quotadock-compact-en.png" alt="精簡檢視（深色）" width="312"></p>
+<p align="center"><img src="docs/marketing/quotavault-compact-en.png" alt="精簡檢視（深色）" width="312"></p>
 
 ### 迷你 —— 極小長條
 
 每個供應商佔一格，高度約 78px，適合固定在螢幕角落。滑鼠停留在某一列時會顯示三行提示：
 `供應商 · 區間 / 剩餘時間 / 重設時刻`。
 
-<p align="center"><img src="docs/marketing/quotadock-nano-en.png" alt="迷你檢視（深色）" width="360"></p>
+<p align="center"><img src="docs/marketing/quotavault-nano-en.png" alt="迷你檢視（深色）" width="360"></p>
 
 ## 功能
 
@@ -69,55 +69,55 @@ Google Antigravity** 的用量額度 —— 工作階段/每週配額，以及�
 最快的方式是使用 Windows 套件管理員：
 
 ```powershell
-winget install jungdosa.QuotaDock
+winget install jungdosa.QuotaVault
 ```
 
-請至 [**Releases**](https://github.com/jungdosa/QuotaDock/releases) 下載。
+請至 [**Releases**](https://github.com/mehdizabo/QuotaVault/releases) 下載。
 
 | 檔案 | 用途 |
 |---|---|
-| `QuotaDock-<版本>-win-x64-Setup.exe` | 安裝版 —— 建立開始功能表項目，可選擇開機時啟動 |
-| `QuotaDock-<版本>-win-x64-portable.exe` | 免安裝單一執行檔 |
+| `QuotaVault-<版本>-win-x64-Setup.exe` | 安裝版 —— 建立開始功能表項目，可選擇開機時啟動 |
+| `QuotaVault-<版本>-win-x64-portable.exe` | 免安裝單一執行檔 |
 
 執行檔未經程式碼簽署，SmartScreen 可能會出現警告。請用 `SHA256SUMS.txt` 驗證完整性。
-不需要任何設定 —— QuotaDock 會自動尋找你已登入的官方 CLI 與 IDE 並連線。
+不需要任何設定 —— QuotaVault 會自動尋找你已登入的官方 CLI 與 IDE 並連線。
 
 > 目前版本請查看本頁頂端的**發行徽章**以及
-> [Releases](https://github.com/jungdosa/QuotaDock/releases) 頁面。完成 Windows 功能驗證後將提升為 `1.0.0`。
+> [Releases](https://github.com/mehdizabo/QuotaVault/releases) 頁面。完成 Windows 功能驗證後將提升為 `1.0.0`。
 
 ## 初次執行
 
 沒有設定精靈，沒有登入畫面，也不需要貼上任何東西。
 
-1. 啟動 **QuotaDock**，它會以常駐最上層的小視窗出現。
+1. 啟動 **QuotaVault**，它會以常駐最上層的小視窗出現。
 2. 它會自動尋找你已經在用的官方工具並連線 —— Claude Code CLI、Codex CLI 與 Antigravity IDE。
 3. 已登入的供應商會在幾秒內開始顯示用量。
 
 初次執行時，小視窗會顯示一次已找到與未找到的工具，並為未找到的工具提供安裝與登入說明。
 
 若某一列提示缺少 CLI，請開啟 **設定 → 連線**，點一下該供應商的 `CLI` 按鈕。安裝說明會直接在
-卡片內展開 —— 要執行的指令、如何登入，以及 QuotaDock 的搜尋路徑。裝好後按 `重新搜尋` 即可，
+卡片內展開 —— 要執行的指令、如何登入，以及 QuotaVault 的搜尋路徑。裝好後按 `重新搜尋` 即可，
 不必重新啟動。
 
 ### 連線 Claude 的三種方式
 
-QuotaDock 最多可並排顯示五個 Claude 帳號。在 **設定 → 連線** 的最後一張 Claude 卡片按 `+` 新增帳號，
+QuotaVault 最多可並排顯示五個 Claude 帳號。在 **設定 → 連線** 的最後一張 Claude 卡片按 `+` 新增帳號，
 按 `−` 移除最後一個；每個帳號都有自己的顯示名稱與顏色。每張 Claude 卡片上有三個連線方式按鈕，每個帳號選一種。
 
 | 方式 | 讀取什麼 | 適用情境 |
 |---|---|---|
 | `CLI` | 這台電腦的 Claude Code 已保存的憑證 | 你在這台電腦上使用 Claude Code。CLI 只保存一個登入，所以**只能一個帳號**。 |
-| `Auth` | 在 QuotaDock 自帶的瀏覽器視窗完成的 Claude 登入 | 第二個帳號，或沒有 Claude Code 的電腦。 |
+| `Auth` | 在 QuotaVault 自帶的瀏覽器視窗完成的 Claude 登入 | 第二個帳號，或沒有 Claude Code 的電腦。 |
 | `其他` | 環境變數 `CLAUDE_CODE_OAUTH_TOKEN` | 你自己管理的長期權杖 —— 例如透過 SSH 登入的機器。 |
 
 每個 Codex 帳號也可選擇 `CLI`（這台電腦的 Codex CLI 登入，同時僅限一個帳號）或 `Auth`（從應用程式登入該帳號的獨立空間）。`Auth` 也需要安裝官方 Codex CLI。
 
-`其他` 沒有貼上欄位 —— 這是刻意的，QuotaDock 從不要求你輸入權杖。使用步驟：
+`其他` 沒有貼上欄位 —— 這是刻意的，QuotaVault 從不要求你輸入權杖。使用步驟：
 
 1. 在終端機執行 `claude setup-token` 並依提示操作，會輸出一個長期權杖（需要 Claude 訂閱）。
 2. 把它存為名為 `CLAUDE_CODE_OAUTH_TOKEN` 的**使用者環境變數**
    （Windows：*設定 → 系統 → 關於 → 進階系統設定 → 環境變數*）。
-3. 重新啟動 QuotaDock —— 環境變數在程式啟動時讀取 —— 然後按 Claude 卡片上的 `其他`。
+3. 重新啟動 QuotaVault —— 環境變數在程式啟動時讀取 —— 然後按 Claude 卡片上的 `其他`。
    卡片會顯示該變數已設定。
 
 這個變數對你執行的任何程式都可見，請像對待密碼一樣對待它：不要寫進共用的指令碼，外洩後請到
@@ -131,10 +131,10 @@ Anthropic 帳號撤銷。
 
 ## 隱私
 
-QuotaDock **使用官方工具已經建立的認證狀態**。它不要求你貼上機密資訊，不擷取瀏覽器 Cookie，
+QuotaVault **使用官方工具已經建立的認證狀態**。它不要求你貼上機密資訊，不擷取瀏覽器 Cookie，
 不做網頁抓取，不傳送遙測，也不產生計費的 AI 請求。
 
-- **使用既有登入，而非蒐集認證資訊。** 對 Claude，QuotaDock 會從本機認證檔案或環境變數讀取
+- **使用既有登入，而非蒐集認證資訊。** 對 Claude，QuotaVault 會從本機認證檔案或環境變數讀取
   Claude Code 的 OAuth 認證資訊；當檔案型認證資訊需要續期時，會將 refresh token 傳送至
   Anthropic 的權杖端點並以原子方式更新該檔案，接著將 access token 傳送至 Anthropic 的用量端點，並每六小時傳送至其個人資料端點以讀取目前方案等級。
   Codex 用量透過 stdio 與官方 Codex CLI 的 app-server 溝通，Antigravity 用量來自經驗證的
@@ -145,14 +145,14 @@ QuotaDock **使用官方工具已經建立的認證狀態**。它不要求你貼
 - **機密不會進入介面與記錄。** 權杖、Cookie 與認證檔案原文既不會繪製到介面，也不會寫入記錄。
   傳給介面的只有正規化後的用量比例、經允許清單驗證的方案標籤，以及重設時刻。
 - **診斷記錄只保留在本機。** 正常使用時會將小型且有大小上限的 JSON 診斷記錄寫入
-  `%LOCALAPPDATA%\QuotaDock\quotadock.log`。異常結束時，同一資料夾還可能留下 `crash.log`。
+  `%LOCALAPPDATA%\QuotaVault\quotavault.log`。異常結束時，同一資料夾還可能留下 `crash.log`。
   密鑰與電子郵件位址會在寫入前遮蔽，兩份記錄都不會傳送到任何地方。
 - **對外連線僅限一份簡短的允許清單。** 供應商請求只能連往 `api.anthropic.com`、
   `platform.claude.com` 與 `grok.com`；內建登入視窗只能開啟 `claude.ai`、`anthropic.com`、
-  `grok.com` 與 `x.ai` 的頁面，其用量讀取只能連往 `claude.ai` 與 `grok.com`；QuotaDock 啟動的官方
+  `grok.com` 與 `x.ai` 的頁面，其用量讀取只能連往 `claude.ai` 與 `grok.com`；QuotaVault 啟動的官方
   Codex 與 Antigravity CLI 會連線至各自的服務；更新檢查只能連往 `api.github.com` 與 GitHub 的發行主機，且不夾帶任何
   認證資訊。其餘全部是回送連線。沒有遙測、沒有分析，也沒有當機回報。
-- **設定屬於你。** 設定存放在 `%APPDATA%\QuotaDock\settings.json`，解除安裝後仍會保留，也不會
+- **設定屬於你。** 設定存放在 `%APPDATA%\QuotaVault\settings.json`，解除安裝後仍會保留，也不會
   同步到任何地方。
 - **不產生計費請求。** 更新用量絕不會消耗你的額度或點數。
 
@@ -181,9 +181,9 @@ Fyne 使用 CGO，因此光有 Go 無法完成建置。
 - C 編譯器（Windows：MinGW-w64 / macOS：Xcode Command Line Tools）
 
 ```sh
-git clone https://github.com/jungdosa/QuotaDock.git
-cd QuotaDock
-go build ./cmd/quotadock
+git clone https://github.com/mehdizabo/QuotaVault.git
+cd QuotaVault
+go build ./cmd/quotavault
 ```
 
 發行產物（Setup.exe、portable、SHA256SUMS）由 `build/windows/build-release.ps1` 產生。
@@ -192,7 +192,7 @@ go build ./cmd/quotadock
 
 MIT —— 請參閱 [LICENSE](LICENSE)。
 
-QuotaDock 的原始碼、文案、畫面設計與應用程式圖示皆為原創。後續工作規劃記錄於
+QuotaVault 的原始碼、文案、畫面設計與應用程式圖示皆為原創。後續工作規劃記錄於
 [docs/REMAINING-WORK.md](docs/REMAINING-WORK.md)。
 
 ### 第三方資源
@@ -202,7 +202,7 @@ QuotaDock 的原始碼、文案、畫面設計與應用程式圖示皆為原創�
 | `assets/fonts/Pretendard-*.ttf` | [Pretendard](https://github.com/orioncactus/pretendard) | SIL OFL 1.1 —— [`Pretendard-OFL.txt`](assets/fonts/Pretendard-OFL.txt) |
 | `assets/providers/*.svg` | [lobe-icons](https://github.com/lobehub/lobe-icons) | MIT —— [`LICENSE-lobe-icons.txt`](assets/providers/LICENSE-lobe-icons.txt) |
 
-供應商標誌為各自所有者（Anthropic、OpenAI、Google）的商標，此處僅用於識別 QuotaDock 所顯示
+供應商標誌為各自所有者（Anthropic、OpenAI、Google）的商標，此處僅用於識別 QuotaVault 所顯示
 用量的對應服務。
 
 ---

@@ -10,14 +10,14 @@ import (
 )
 
 const (
-	QuotaDockMutexName                    = "QuotaDock_SingleInstance"
-	quotaDockWindowTitle                  = "QuotaDock"
-	quotaDockWindowProperty               = "QuotaDock_MainWindow"
-	errorAlreadyExists      syscall.Errno = 183
-	swRestore                             = 9
-	swpNoSize                             = 0x0001
-	swpNoMove                             = 0x0002
-	swpShowWindow                         = 0x0040
+	QuotaVaultMutexName                    = "QuotaVault_SingleInstance"
+	quotaVaultWindowTitle                  = "QuotaVault"
+	quotaVaultWindowProperty               = "QuotaVault_MainWindow"
+	errorAlreadyExists       syscall.Errno = 183
+	swRestore                              = 9
+	swpNoSize                              = 0x0001
+	swpNoMove                              = 0x0002
+	swpShowWindow                          = 0x0040
 )
 
 var (
@@ -42,7 +42,7 @@ type SingleInstanceGuard struct {
 }
 
 func AcquireSingleInstance() (*SingleInstanceGuard, bool, error) {
-	return acquireSingleInstance(QuotaDockMutexName)
+	return acquireSingleInstance(QuotaVaultMutexName)
 }
 
 func acquireSingleInstance(name string) (*SingleInstanceGuard, bool, error) {
@@ -70,7 +70,7 @@ func (g *SingleInstanceGuard) Close() {
 }
 
 func RegisterMainWindow(hwnd uintptr) bool {
-	property, err := syscall.UTF16PtrFromString(quotaDockWindowProperty)
+	property, err := syscall.UTF16PtrFromString(quotaVaultWindowProperty)
 	if err != nil || hwnd == 0 {
 		return false
 	}
@@ -79,7 +79,7 @@ func RegisterMainWindow(hwnd uintptr) bool {
 }
 
 func findExistingWindow() uintptr {
-	property, err := syscall.UTF16PtrFromString(quotaDockWindowProperty)
+	property, err := syscall.UTF16PtrFromString(quotaVaultWindowProperty)
 	if err == nil {
 		var found uintptr
 		callback := syscall.NewCallback(func(hwnd, _ uintptr) uintptr {
@@ -96,7 +96,7 @@ func findExistingWindow() uintptr {
 			return found
 		}
 	}
-	title, err := syscall.UTF16PtrFromString(quotaDockWindowTitle)
+	title, err := syscall.UTF16PtrFromString(quotaVaultWindowTitle)
 	if err != nil {
 		return 0
 	}

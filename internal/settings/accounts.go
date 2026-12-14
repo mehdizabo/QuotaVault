@@ -1,6 +1,6 @@
 package settings
 
-import "github.com/jungdosa/QuotaDock/internal/model"
+import "github.com/mehdizabo/QuotaVault/internal/model"
 
 const MaxCodexAccounts = 5
 

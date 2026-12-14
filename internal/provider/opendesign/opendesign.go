@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/process"
-	"github.com/jungdosa/QuotaDock/internal/webview"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/process"
+	"github.com/mehdizabo/QuotaVault/internal/webview"
 )
 
 // ProviderID is the lane id this provider serves.
@@ -430,7 +430,7 @@ type windowDocument struct {
 	RemainingCredits amount `json:"remainingCredits"`
 }
 
-// NormalizeSnapshot maps the billing document onto QuotaDock limits and
+// NormalizeSnapshot maps the billing document onto QuotaVault limits and
 // credits: one ring per design-plan window the account actually has, plus the
 // wallet balance.
 func NormalizeSnapshot(raw []byte, fetchedAt time.Time) (model.UsageSnapshot, error) {

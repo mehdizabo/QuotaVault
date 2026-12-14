@@ -14,30 +14,30 @@ import (
 	"sync/atomic"
 	"time"
 
-	appmetadata "github.com/jungdosa/QuotaDock"
-	"github.com/jungdosa/QuotaDock/internal/diagnostics"
-	"github.com/jungdosa/QuotaDock/internal/i18n"
-	"github.com/jungdosa/QuotaDock/internal/model"
-	"github.com/jungdosa/QuotaDock/internal/provider"
-	agprovider "github.com/jungdosa/QuotaDock/internal/provider/antigravity"
-	claudeprovider "github.com/jungdosa/QuotaDock/internal/provider/claude"
-	codexprovider "github.com/jungdosa/QuotaDock/internal/provider/codex"
-	grokprovider "github.com/jungdosa/QuotaDock/internal/provider/grok"
-	opencodeprovider "github.com/jungdosa/QuotaDock/internal/provider/opencode"
-	opendesignprovider "github.com/jungdosa/QuotaDock/internal/provider/opendesign"
-	siderenprovider "github.com/jungdosa/QuotaDock/internal/provider/sideren"
-	tokenharborprovider "github.com/jungdosa/QuotaDock/internal/provider/tokenharbor"
-	walletprovider "github.com/jungdosa/QuotaDock/internal/provider/wallet"
-	"github.com/jungdosa/QuotaDock/internal/settings"
-	"github.com/jungdosa/QuotaDock/internal/wallet"
-	"github.com/jungdosa/QuotaDock/internal/webview"
+	appmetadata "github.com/mehdizabo/QuotaVault"
+	"github.com/mehdizabo/QuotaVault/internal/diagnostics"
+	"github.com/mehdizabo/QuotaVault/internal/i18n"
+	"github.com/mehdizabo/QuotaVault/internal/model"
+	"github.com/mehdizabo/QuotaVault/internal/provider"
+	agprovider "github.com/mehdizabo/QuotaVault/internal/provider/antigravity"
+	claudeprovider "github.com/mehdizabo/QuotaVault/internal/provider/claude"
+	codexprovider "github.com/mehdizabo/QuotaVault/internal/provider/codex"
+	grokprovider "github.com/mehdizabo/QuotaVault/internal/provider/grok"
+	opencodeprovider "github.com/mehdizabo/QuotaVault/internal/provider/opencode"
+	opendesignprovider "github.com/mehdizabo/QuotaVault/internal/provider/opendesign"
+	siderenprovider "github.com/mehdizabo/QuotaVault/internal/provider/sideren"
+	tokenharborprovider "github.com/mehdizabo/QuotaVault/internal/provider/tokenharbor"
+	walletprovider "github.com/mehdizabo/QuotaVault/internal/provider/wallet"
+	"github.com/mehdizabo/QuotaVault/internal/settings"
+	"github.com/mehdizabo/QuotaVault/internal/wallet"
+	"github.com/mehdizabo/QuotaVault/internal/webview"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 const (
-	appName              = "QuotaDock"
-	appID                = "com.jungdosa.quotadock"
+	appName              = "QuotaVault"
+	appID                = "com.mehdizabo.quotavault"
 	defaultWidth         = 460
 	defaultHeight        = 540
 	defaultPopoverWidth  = 340
@@ -120,7 +120,11 @@ func Run(opts RunOptions) error {
 		webSignIn   WebSignIn
 		providerSet Coordinator
 	)
-	walletSource := wallet.NewSource(wallet.NewKeyringStore(appID))
+	walletStore := wallet.Store(wallet.NewMemoryStore())
+	if !flags.demo {
+		walletStore = openWalletStore(config.WalletEntries)
+	}
+	walletSource := wallet.NewSource(walletStore)
 	walletSource.Set(config.WalletEntries)
 	if !flags.demo {
 		providerSet, codexSignIn, webSignIn, err = buildProviders(config, walletSource)
@@ -135,6 +139,7 @@ func Run(opts RunOptions) error {
 		CodexSignIn:      codexSignIn,
 		WebSignIn:        webSignIn,
 		WalletStore:      walletSource.Store(),
+		WalletBalances:   walletSource,
 		Catalog:          catalog,
 		SystemLanguage:   systemLanguage,
 		Config:           config,
@@ -209,7 +214,7 @@ func Run(opts RunOptions) error {
 
 	app := application.New(application.Options{
 		Name:        appName,
-		Description: "QuotaDock provider usage widget",
+		Description: "QuotaVault provider usage widget",
 		Icon:        opts.AppIconPNG,
 		Mac: application.MacOptions{
 			// Closing the window parks the widget in the menu bar; it must not
@@ -361,7 +366,7 @@ func Run(opts RunOptions) error {
 	}
 
 	// Cmd+, is the macOS Settings shortcut: it toggles the settings surface in
-	// the main window from whichever QuotaDock window has focus.
+	// the main window from whichever QuotaVault window has focus.
 	app.KeyBinding.Add("cmd+,", func(application.Window) {
 		app.Event.Emit(ToggleSettingsEvent)
 		showWindow()
@@ -748,7 +753,7 @@ func defaultSettingsPath() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("locate user config: %w", err)
 	}
-	return filepath.Join(configDir, "QuotaDock", "settings.json"), nil
+	return filepath.Join(configDir, "QuotaVault", "settings.json"), nil
 }
 
 // loadSettings reads the stored configuration, writing the shipped default on
