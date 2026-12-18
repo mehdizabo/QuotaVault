@@ -25,6 +25,8 @@ import (
 	"sync/atomic"
 	"time"
 	"unsafe"
+
+	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
 // Session runs QuotaVault's visible sign-in and hidden usage fetches inside
@@ -128,6 +130,25 @@ func qdWebviewAllowNavigation(_ C.uintptr_t, raw *C.char) C.int {
 	return 0
 }
 
+// sharedSignInProfile names the store that remembers Google accounts between
+// sign-in windows. It is not any service's profile.
+const sharedSignInProfile = "quotavault/shared-google-sign-in"
+
+//export qdWebviewShareCookie
+func qdWebviewShareCookie(domain *C.char) C.int {
+	if domain != nil && security.IsSharedSignInCookieDomain(C.GoString(domain)) {
+		return 1
+	}
+	return 0
+}
+
+// Counts only: a cookie's name or value never reaches the log.
+//
+//export qdWebviewSharedCookies
+func qdWebviewSharedCookies(incoming, count C.int) {
+	slog.Info("webview.shared_cookies", "incoming", incoming == 1, "count", int(count))
+}
+
 //export qdWebviewURLEvent
 func qdWebviewURLEvent(token C.uintptr_t, raw *C.char) {
 	cb := lookupDarwinHandle(uintptr(token))
@@ -197,7 +218,13 @@ func openDarwinWindow(token uintptr, uuidStr, startURL, title string, width, hei
 	if enforceAllowlist {
 		enf = 1
 	}
-	C.qv_wv_open(C.uintptr_t(token), cUUID, cURL, cTitle, C.int(width), C.int(height), vis, enf)
+	// Only a window the user sees takes part in the shared Google sign-in.
+	var cShared *C.char
+	if visible {
+		cShared = C.CString(profileUUID(sharedSignInProfile))
+		defer C.free(unsafe.Pointer(cShared))
+	}
+	C.qv_wv_open(C.uintptr_t(token), cUUID, cURL, cTitle, C.int(width), C.int(height), vis, enf, cShared)
 }
 
 func evalDarwinScript(token uintptr, script string) {

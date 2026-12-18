@@ -199,6 +199,120 @@ func TestProbeUnreachableService(t *testing.T) {
 	}
 }
 
+func TestProbeReadsAGenericBalanceEndpoint(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/balance" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(`{"object":"balance","scope":"account","currency":"USD","balance":"7.250000","spend_today":"0.10"}`))
+	}))
+	defer server.Close()
+
+	balance, err := Probe(context.Background(), server.Client(), server.URL+"/v1", "sk-test")
+	if err != nil {
+		t.Fatalf("probe: %v", err)
+	}
+	if balance.Amount != 7.25 || balance.Currency != "USD" || balance.Text != "$7.25" || balance.Source != "balance-endpoint" {
+		t.Fatalf("balance = %+v", balance)
+	}
+}
+
+func TestProbeUnwrapsAGenericBalanceWrapper(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/balance" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":{"available_balance":"3.50"}}`))
+	}))
+	defer server.Close()
+
+	balance, err := Probe(context.Background(), server.Client(), server.URL, "sk-test")
+	if err != nil {
+		t.Fatalf("probe: %v", err)
+	}
+	if balance.Amount != 3.5 || balance.Text != "$3.50" || balance.Source != "balance-endpoint" {
+		t.Fatalf("balance = %+v", balance)
+	}
+}
+
+func TestProbeReadsTheSiliconFlowUserInfo(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/user/info" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(`{"code":20000,"message":"OK","status":true,"data":{"id":"userid","name":"username","balance":"0.88","chargeBalance":"88.00","totalBalance":"88.88"}}`))
+	}))
+	defer server.Close()
+
+	balance, err := Probe(context.Background(), server.Client(), server.URL+"/v1", "sk-test")
+	if err != nil {
+		t.Fatalf("probe: %v", err)
+	}
+	if balance.Amount != 88.88 || balance.Currency != "USD" || balance.Text != "$88.88" || balance.Source != "siliconflow-user-info" {
+		t.Fatalf("balance = %+v", balance)
+	}
+}
+
+func TestProbeReadsTheStepFunBalance(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/accounts" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(`{"balance":"12.34"}`))
+	}))
+	defer server.Close()
+
+	balance, err := Probe(context.Background(), server.Client(), server.URL+"/v1", "sk-test")
+	if err != nil {
+		t.Fatalf("probe: %v", err)
+	}
+	if balance.Amount != 12.34 || balance.Currency != "CNY" || balance.Text != "¥12.34" || balance.Source != "stepfun-balance" {
+		t.Fatalf("balance = %+v", balance)
+	}
+}
+
+func TestProbeReadsTheNovitaBalanceInTenThousandths(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v3/user/balance" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(`{"availableBalance":"1000000","cashBalance":"800000"}`))
+	}))
+	defer server.Close()
+
+	balance, err := Probe(context.Background(), server.Client(), server.URL, "sk-test")
+	if err != nil {
+		t.Fatalf("probe: %v", err)
+	}
+	if balance.Amount != 100 || balance.Currency != "USD" || balance.Text != "$100.00" || balance.Source != "novita-balance" {
+		t.Fatalf("balance = %+v", balance)
+	}
+}
+
+func TestProbeReadsTheNovitaBillingDetail(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/openapi/v1/billing/balance/detail" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(`{"availableBalance":"250000","cashBalance":"200000","creditLimit":"0","pendingCharges":"0","outstandingInvoices":"0"}`))
+	}))
+	defer server.Close()
+
+	balance, err := Probe(context.Background(), server.Client(), server.URL+"/openai/v1", "sk-test")
+	if err != nil {
+		t.Fatalf("probe: %v", err)
+	}
+	if balance.Amount != 25 || balance.Text != "$25.00" || balance.Source != "novita-balance" {
+		t.Fatalf("balance = %+v", balance)
+	}
+}
+
 func TestFormatMoney(t *testing.T) {
 	cases := map[string]string{
 		"":    "$12.50",
@@ -212,5 +326,8 @@ func TestFormatMoney(t *testing.T) {
 		if got := FormatMoney(12.5, currency); got != want {
 			t.Errorf("FormatMoney(12.5, %q) = %q, want %q", currency, got, want)
 		}
+	}
+	if got := FormatMoney(-0.45, "USD"); got != "-$0.45" {
+		t.Errorf("FormatMoney(-0.45, USD) = %q, want -$0.45", got)
 	}
 }

@@ -111,6 +111,15 @@ func (m *MemoryStore) Delete(id string) error {
 	return nil
 }
 
+// ManualBalance stores a user-verified (e.g. AI-extracted and confirmed)
+// balance for a provider that does not expose a standard billing API.
+type ManualBalance struct {
+	Amount    float64 `json:"amount"`
+	Currency  string  `json:"currency"`
+	Source    string  `json:"source,omitempty"`
+	UpdatedAt string  `json:"updatedAt,omitempty"`
+}
+
 // BalanceState is the last known reading for one saved key, kept in memory so
 // Settings and the widget can show it without probing again.
 type BalanceState struct {
@@ -121,6 +130,11 @@ type BalanceState struct {
 	CheckedAt time.Time
 	// Error is the short reason the last reading failed, empty on success.
 	Error string
+	// SignIn marks a service the user has to sign in to before it can be read.
+	SignIn bool
+	// Proposal holds a pending AI-extracted balance proposed when a provider's
+	// deterministic parser broke. Never applied silently without confirmation.
+	Proposal *BalanceProposal
 }
 
 // Source is the live view of the saved entries shared by the settings service
@@ -130,11 +144,16 @@ type Source struct {
 	mu       sync.RWMutex
 	entries  []Entry
 	balances map[string]BalanceState
+	manual   map[string]ManualBalance
 	store    Store
 }
 
 func NewSource(store Store) *Source {
-	return &Source{store: store, balances: map[string]BalanceState{}}
+	return &Source{
+		store:    store,
+		balances: map[string]BalanceState{},
+		manual:   map[string]ManualBalance{},
+	}
 }
 
 func (s *Source) Set(entries []Entry) {
@@ -180,9 +199,56 @@ func (s *Source) Balances() map[string]BalanceState {
 	defer s.mu.RUnlock()
 	output := make(map[string]BalanceState, len(s.balances))
 	for id, state := range s.balances {
+		if state.Proposal != nil {
+			copyProposal := *state.Proposal
+			state.Proposal = &copyProposal
+		}
 		output[id] = state
 	}
 	return output
+}
+
+// ClearProposal removes any pending AI repair proposal for one entry.
+func (s *Source) ClearProposal(id string) {
+	if id == "" {
+		return
+	}
+	s.mu.Lock()
+	if state, ok := s.balances[id]; ok && state.Proposal != nil {
+		state.Proposal = nil
+		s.balances[id] = state
+	}
+	s.mu.Unlock()
+}
+
+// SetManualBalances replaces the user-confirmed fallback balances map and
+// seeds missing in-memory readings so they appear before the next probe.
+func (s *Source) SetManualBalances(items map[string]ManualBalance) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.manual == nil {
+		s.manual = map[string]ManualBalance{}
+	}
+	clear(s.manual)
+	for id, item := range items {
+		currency := strings.ToUpper(strings.TrimSpace(item.Currency))
+		if currency == "" {
+			currency = "USD"
+		}
+		item.Currency = currency
+		if item.Source == "" {
+			item.Source = "ai-verified"
+		}
+		s.manual[id] = item
+	}
+}
+
+// ManualBalance returns the stored user-confirmed balance for id, if any.
+func (s *Source) ManualBalance(id string) (ManualBalance, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	item, ok := s.manual[id]
+	return item, ok
 }
 
 func (s *Source) Store() Store {
@@ -288,7 +354,15 @@ func Prepare(label, endpoint, secret string) (Entry, error) {
 	}
 	trimmedSecret := strings.TrimSpace(secret)
 	if trimmedSecret == "" {
-		return Entry{}, ErrSecretRequired
+		if !IsCloudBillingEndpoint(normalizedEndpoint) {
+			return Entry{}, ErrSecretRequired
+		}
+		return Entry{
+			ID:       Slug(normalizedLabel),
+			Label:    normalizedLabel,
+			Endpoint: normalizedEndpoint,
+			Preview:  "CLI / Billing",
+		}, nil
 	}
 	if len([]rune(trimmedSecret)) > MaxSecretRunes {
 		return Entry{}, ErrSecretTooLong

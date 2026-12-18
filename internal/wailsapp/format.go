@@ -205,6 +205,7 @@ func buildRow(lane LaneState, row UsageRowState, config settings.Config, languag
 		// measurement the provider never made.
 		displayPercent = 0
 	}
+	pace := computePace(lane, row, language, now)
 	return UsageRowDTO{
 		Label:                row.Label,
 		DisplayLabel:         rowDisplayLabel(lane, row, language),
@@ -221,6 +222,9 @@ func buildRow(lane LaneState, row UsageRowState, config settings.Config, languag
 		ColorKey:             providerColorKey(lane.Provider, row),
 		IconKind:             string(providerIconKind(lane.Provider, row)),
 		NanoSlot:             nanoSlot(row.WindowMinutes),
+		PaceStatus:           pace.Status,
+		PaceText:             pace.Text,
+		ProjectedPercent:     pace.ProjectedPercent,
 	}
 }
 

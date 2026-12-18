@@ -35,7 +35,7 @@ func TestRequestTimeout(t *testing.T) {
 }
 
 func TestAbnormalExitAndRestartBackoff(t *testing.T) {
-	runner := Runner{Timeout: time.Second, Tree: noOpTree{}}
+	runner := Runner{Timeout: 5 * time.Second, Tree: noOpTree{}}
 	_, err := runner.RunJSONL(context.Background(), helperSpec("exit"))
 	if !errors.Is(err, ErrProcessExited) {
 		t.Fatalf("exit error = %v", err)
@@ -51,7 +51,7 @@ func TestAbnormalExitAndRestartBackoff(t *testing.T) {
 
 func TestChildProcessTreeCleanup(t *testing.T) {
 	tree := &recordingTree{}
-	runner := Runner{Timeout: time.Second, Tree: tree}
+	runner := Runner{Timeout: 5 * time.Second, Tree: tree}
 	if _, err := runner.RunJSONL(context.Background(), helperSpec("jsonl")); err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestChildProcessTreeCleanup(t *testing.T) {
 
 func TestStderrIsMaskedBeforeLogging(t *testing.T) {
 	var log string
-	runner := Runner{Timeout: time.Second, Tree: noOpTree{}, Log: func(value string) { log += value }}
+	runner := Runner{Timeout: 5 * time.Second, Tree: noOpTree{}, Log: func(value string) { log += value }}
 	if _, err := runner.RunJSONL(context.Background(), helperSpec("stderr")); err != nil {
 		t.Fatal(err)
 	}

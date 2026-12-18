@@ -16,7 +16,7 @@ func TestSensitiveLogMasking(t *testing.T) {
 }
 
 func TestURLAllowlist(t *testing.T) {
-	for _, value := range []string{"https://openai.com/", "https://auth.openai.com/login", "https://claude.ai/", "https://code.claude.com/docs/en/quickstart", "https://developers.openai.com/codex/cli/", "https://docs.x.ai/docs/grok-build", "https://opencode.ai/docs/", "https://tokenharbor.ai/", "https://tokenharbor.ai/docs/", "https://github.com/mehdizabo/QuotaVault/releases/latest"} {
+	for _, value := range []string{"https://openai.com/", "https://auth.openai.com/login", "https://claude.ai/", "https://code.claude.com/docs/en/quickstart", "https://developers.openai.com/codex/cli/", "https://docs.x.ai/docs/grok-build", "https://opencode.ai/docs/", "https://tokenharbor.ai/", "https://tokenharbor.ai/docs/", "https://github.com/mehdizabo/QuotaVault/releases/latest", "https://tailscale.com/download/mac", "https://login.tailscale.com/f/funnel?node=abc", "https://pkgs.tailscale.com/stable/Tailscale-latest-macos.pkg"} {
 		if !IsAllowedExternalURL(value) {
 			t.Errorf("expected allowed: %s", value)
 		}
@@ -130,6 +130,8 @@ func TestAuthWebNavigationAllowlist(t *testing.T) {
 		"https://gds.google.com/web/chip",
 		"https://consent.google.com/",
 		"https://accounts.youtube.com/accounts/SetSID",
+		"https://www.codebyai.net/login",
+		"https://github.com/login/oauth/authorize",
 	} {
 		if !IsAllowedAuthWebNavigationURL(value) {
 			t.Errorf("expected auth navigation URL to be allowed: %s", value)
@@ -144,6 +146,7 @@ func TestAuthWebNavigationAllowlist(t *testing.T) {
 		"https://192.168.0.1/",
 		"https://openai.com/",
 		"https://www.google.com/search?q=test",
+		"https://codebyai.net.evil.invalid/",
 	} {
 		if IsAllowedAuthWebNavigationURL(value) {
 			t.Errorf("expected auth navigation URL to be rejected: %s", value)
@@ -158,6 +161,7 @@ func TestAuthWebFetchAllowlistIsExactHost(t *testing.T) {
 		"https://open-design.ai/cloud/",
 		"https://amr-api.open-design.ai/api/v1/workspaces",
 		"https://amr-api.open-design.ai/api/v1/workspaces/ws_1/billing/snapshot",
+		"https://www.codebyai.net/api/user/profile",
 	} {
 		if !IsAllowedAuthWebFetchURL(value) {
 			t.Errorf("expected auth fetch URL to be allowed: %s", value)
@@ -171,12 +175,29 @@ func TestAuthWebFetchAllowlistIsExactHost(t *testing.T) {
 		"https://accounts.x.ai/",
 		"https://accounts.google.com/o/oauth2/v2/auth",
 		"https://www.open-design.ai/cloud/",
+		"https://api.codebyai.net/api/user/profile",
+		"https://github.com/user",
 		"http://claude.ai/api/organizations",
 		"https://claude.ai.evil.invalid/api/organizations",
 		"https://user@claude.ai/api/organizations",
 	} {
 		if IsAllowedAuthWebFetchURL(value) {
 			t.Errorf("expected auth fetch URL to be rejected: %s", value)
+		}
+	}
+}
+
+// Only Google's cookies travel between sign-in windows; a service's own session
+// must stay in its own profile so two accounts never mix.
+func TestSharedSignInCookieDomain(t *testing.T) {
+	for _, domain := range []string{"google.com", ".google.com", "accounts.google.com", ".accounts.google.com", "Accounts.Google.COM"} {
+		if !IsSharedSignInCookieDomain(domain) {
+			t.Errorf("expected %q to be shared", domain)
+		}
+	}
+	for _, domain := range []string{"", ".", "google.com.evil.invalid", "notgoogle.com", "claude.ai", ".claude.ai", "codebyai.net", "github.com", "google.it"} {
+		if IsSharedSignInCookieDomain(domain) {
+			t.Errorf("expected %q to stay in its own profile", domain)
 		}
 	}
 }

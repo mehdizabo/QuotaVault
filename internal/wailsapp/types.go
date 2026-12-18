@@ -27,6 +27,30 @@ type AppSnapshot struct {
 	DevRepoDir        string                      `json:"devRepoDir,omitempty"`
 	UpdateStatus      *UpdateStatusDTO            `json:"updateStatus,omitempty"`
 	WalletBalances    map[string]WalletBalanceDTO `json:"walletBalances,omitempty"`
+	Detached          []DetachedTargetDTO         `json:"detached,omitempty"`
+}
+
+// DetachedTargetDTO names one quota ring or wallet entry shown in the pinned
+// rack window: Kind is "provider" or "wallet" and ID the provider id or wallet
+// entry id.
+type DetachedTargetDTO struct {
+	Kind string `json:"kind"`
+	ID   string `json:"id"`
+}
+
+// BalanceProposalDTO carries an AI-extracted balance proposed after a
+// provider's deterministic parser broke. The frontend presents it for manual
+// confirmation and never saves it silently.
+type BalanceProposalDTO struct {
+	Amount     float64 `json:"amount"`
+	Currency   string  `json:"currency"`
+	Text       string  `json:"text"`
+	Confidence string  `json:"confidence"`
+	Note       string  `json:"note,omitempty"`
+	ModelUsed  string  `json:"modelUsed,omitempty"`
+	SourceUsed string  `json:"sourceUsed,omitempty"`
+	Reason     string  `json:"reason,omitempty"`
+	ProposedAt string  `json:"proposedAt,omitempty"`
 }
 
 // WalletBalanceDTO is the last known balance (or failure reason) for one
@@ -39,6 +63,11 @@ type WalletBalanceDTO struct {
 	Source    string  `json:"source,omitempty"`
 	CheckedAt string  `json:"checkedAt,omitempty"`
 	Error     string  `json:"error,omitempty"`
+	// SignIn asks the user to sign in to the service before it can be read.
+	SignIn bool `json:"signIn,omitempty"`
+	// Proposal is populated when a parser broke and the user's local AI found a
+	// candidate balance awaiting confirmation.
+	Proposal *BalanceProposalDTO `json:"proposal,omitempty"`
 }
 
 // LanguageOption is one selectable UI language, named in its own script.
@@ -98,6 +127,9 @@ type UsageRowDTO struct {
 	ColorKey             string  `json:"colorKey"`
 	IconKind             string  `json:"iconKind"`
 	NanoSlot             string  `json:"nanoSlot"`
+	PaceStatus           string  `json:"paceStatus,omitempty"`
+	PaceText             string  `json:"paceText,omitempty"`
+	ProjectedPercent     float64 `json:"projectedPercent,omitempty"`
 }
 
 // ConnectionInfoDTO carries everything the connection card and its help popup
@@ -116,13 +148,17 @@ type ConnectionInfoDTO struct {
 	SupportsSignIn   bool     `json:"supportsSignIn"`
 }
 
-// UpdateStatusDTO is the outcome of the most recent release check.
+// UpdateStatusDTO is the outcome of the most recent release check or download.
 type UpdateStatusDTO struct {
 	Checking      bool   `json:"checking"`
 	Available     bool   `json:"available"`
 	LatestVersion string `json:"latestVersion"`
 	ReleaseURL    string `json:"releaseURL"`
 	Error         string `json:"error"`
+	Downloading   bool   `json:"downloading,omitempty"`
+	Progress      int    `json:"progress,omitempty"`
+	Downloaded    bool   `json:"downloaded,omitempty"`
+	FileName      string `json:"fileName,omitempty"`
 }
 
 // RebuildStatusDTO reports live progress during a dev-mode rebuild and relaunch.
@@ -131,6 +167,17 @@ type RebuildStatusDTO struct {
 	Phase   string `json:"phase"`
 	Message string `json:"message"`
 	Error   string `json:"error,omitempty"`
+}
+
+// WebAccessDTO describes the embedded mobile web server and how to reach it.
+// URL is the public Tailscale HTTPS address when detectable, LocalURL the
+// loopback address the server listens on, Key the persistent access key and
+// Port the bound port.
+type WebAccessDTO struct {
+	URL      string `json:"url"`
+	LocalURL string `json:"localURL"`
+	Key      string `json:"key"`
+	Port     int    `json:"port"`
 }
 
 // SnapshotMeta is the request-scoped context a snapshot needs that does not
@@ -144,4 +191,5 @@ type SnapshotMeta struct {
 	DevMode          bool
 	DevRepoDir       string
 	UpdateStatus     *UpdateStatusDTO
+	Detached         []DetachedTargetDTO
 }

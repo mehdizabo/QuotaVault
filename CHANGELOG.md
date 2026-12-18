@@ -4,8 +4,71 @@ Notable changes to QuotaVault. Every released version also has a
 [GitHub release](https://github.com/mehdizabo/QuotaVault/releases) carrying the same notes
 plus checksums for its binaries.
 
-Versions follow [Semantic Versioning](https://semver.org/). The project reaches 1.0.0 once
-Windows feature verification is finished.
+Versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] — 2026-12-18
+
+The first public macOS release of QuotaVault: a native menu-bar and desktop
+widget for AI quotas, built with Wails v3 and React, with an encrypted API key
+wallet and a phone web app over Tailscale.
+
+### Added
+
+- Quota lanes with usage rings, reset countdowns and pace estimates for Claude,
+  Codex, Antigravity, Grok, OpenCode, Token Harbor, Sideren and OpenDesign,
+  plus a credit line for wallet balances.
+- An encrypted API key wallet (AES-256-GCM, master key in the macOS login
+  Keychain behind Touch ID) that can show a saved service's balance in the
+  widget.
+- A detached, always-on-top floating rack for any provider card or wallet
+  entry, reorderable with Cmd+drag.
+- A phone-sized PWA served over Tailscale Funnel, unlocked with an access key
+  and Face ID / Touch ID passkeys.
+- Cloud billing connections: one-click **AWS Login** (`aws login` or
+  `aws sso login`) with automatic AWS Credits refresh via
+  `aws billing get-credits` (fallback `aws budgets describe-budgets`) or a
+  pasted balance; `gcloud` OAuth/ADC for Google Vertex AI, with Google Cloud
+  Billing Credits read from the clipboard (`Open GCP Credits` → `⌘A ⌘C`) and
+  summed locally, skipping expired or exhausted credits.
+- A multi-currency Wallet: rows keep their original currency, while the header
+  total and bar proportions convert to USD with daily official European Central
+  Bank reference rates (`api.frankfurter.dev`, free and anonymous, 12-hour
+  cache with an offline fallback).
+- `⌘K` search over every Settings option, bilingual (Italian/English) and
+  typo-tolerant.
+- An optional local-first AI assistant, off by default, for reading balances
+  from providers without an API; pasted text is sanitized on the Mac and the
+  sanitized preview is shown before anything is sent.
+- Light, dark and system themes, per-provider colors, configurable warning
+  thresholds, twelve interface languages, three display sizes, and a built-in
+  updater that SHA-256 verifies releases from GitHub.
+
+### Security & Privacy
+
+- No telemetry, analytics, crash reporting or QuotaVault account.
+- Secrets stay in a single encrypted vault file; the master key is in the login
+  Keychain gated by Touch ID, and plaintext never crosses the UI bridge.
+- The AI assistant sends only the sanitized snippet, only to the provider you
+  chose, and every extracted balance is shown for confirmation.
+- Outbound traffic goes only to the provider endpoints you monitor (and GitHub
+  for update checks); everything else is loopback.
+- The phone app talks directly to your Mac over Tailscale Funnel, with no cloud
+  relay.
+
+### Known limitations
+
+- Ad-hoc signed but not notarized with an Apple Developer ID; Gatekeeper warns
+  once on first launch.
+- Prebuilt releases target macOS 13+ on Apple Silicon (arm64); Intel Macs need
+  to build from source.
+- Google Cloud promotional and trial credits have no public API or `gcloud`
+  command and cannot be refreshed inside an embedded WebView, so they use the
+  clipboard flow.
+- Automatic AWS Credits lookup needs AWS CLI v2.44+ signed in via `aws login`
+  (or `aws sso login`) with the `billing:GetCredits` permission.
+- The phone web app needs the Mac awake, since there is no cloud relay.
+- Multi-currency USD totals use daily ECB reference rates (typically under
+  0.3% off spot FX).
 
 ## [0.7.79] — 2026-10-30
 
@@ -320,6 +383,7 @@ Ten internal builds since 0.7.15, released together.
 The first release after the repository went public. Earlier versions are listed under
 [releases](https://github.com/mehdizabo/QuotaVault/releases).
 
+[1.0.0]: https://github.com/mehdizabo/QuotaVault/releases/tag/v1.0.0
 [0.7.55]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.55
 [0.7.54]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.54
 [0.7.53]: https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.53

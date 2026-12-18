@@ -122,12 +122,26 @@ func Run(opts RunOptions) error {
 	)
 	walletStore := wallet.Store(wallet.NewMemoryStore())
 	if !flags.demo {
-		walletStore = openWalletStore(config.WalletEntries)
+		walletLanguage := string(config.Language)
+		if walletLanguage == "" || walletLanguage == "system" {
+			walletLanguage = string(systemLanguage)
+		}
+		walletStore = openWalletStore(config.WalletEntries, walletLanguage)
 	}
 	walletSource := wallet.NewSource(walletStore)
 	walletSource.Set(config.WalletEntries)
+	walletSource.SetManualBalances(config.WalletManualBalances)
+	walletWeb := newWalletWeb()
+	var repairService atomic.Pointer[Service]
+	walletRepair := wallet.NewRepairManager(func(ctx context.Context, rawText string) (wallet.BalanceProposal, bool, error) {
+		svc := repairService.Load()
+		if svc == nil {
+			return wallet.BalanceProposal{}, false, nil
+		}
+		return svc.extractForRepair(ctx, rawText)
+	})
 	if !flags.demo {
-		providerSet, codexSignIn, webSignIn, err = buildProviders(config, walletSource)
+		providerSet, codexSignIn, webSignIn, err = buildProviders(config, walletSource, walletWeb, walletRepair)
 		if err != nil {
 			return err
 		}
@@ -140,6 +154,8 @@ func Run(opts RunOptions) error {
 		WebSignIn:        webSignIn,
 		WalletStore:      walletSource.Store(),
 		WalletBalances:   walletSource,
+		WalletWeb:        walletWeb,
+		WalletRepair:     walletRepair,
 		Catalog:          catalog,
 		SystemLanguage:   systemLanguage,
 		Config:           config,
@@ -152,14 +168,21 @@ func Run(opts RunOptions) error {
 		DevRepoDir:       devRepoDir,
 		WebAuthAvailable: webAuthAvailable,
 	})
+	repairService.Store(service)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+
+	if !flags.demo {
+		closeMobileWeb := startMobileWeb(service)
+		defer closeMobileWeb()
+	}
 
 	var quitting atomic.Bool
 	var popoverHiddenAt atomic.Int64
 	var window *application.WebviewWindow
 	var popover *application.WebviewWindow
+	var detachedWindow *application.WebviewWindow
 	var scheduler provider.Scheduler
 	// Providers must be released exactly once: a tray quit and a normal exit
 	// can both reach this path.
@@ -295,6 +318,45 @@ func Run(opts RunOptions) error {
 		},
 	}
 	popover = app.Window.NewWithOptions(popoverOptions)
+
+	detachedWidth, detachedHeight := detachedSingleWidth, detachedSingleHeight
+	if config.DetachedWidth > 0 && config.DetachedHeight > 0 {
+		detachedWidth, detachedHeight = config.DetachedWidth, config.DetachedHeight
+	}
+	detachedOptions := application.WebviewWindowOptions{
+		Name:             "detached",
+		Title:            appName,
+		URL:              "/#pin",
+		Width:            detachedWidth,
+		Height:           detachedHeight,
+		MinWidth:         settings.MinDetachedWidth,
+		MinHeight:        settings.MinDetachedHeight,
+		MaxWidth:         settings.MaxDetachedWidth,
+		MaxHeight:        settings.MaxDetachedHeight,
+		Frameless:        true,
+		AlwaysOnTop:      true,
+		DisableResize:    false,
+		BackgroundType:   application.BackgroundTypeTranslucent,
+		BackgroundColour: application.NewRGBA(0, 0, 0, 0),
+		Hidden:           true,
+		InitialPosition:  application.WindowCentered,
+		Mac: application.MacWindow{
+			// Leave CornerRadius at 0 with MacWindowCornerTypeRounded so Wails
+			// retains AppKit's native frameless rounded frame (with hidden
+			// traffic lights), which provides native edge/corner resizing.
+			Backdrop:   application.MacBackdropTranslucent,
+			CornerType: application.MacWindowCornerTypeRounded,
+			CollectionBehavior: application.MacWindowCollectionBehaviorCanJoinAllSpaces |
+				application.MacWindowCollectionBehaviorFullScreenAuxiliary,
+		},
+	}
+	if config.DetachedPositioned {
+		detachedOptions.InitialPosition = application.WindowXY
+		detachedOptions.X = config.DetachedX
+		detachedOptions.Y = config.DetachedY
+	}
+	detachedWindow = app.Window.NewWithOptions(detachedOptions)
+	go watchDetachedPointer(detachedWindow)
 	service.attach(app, window, nil)
 
 	tray := app.SystemTray.New()
@@ -404,6 +466,10 @@ func Run(opts RunOptions) error {
 		})
 	}
 
+	var detachedResizeMu sync.Mutex
+	var programmaticDetachedWidth, programmaticDetachedHeight int
+	var programmaticDetachedUntil time.Time
+
 	service.setHooks(ServiceHooks{
 		ApplyWindow: func(cfg settings.Config) {
 			if window != nil {
@@ -445,7 +511,116 @@ func Run(opts RunOptions) error {
 		ReloadFrontend:     reloadFrontend,
 		RebuildAndRelaunch: startRebuild,
 		Quit:               func() { quitApplication(app, &quitting, cancel, &scheduler, closeProviders) },
+		ShowDetached: func() {
+			if detachedWindow != nil {
+				detachedWindow.Show()
+			}
+		},
+		HideDetached: func() {
+			if detachedWindow != nil {
+				detachedWindow.Hide()
+			}
+		},
+		ResizeDetached: func(width, height int) {
+			if detachedWindow != nil {
+				detachedResizeMu.Lock()
+				programmaticDetachedWidth = width
+				programmaticDetachedHeight = height
+				programmaticDetachedUntil = time.Now().Add(windowMoveDebounce + 600*time.Millisecond)
+				detachedResizeMu.Unlock()
+				detachedWindow.SetSize(width, height)
+			}
+		},
 	})
+
+	registerDetachedMenu(app, config, systemLanguage, catalog, detachedMenuActions{
+		Refresh:  func() { go service.Refresh() },
+		Open:     func() { showWindow(); hidePopover() },
+		Settings: func() { emitSettings(app); showWindow(); hidePopover() },
+		RemoveToken: func(token string) {
+			kind, id, ok := strings.Cut(token, ":")
+			if !ok {
+				return
+			}
+			kind = strings.TrimSpace(kind)
+			id = strings.TrimSpace(id)
+			if kind == "" || id == "" {
+				return
+			}
+			if _, err := service.RemoveDetached(kind, id); err != nil {
+				slog.Warn("detached target was not removed", "kind", kind, "id", id, "error", err)
+			}
+		},
+		RemoveDetached: func() {
+			if _, err := service.CloseDetached(); err != nil {
+				slog.Warn("detached window was not closed", "error", err)
+			}
+		},
+		Quit: func() { quitApplication(app, &quitting, cancel, &scheduler, closeProviders) },
+	})
+
+	if detachedWindow != nil {
+		detachedWindow.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
+			if quitting.Load() {
+				return
+			}
+			event.Cancel()
+			detachedWindow.Hide()
+		})
+
+		var detachedResizeTimer *time.Timer
+		detachedWindow.OnWindowEvent(events.Common.WindowDidResize, func(*application.WindowEvent) {
+			detachedResizeMu.Lock()
+			defer detachedResizeMu.Unlock()
+			if detachedResizeTimer != nil {
+				detachedResizeTimer.Stop()
+			}
+			detachedResizeTimer = time.AfterFunc(windowMoveDebounce, func() {
+				if quitting.Load() || detachedWindow == nil || !detachedWindow.IsVisible() {
+					return
+				}
+				w, h := detachedWindow.Size()
+				if w <= 0 || h <= 0 {
+					return
+				}
+				detachedResizeMu.Lock()
+				dw := w - programmaticDetachedWidth
+				if dw < 0 {
+					dw = -dw
+				}
+				dh := h - programmaticDetachedHeight
+				if dh < 0 {
+					dh = -dh
+				}
+				isProgrammatic := time.Now().Before(programmaticDetachedUntil) && dw <= 2 && dh <= 2
+				if isProgrammatic {
+					programmaticDetachedUntil = time.Time{}
+				}
+				detachedResizeMu.Unlock()
+				if isProgrammatic {
+					return
+				}
+				service.persistDetachedSize(w, h)
+			})
+		})
+
+		var detachedMoveMu sync.Mutex
+		var detachedMoveTimer *time.Timer
+		detachedWindow.OnWindowEvent(events.Common.WindowDidMove, func(*application.WindowEvent) {
+			detachedMoveMu.Lock()
+			defer detachedMoveMu.Unlock()
+			if detachedMoveTimer != nil {
+				detachedMoveTimer.Stop()
+			}
+			detachedMoveTimer = time.AfterFunc(windowMoveDebounce, func() {
+				if quitting.Load() || detachedWindow == nil || !detachedWindow.IsVisible() {
+					return
+				}
+				x, y := detachedWindow.Position()
+				service.persistDetachedPosition(x, y)
+			})
+		})
+	}
 
 	// Closing the window hides it to the tray instead of ending the process.
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
@@ -656,7 +831,7 @@ func webviewProfileDir(dataDir string, id model.ProviderID) string {
 }
 
 // buildProviders constructs the provider families and their browser sign-in hooks.
-func buildProviders(config settings.Config, walletSource *wallet.Source) (Coordinator, CodexSignIn, WebSignIn, error) {
+func buildProviders(config settings.Config, walletSource *wallet.Source, walletWeb WalletWeb, walletRepair *wallet.RepairManager) (Coordinator, CodexSignIn, WebSignIn, error) {
 	// Provider stdout/stderr can contain response bodies, account data, and
 	// absolute CLI paths. Structured provider events are the safe record.
 	processLog := func(string) {}
@@ -699,6 +874,14 @@ func buildProviders(config settings.Config, walletSource *wallet.Source) (Coordi
 		webSignIns[model.ProviderOpenDesign] = openDesignProvider.SignIn
 	}
 
+	walletProvider := walletprovider.New(walletSource)
+	if walletWeb != nil {
+		walletProvider.SetWebReader(walletWeb.Read)
+	}
+	if walletRepair != nil {
+		walletProvider.SetRepairManager(walletRepair)
+	}
+
 	coordinator := provider.Coordinator{Providers: map[model.ProviderID]model.Provider{
 		model.ProviderClaude:      claudeProvider,
 		model.ProviderCodex:       codexAccounts,
@@ -708,7 +891,7 @@ func buildProviders(config settings.Config, walletSource *wallet.Source) (Coordi
 		model.ProviderTokenHarbor: tokenharborprovider.New(nil),
 		model.ProviderSideren:     siderenprovider.New(nil),
 		model.ProviderOpenDesign:  openDesignProvider,
-		model.ProviderWallet:      walletprovider.New(walletSource),
+		model.ProviderWallet:      walletProvider,
 	}}
 	var webSignIn WebSignIn
 	if len(webSignIns) > 0 {

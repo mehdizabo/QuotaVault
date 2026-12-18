@@ -1,10 +1,25 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { bridge } from "../api/bridge";
-import type { AppSnapshot, Config, DisplayMode, RebuildStatusDTO, UpdateStatusDTO } from "../types/quotavault";
+import type {
+  AppSnapshot,
+  CloudConnectionStatusDTO,
+  CloudLoginResultDTO,
+  Config,
+  DisplayMode,
+  RebuildStatusDTO,
+  TailscaleSetupDTO,
+  UpdateStatusDTO,
+  WalletEntryDTO,
+  WebAccessDTO,
+} from "../types/quotavault";
 import type { Translator } from "../i18n";
 import { DATE_TIME_FORMATS, dateTimeFormatKey } from "../i18n";
 import { uiLabels } from "../i18n/uiLabels";
 import { PROVIDER_COLOR_KEYS } from "../lib/palette";
+import { AISettingsTab } from "./AISettingsTab";
+import { AIBalanceModal } from "./AIBalanceModal";
+import { SettingsSearchBar } from "./SettingsSearchBar";
+import type { DynamicSearchItem, SettingsSearchHit } from "../search/settingsSearch";
 import {
   EmptyNote,
   GhostButton,
@@ -17,7 +32,7 @@ import {
   Toggle,
 } from "./controls";
 
-export type SettingsTab = "general" | "providers" | "wallet" | "alerts" | "about";
+export type SettingsTab = "general" | "providers" | "wallet" | "ai" | "alerts" | "about";
 
 interface SettingsViewProps {
   snapshot: AppSnapshot;
@@ -31,6 +46,7 @@ interface SettingsViewProps {
   onReorder: (order: string[]) => void;
   onMethod: (provider: string, method: string) => void;
   onCheckUpdate: () => Promise<UpdateStatusDTO>;
+  onOpenOnboarding: () => void;
   onOpenURL: (url: string) => void;
   onQuit: () => void;
 }
@@ -57,6 +73,118 @@ function accountTitle(id: string, index: number): string {
     return `Claude ${index + 1}`;
   }
   return index === 0 ? "Codex" : `Codex ${index + 1}`;
+}
+
+type TailscaleAction = "install" | "connect" | "funnel" | "restart";
+
+function WebRemoteWizard({
+  t,
+  tailscale,
+  busyAction,
+  failed,
+  onAction,
+  onOpenURL,
+}: {
+  t: Translator;
+  tailscale: TailscaleSetupDTO | null;
+  busyAction: TailscaleAction | null;
+  failed: boolean;
+  onAction: (action: TailscaleAction) => void;
+  onOpenURL: (url: string) => void;
+}) {
+  if (!tailscale) {
+    return (
+      <div className="web-wizard">
+        <p className="web-wizard-body">{t("settings.web_waiting", "Waiting…")}</p>
+      </div>
+    );
+  }
+
+  const step = tailscale.step;
+  if (step === "ready") {
+    return (
+      <div className="web-wizard is-ready">
+        <p className="web-wizard-title">{t("settings.web_ready_title", "Phone access is active")}</p>
+        <p className="web-wizard-body">
+          {t("settings.web_ready_body", "Scan the code with your phone (or open the address) and add it to your Home Screen.")}
+        </p>
+        {tailscale.qrDataURL ? (
+          <img className="web-qr" src={tailscale.qrDataURL} alt="" width={148} height={148} />
+        ) : null}
+      </div>
+    );
+  }
+
+  const activeIndex = step === "install" ? 0 : step === "connect" ? 1 : 2;
+  const busy = busyAction !== null || tailscale.busy;
+  const waiting = t("settings.web_waiting", "Waiting…");
+  let title = "";
+  let text = "";
+  let actionLabel = "";
+  let action: TailscaleAction = "install";
+  let link: string | undefined;
+  let linkLabel = "";
+  if (step === "install") {
+    title = t("settings.web_install_title", "Install Tailscale");
+    text = t(
+      "settings.web_install_body",
+      "Tailscale lets your phone reach the dashboard securely. I download the official installer and open it: finish the installation, then I'll continue on my own.",
+    );
+    actionLabel = busy ? waiting : t("settings.web_install_action", "Install Tailscale");
+    action = "install";
+    link = "https://tailscale.com/download/mac";
+    linkLabel = t("settings.web_install_link", "Open the download page");
+  } else if (step === "connect") {
+    title = t("settings.web_connect_title", "Sign in to Tailscale");
+    text = t(
+      "settings.web_connect_body",
+      "The browser opens to sign in with your Tailscale account (the free plan is enough).",
+    );
+    actionLabel = busy ? waiting : t("settings.web_connect_action", "Sign in to Tailscale");
+    action = "connect";
+    link = tailscale.pendingURL;
+    linkLabel = t("settings.web_connect_link", "Open the sign-in page");
+  } else {
+    title = t("settings.web_funnel_title", "Enable phone access");
+    text = t(
+      "settings.web_funnel_body",
+      "I open the HTTPS tunnel to the app. If Tailscale asks to enable Funnel, open the link and confirm: then I'll continue on my own.",
+    );
+    actionLabel = busy ? waiting : t("settings.web_funnel_action", "Enable phone access");
+    action = "funnel";
+    link = tailscale.pendingURL;
+    linkLabel = t("settings.web_funnel_link", "Enable Funnel on Tailscale");
+  }
+
+  return (
+    <div className="web-wizard">
+      <div className="web-steps" aria-hidden="true">
+        {[0, 1, 2].map((index) => (
+          <span
+            key={index}
+            className={`web-step-dot${index < activeIndex ? " is-done" : ""}${index === activeIndex ? " is-active" : ""}`}
+          />
+        ))}
+      </div>
+      <p className="web-wizard-title">{title}</p>
+      <p className="web-wizard-body">{text}</p>
+      <div className="web-wizard-actions">
+        <GhostButton tone="accent" disabled={busy} onClick={() => onAction(action)}>
+          {actionLabel}
+        </GhostButton>
+        {link ? (
+          <button type="button" className="web-wizard-link" onClick={() => onOpenURL(link)}>
+            {linkLabel}
+          </button>
+        ) : null}
+      </div>
+      {(failed || tailscale.error) && (
+        <p className="web-wizard-error" role="alert">
+          {t("settings.web_error", "Something went wrong. Try again or use “Restart procedure”.")}
+        </p>
+      )}
+    </div>
+  );
 }
 
 function AliasInput({
@@ -102,18 +230,213 @@ export function SettingsView({
   onReorder,
   onMethod,
   onCheckUpdate,
+  onOpenOnboarding,
   onOpenURL,
   onQuit,
 }: SettingsViewProps) {
   const config = snapshot.config;
+  const isItalian = snapshot.effectiveLanguage.startsWith("it");
+  const [aiExtractEntry, setAiExtractEntry] = useState<WalletEntryDTO | null>(null);
   const [checking, setChecking] = useState(false);
+  const [downloadingUpdate, setDownloadingUpdate] = useState(false);
+  const [downloadResult, setDownloadResult] = useState<UpdateStatusDTO | null>(null);
   const [walletDraft, setWalletDraft] = useState({ label: "", endpoint: "", secret: "" });
+  const [walletEditDraft, setWalletEditDraft] = useState({ label: "", endpoint: "", secret: "" });
+  const [editingWalletId, setEditingWalletId] = useState<string | null>(null);
   const [walletError, setWalletError] = useState<string | null>(null);
   const [walletChecking, setWalletChecking] = useState<Record<string, boolean>>({});
+  const [webAccess, setWebAccess] = useState<WebAccessDTO | null>(null);
+  useEffect(() => {
+    void bridge.getWebAccess().then(setWebAccess).catch(() => {});
+  }, []);
+  const [tailscale, setTailscale] = useState<TailscaleSetupDTO | null>(null);
+  const [tailscaleAction, setTailscaleAction] = useState<TailscaleAction | null>(null);
+  const [tailscaleFailed, setTailscaleFailed] = useState(false);
+  useEffect(() => {
+    if (tab !== "general") return;
+    let cancelled = false;
+    const load = () => {
+      if (document.visibilityState !== "visible") return;
+      void bridge
+        .getTailscaleSetup()
+        .then((next) => {
+          if (!cancelled) setTailscale(next);
+        })
+        .catch(() => {});
+    };
+    load();
+    const timer = window.setInterval(load, 2500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [tab]);
+  const runTailscaleAction = async (action: TailscaleAction) => {
+    if (tailscaleAction) return;
+    setTailscaleAction(action);
+    setTailscaleFailed(false);
+    try {
+      const next =
+        action === "install"
+          ? await bridge.installTailscale()
+          : action === "connect"
+            ? await bridge.connectTailscale()
+            : action === "funnel"
+              ? await bridge.enableTailscaleFunnel()
+              : await bridge.restartTailscaleSetup();
+      setTailscale(next);
+    } catch {
+      setTailscaleFailed(true);
+    } finally {
+      setTailscaleAction(null);
+    }
+  };
+  const [cloudConnections, setCloudConnections] = useState<CloudConnectionStatusDTO[]>([]);
+  const [cloudLoginBusy, setCloudLoginBusy] = useState<"bedrock" | "vertex" | null>(null);
+  const [cloudLoginFeedback, setCloudLoginFeedback] = useState<CloudLoginResultDTO | null>(null);
+  const [pendingAnchor, setPendingAnchor] = useState<string | null>(null);
+  const [aiRequestedLevel, setAiRequestedLevel] = useState<"free" | "vault" | "local" | null>(null);
+
+  const refreshCloudConnections = () => {
+    void bridge
+      .getCloudConnections()
+      .then((list) => setCloudConnections(list))
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    if (tab !== "providers") return;
+    refreshCloudConnections();
+  }, [tab]);
+
+  useEffect(() => {
+    if (!pendingAnchor) return;
+    let clearTimer: number | undefined;
+    const raf = window.requestAnimationFrame(() => {
+      const target =
+        document.querySelector<HTMLElement>(`[data-qv-setting="${pendingAnchor}"]`) ??
+        document.querySelector<HTMLElement>(`[data-qv-setting="${pendingAnchor.split(".")[0]}"]`);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.classList.remove("qv-search-highlight");
+        void target.offsetWidth;
+        target.classList.add("qv-search-highlight");
+        clearTimer = window.setTimeout(() => {
+          target.classList.remove("qv-search-highlight");
+        }, 2500);
+      }
+      setPendingAnchor(null);
+    });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      if (clearTimer !== undefined) window.clearTimeout(clearTimer);
+    };
+  }, [pendingAnchor, tab, aiRequestedLevel]);
+
+  const findCloudWalletEntry = (provider: "bedrock" | "vertex"): WalletEntryDTO | undefined => {
+    const entries = config.walletEntries ?? [];
+    return entries.find((entry) => {
+      const hay = `${entry.endpoint} ${entry.label}`.toLowerCase();
+      return provider === "bedrock"
+        ? hay.includes("amazonaws.com") || hay.includes("bedrock")
+        : hay.includes("cloud.google.com") || hay.includes("googleapis.com") || hay.includes("vertex") || hay.includes("gcloud");
+    });
+  };
+
+  const [cloudBalanceBusy, setCloudBalanceBusy] = useState<"bedrock" | "vertex" | null>(null);
+
+  const addOrOpenCloudBalance = async (provider: "bedrock" | "vertex") => {
+    if (cloudBalanceBusy) return;
+    const existing = findCloudWalletEntry(provider);
+    if (existing) {
+      onTab("wallet");
+      setPendingAnchor(`wallet.entry.${existing.id}`);
+      const bal = snapshot.walletBalances?.[existing.id];
+      if (provider === "vertex" || !bal?.text) {
+        setAiExtractEntry(existing);
+      }
+      return;
+    }
+    setCloudBalanceBusy(provider);
+    try {
+      const preset =
+        provider === "bedrock"
+          ? { label: "AWS Bedrock", endpoint: "https://bedrock-runtime.us-east-1.amazonaws.com" }
+          : { label: "Google Cloud Credits", endpoint: "https://console.cloud.google.com/billing/credits" };
+      const updated = await bridge.saveWalletEntry(preset.label, preset.endpoint, "");
+      const created =
+        (updated.config.walletEntries ?? []).find((e) => e.endpoint === preset.endpoint) ?? {
+          id: preset.label.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          label: preset.label,
+          endpoint: preset.endpoint,
+          preview: "CLI / Billing",
+        };
+      onTab("wallet");
+      setPendingAnchor(`wallet.entry.${created.id}`);
+      if (provider === "vertex") {
+        setAiExtractEntry(created);
+      }
+    } catch (err) {
+      setCloudLoginFeedback({
+        provider,
+        started: false,
+        method: "error",
+        message: err instanceof Error ? err.message : String(err),
+        command: "",
+      });
+    } finally {
+      setCloudBalanceBusy(null);
+    }
+  };
+
+  const triggerCloudLogin = async (provider: "bedrock" | "vertex") => {
+    if (cloudLoginBusy) return;
+    setCloudLoginBusy(provider);
+    try {
+      const result = await bridge.startCloudLogin(provider);
+      setCloudLoginFeedback(result);
+      window.setTimeout(refreshCloudConnections, 2500);
+    } catch {
+      setCloudLoginFeedback({
+        provider,
+        started: false,
+        method: "error",
+        message: isItalian
+          ? "Impossibile avviare il login dal CLI locale."
+          : "Could not start the local CLI login.",
+        command: provider === "vertex" ? "gcloud auth application-default login" : "aws sso login",
+      });
+    } finally {
+      setCloudLoginBusy(null);
+    }
+  };
+
   const lanesByProvider = useMemo(
     () => new Map(snapshot.lanes.map((lane) => [lane.provider, lane])),
     [snapshot.lanes],
   );
+
+  const dynamicSearchItems = useMemo<DynamicSearchItem[]>(() => {
+    const entries = config.walletEntries ?? [];
+    return entries.map((entry) => ({
+      id: `wallet.entry.${entry.id}`,
+      tab: "wallet",
+      anchorId: `wallet.entry.${entry.id}`,
+      title: entry.label,
+      description: entry.endpoint,
+      keywords: [entry.id, entry.endpoint, "wallet", "portafoglio", "saldo", "api key"],
+    }));
+  }, [config.walletEntries]);
+
+  const handleSearchSelect = (hit: SettingsSearchHit) => {
+    if (hit.anchorId === "ai.level.free") setAiRequestedLevel("free");
+    else if (hit.anchorId === "ai.level.vault") setAiRequestedLevel("vault");
+    else if (hit.anchorId === "ai.level.local" || hit.anchorId === "ai.level.cloud") {
+      setAiRequestedLevel("local");
+    }
+    onTab(hit.tab);
+    setPendingAnchor(hit.anchorId);
+  };
 
   const languageOptions = [
     { value: "system", label: t("settings.language_system", "System") },
@@ -195,6 +518,28 @@ export function SettingsView({
     }
   };
 
+  const startWalletEdit = (id: string, label: string, endpoint: string) => {
+    setWalletError(null);
+    setEditingWalletId(id);
+    setWalletEditDraft({ label, endpoint, secret: "" });
+  };
+
+  const cancelWalletEdit = () => {
+    setEditingWalletId(null);
+    setWalletEditDraft({ label: "", endpoint: "", secret: "" });
+  };
+
+  const saveWalletEdit = async () => {
+    if (!editingWalletId) return;
+    setWalletError(null);
+    try {
+      await bridge.updateWalletEntry(editingWalletId, walletEditDraft.label, walletEditDraft.endpoint, walletEditDraft.secret);
+      cancelWalletEdit();
+    } catch (reason) {
+      setWalletError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
+
   const checkWalletEntry = async (id: string) => {
     setWalletChecking((current) => ({ ...current, [id]: true }));
     try {
@@ -206,13 +551,28 @@ export function SettingsView({
     }
   };
 
-  const walletBalanceView = (id: string): { text: string; title?: string } | null => {
+  const signInWallet = async (id: string) => {
+    setWalletError("");
+    try {
+      await bridge.signInWallet(id);
+    } catch (reason) {
+      setWalletError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
+
+  const walletBalanceView = (
+    id: string,
+  ): { text: string; title?: string; signIn?: boolean; pasteCredits?: boolean } | null => {
     if (walletChecking[id]) return { text: "…" };
     const live = snapshot.walletBalances?.[id];
     if (!live) return null;
+    if (live.signIn) return { text: "—", title: live.error, signIn: true };
     if (live.text) {
       const parts = [live.source, live.checkedAt].filter(Boolean);
       return { text: live.text, title: parts.length > 0 ? parts.join(" · ") : undefined };
+    }
+    if (live.error === "paste GCP credits" || live.error === "no AWS budget") {
+      return { text: "—", title: live.error, pasteCredits: true };
     }
     if (live.error) return { text: "—", title: live.error };
     return null;
@@ -220,6 +580,7 @@ export function SettingsView({
 
   const runCheck = async () => {
     setChecking(true);
+    setDownloadResult(null);
     try {
       await onCheckUpdate();
     } finally {
@@ -227,14 +588,29 @@ export function SettingsView({
     }
   };
 
-  const status = updateStatus;
-  const updateMessage = checking || status?.checking
-    ? t("update.checking", "Checking for updates…")
-    : status?.error
-      ? `${t("update.check_failed", "Could not check for updates")} · ${status.error}`
-      : status?.available
-        ? t("update.available", "Version %s is available", status.latestVersion)
-        : t("update.up_to_date", "You are on the latest version");
+  const runDownload = async () => {
+    setDownloadingUpdate(true);
+    try {
+      const result = await bridge.downloadUpdate();
+      setDownloadResult(result);
+    } finally {
+      setDownloadingUpdate(false);
+    }
+  };
+
+  const status = downloadResult ?? updateStatus;
+  const updateMessage =
+    checking || status?.checking
+      ? t("update.checking", "Checking for updates…")
+      : downloadingUpdate || status?.downloading
+        ? t("update.downloading", "Downloading %d%%", status?.progress ?? 0)
+        : status?.downloaded
+          ? `${t("update.downloaded", "Update downloaded")} · ${status.fileName ?? ""}`
+          : status?.error
+            ? `${t("update.check_failed", "Could not check for updates")} · ${status.error}`
+            : status?.available
+              ? t("update.available", "Version %s is available", status.latestVersion)
+              : t("update.up_to_date", "You are on the latest version");
 
   return (
     <div className="settings-view">
@@ -262,6 +638,7 @@ export function SettingsView({
             ["general", uiLabels(snapshot.effectiveLanguage).general],
             ["providers", uiLabels(snapshot.effectiveLanguage).providers],
             ["wallet", t("settings.tab.wallet", "Wallet")],
+            ["ai", "AI"],
             ["alerts", uiLabels(snapshot.effectiveLanguage).alerts],
             ["about", uiLabels(snapshot.effectiveLanguage).about],
           ] as Array<[SettingsTab, string]>
@@ -279,11 +656,17 @@ export function SettingsView({
         ))}
       </div>
 
+      <SettingsSearchBar
+        isItalian={isItalian}
+        dynamicItems={dynamicSearchItems}
+        onSelect={handleSearchSelect}
+      />
+
       <div className="settings-body">
         {tab === "general" && (
           <>
-            <Section title={t("settings.group.display", "DISPLAY · LANGUAGE")}>
-              <SettingRow label={t("settings.language", "Language")}>
+            <Section title={t("settings.group.display", "DISPLAY · LANGUAGE")} anchorId="general.display">
+              <SettingRow label={t("settings.language", "Language")} anchorId="general.language">
                 <SelectField
                   value={config.language}
                   options={languageOptions}
@@ -291,7 +674,7 @@ export function SettingsView({
                   ariaLabel={t("settings.language", "Language")}
                 />
               </SettingRow>
-              <SettingRow label={t("settings.datetime", "Date / time")}>
+              <SettingRow label={t("settings.datetime", "Date / time")} anchorId="general.datetime">
                 <SelectField
                   value={config.dateTimeFormat}
                   options={dateTimeOptions}
@@ -299,7 +682,7 @@ export function SettingsView({
                   ariaLabel={t("settings.datetime", "Date / time")}
                 />
               </SettingRow>
-              <SettingRow label={t("settings.theme", "Theme")}>
+              <SettingRow label={t("settings.theme", "Theme")} anchorId="general.theme">
                 <Segmented
                   value={config.theme}
                   ariaLabel={t("settings.theme", "Theme")}
@@ -311,7 +694,7 @@ export function SettingsView({
                   onChange={(value) => onConfig({ theme: value })}
                 />
               </SettingRow>
-              <SettingRow label={t("settings.usage_mode", "Display method")}>
+              <SettingRow label={t("settings.usage_mode", "Display method")} anchorId="general.barStyle">
                 <Segmented
                   value={config.usageMode}
                   ariaLabel={t("settings.usage_mode", "Display method")}
@@ -322,7 +705,7 @@ export function SettingsView({
                   onChange={(value) => onConfig({ usageMode: value })}
                 />
               </SettingRow>
-              <SettingRow label={t("settings.refresh_interval", "Refresh interval")}>
+              <SettingRow label={t("settings.refresh_interval", "Refresh interval")} anchorId="general.refresh">
                 <SelectField
                   value={config.refreshSeconds}
                   options={[
@@ -340,15 +723,15 @@ export function SettingsView({
               </SettingRow>
             </Section>
 
-            <Section title={t("settings.group.behavior", "GENERAL BEHAVIOR")}>
-              <SettingRow label={t("settings.always_on_top", "Always on top")}>
+            <Section title={t("settings.group.behavior", "GENERAL BEHAVIOR")} anchorId="general.behavior">
+              <SettingRow label={t("settings.always_on_top", "Always on top")} anchorId="general.pace">
                 <Toggle
                   label={t("settings.always_on_top", "Always on top")}
                   checked={config.alwaysOnTop}
                   onChange={(value) => onConfig({ alwaysOnTop: value })}
                 />
               </SettingRow>
-              <SettingRow label={t("settings.auto_start", "Start with Windows")}>
+              <SettingRow label={t("settings.auto_start", "Start with Windows")} anchorId="general.launchAtLogin">
                 <Toggle
                   label={t("settings.auto_start", "Start with Windows")}
                   checked={config.autoStart}
@@ -362,7 +745,7 @@ export function SettingsView({
                   onChange={(value) => onConfig({ startMinimized: value })}
                 />
               </SettingRow>
-              <SettingRow label={t("settings.show_in_taskbar", "Show in taskbar")}>
+              <SettingRow label={t("settings.show_in_taskbar", "Show in taskbar")} anchorId="general.menubar">
                 <Toggle
                   label={t("settings.show_in_taskbar", "Show in taskbar")}
                   checked={config.showInTaskbar}
@@ -383,7 +766,7 @@ export function SettingsView({
                   onChange={(value) => onConfig({ nanoVertical: value })}
                 />
               </SettingRow>
-              <SettingRow label={uiLabels(snapshot.effectiveLanguage).size}>
+              <SettingRow label={uiLabels(snapshot.effectiveLanguage).size} anchorId="general.displayMode">
                 <Segmented
                   value={config.displayMode}
                   ariaLabel={uiLabels(snapshot.effectiveLanguage).size}
@@ -397,12 +780,66 @@ export function SettingsView({
                 />
               </SettingRow>
             </Section>
+
+            <Section
+              anchorId="general.remote"
+              title={t("settings.web_title", "Remote web")}
+              hint={t(
+                "settings.web_hint",
+                "Open this address on your phone and enter the access key. After signing in, enable Face ID / Touch ID with the button in the app. Keep Tailscale Funnel active to reach it from outside home.",
+              )}
+            >
+              <WebRemoteWizard
+                t={t}
+                tailscale={tailscale}
+                busyAction={tailscaleAction}
+                failed={tailscaleFailed}
+                onAction={runTailscaleAction}
+                onOpenURL={onOpenURL}
+              />
+              <SettingRow label={t("settings.web_url", "Address")} stacked>
+                <div className="web-access-row">
+                  <input
+                    className="text-input web-access-value"
+                    type="text"
+                    readOnly
+                    value={tailscale?.url || (webAccess ? webAccess.url || webAccess.localURL : "…")}
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                  {webAccess && !tailscale?.url && !webAccess.url && (
+                    <span className="web-access-note">
+                      Tailscale · {t("status.disconnected", "Not connected")}
+                    </span>
+                  )}
+                </div>
+              </SettingRow>
+              <SettingRow label={t("settings.web_key", "Access key")} stacked>
+                <input
+                  className="text-input web-access-value"
+                  type="text"
+                  readOnly
+                  value={webAccess ? webAccess.key : "…"}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+              </SettingRow>
+              <div className="web-reset-row">
+                <GhostButton
+                  disabled={tailscaleAction !== null}
+                  onClick={() => runTailscaleAction("restart")}
+                >
+                  {t("settings.web_restart", "Restart procedure")}
+                </GhostButton>
+                <GhostButton tone="accent" onClick={onOpenOnboarding}>
+                  {isItalian ? "Riapri guida primo avvio" : "First-run guide"}
+                </GhostButton>
+              </div>
+            </Section>
           </>
         )}
 
         {tab === "providers" && (
           <>
-            <Section title={t("settings.group.usage", "PROVIDER DISPLAY · USAGE")}>
+            <Section title={t("settings.group.usage", "PROVIDER DISPLAY · USAGE")} anchorId="providers.usage">
               <SettingRow label={t("settings.show_claude", "Show Claude")}>
                 <Toggle
                   label={t("settings.show_claude", "Show Claude")}
@@ -584,7 +1021,7 @@ export function SettingsView({
               </SettingRow>
             </Section>
 
-            <Section title={labels.order} hint={labels.orderHint}>
+            <Section title={labels.order} hint={labels.orderHint} anchorId="providers.order">
               <div className="lane-order-list">
                 {(config.laneOrder ?? []).map((id, index) => (
                   <div className="lane-order-row" key={id}>
@@ -612,12 +1049,12 @@ export function SettingsView({
               </div>
             </Section>
 
-            <Section title={t("settings.group.connections", "CONNECTIONS")}>
+            <Section title={t("settings.group.connections", "CONNECTIONS")} anchorId="providers.connections">
               {(["claude", "codex", "antigravity", "grok", "opencode", "tokenharbor", "sideren", "opendesign"] as const).map((key) => {
                 const lane = lanesByProvider.get(key);
                 const methods = lane?.connection.supportedMethods ?? ["cli", "auth"];
                 return (
-                  <SettingRow key={key} label={providerName(key)}>
+                  <SettingRow key={key} label={providerName(key)} anchorId={`providers.conn.${key}`}>
                     <div className="account-row-actions">
                       <Segmented
                         compact
@@ -653,9 +1090,167 @@ export function SettingsView({
                   </SettingRow>
                 );
               })}
+              {(["bedrock", "vertex"] as const).map((cloudKey) => {
+                const info = cloudConnections.find((item) => item.provider === cloudKey);
+                const isBedrock = cloudKey === "bedrock";
+                const label = isBedrock ? "AWS Bedrock" : "Google Vertex AI";
+                const hint = info?.connected
+                  ? info.account
+                    ? `${info.authMethod} · ${info.account}${info.region ? ` · ${info.region}` : ""}`
+                    : info.detail || info.authMethod
+                  : info && !info.cliFound
+                    ? isItalian
+                      ? isBedrock
+                        ? "Installa AWS CLI oppure usa AWS_BEARER_TOKEN_BEDROCK"
+                        : "Installa gcloud CLI oppure usa VERTEX_API_KEY"
+                      : isBedrock
+                        ? "Install AWS CLI or set AWS_BEARER_TOKEN_BEDROCK"
+                        : "Install gcloud CLI or set VERTEX_API_KEY"
+                    : isBedrock
+                      ? "AWS CLI / SSO"
+                      : "gcloud OAuth (ADC)";
+                const busy = cloudLoginBusy === cloudKey;
+                const walletEntry = findCloudWalletEntry(cloudKey);
+                const walletBal = walletEntry ? snapshot.walletBalances?.[walletEntry.id] : undefined;
+                const balanceBusy = cloudBalanceBusy === cloudKey;
+                return (
+                  <SettingRow
+                    key={cloudKey}
+                    label={label}
+                    hint={hint}
+                    anchorId={`providers.conn.${cloudKey}`}
+                  >
+                    <div className="qv-cloud-conn-controls">
+                      <span className={`qv-cloud-conn-pill ${info?.connected ? "is-connected" : ""}`}>
+                        <span className="qv-cloud-conn-dot" aria-hidden="true" />
+                        {info?.connected
+                          ? isItalian
+                            ? "Connesso"
+                            : "Connected"
+                          : info && !info.cliFound
+                            ? isItalian
+                              ? "CLI assente"
+                              : "No CLI"
+                            : isBedrock
+                              ? "SSO / CLI"
+                              : "OAuth"}
+                      </span>
+                      <button
+                        type="button"
+                        className="qv-cloud-conn-btn is-balance"
+                        disabled={balanceBusy}
+                        title={
+                          walletEntry
+                            ? isItalian
+                              ? "Apri o aggiorna il saldo nel Portafoglio"
+                              : "Open or update balance in Wallet"
+                            : isItalian
+                              ? isBedrock
+                                ? "Aggiungi AWS al Portafoglio (legge in automatico AWS Credits e Budgets via CLI)"
+                                : "Aggiungi Google Cloud Credits al Portafoglio e somma tutti i crediti"
+                              : isBedrock
+                                ? "Add AWS to Wallet (auto-reads AWS Credits & Budgets via CLI)"
+                                : "Add Google Cloud Credits to Wallet and sum all active credits"
+                        }
+                        onClick={() => void addOrOpenCloudBalance(cloudKey)}
+                      >
+                        {balanceBusy
+                          ? "…"
+                          : walletBal?.text
+                            ? walletBal.text
+                            : walletEntry
+                              ? isItalian
+                                ? isBedrock
+                                  ? "Saldo"
+                                  : "Incolla crediti"
+                                : isBedrock
+                                  ? "Balance"
+                                  : "Paste credits"
+                              : isItalian
+                                ? "+ Saldo"
+                                : "+ Balance"}
+                      </button>
+                      {info && !info.cliFound ? (
+                        <button
+                          type="button"
+                          className="qv-cloud-conn-btn"
+                          onClick={() => onOpenURL(info.installUrl)}
+                        >
+                          {isItalian ? "Installa CLI ↗" : "Install CLI ↗"}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="qv-cloud-conn-btn"
+                          disabled={busy}
+                          onClick={() => void triggerCloudLogin(cloudKey)}
+                        >
+                          {busy
+                            ? isItalian
+                              ? "Apro…"
+                              : "Opening…"
+                            : info?.connected
+                              ? isItalian
+                                ? "Riautentica"
+                                : "Re-auth"
+                              : isBedrock
+                                ? info?.ssoConfigured
+                                  ? "SSO Login"
+                                  : "AWS Login"
+                                : "OAuth Login"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="qv-cloud-conn-btn"
+                        title={isItalian ? "Configura regione / progetto in AI" : "Configure region / project in AI"}
+                        onClick={() => {
+                          setAiRequestedLevel("local");
+                          onTab("ai");
+                          setPendingAnchor("ai.level.cloud");
+                        }}
+                      >
+                        {isItalian ? "Configura" : "Configure"}
+                      </button>
+                    </div>
+                  </SettingRow>
+                );
+              })}
+              {cloudLoginFeedback && (
+                <div className="qv-cloud-conn-feedback" role="status">
+                  <span>
+                    {cloudLoginFeedback.message}
+                    {cloudLoginFeedback.command &&
+                      !cloudLoginFeedback.message.includes(cloudLoginFeedback.command) && (
+                        <>
+                          {" "}
+                          <code>{cloudLoginFeedback.command}</code>
+                        </>
+                      )}
+                  </span>
+                  <div className="qv-cloud-conn-controls">
+                    {cloudLoginFeedback.installUrl && (
+                      <button
+                        type="button"
+                        className="qv-cloud-conn-btn"
+                        onClick={() => onOpenURL(cloudLoginFeedback.installUrl!)}
+                      >
+                        {isItalian ? "Guida installazione ↗" : "Install guide ↗"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="qv-cloud-conn-btn"
+                      onClick={() => refreshCloudConnections()}
+                    >
+                      {isItalian ? "Verifica stato" : "Check status"}
+                    </button>
+                  </div>
+                </div>
+              )}
             </Section>
 
-            <Section title={labels.colors}>
+            <Section title={labels.colors} anchorId="providers.colors">
               {PROVIDER_COLOR_KEYS.map((key) => (
                 <div className="color-setting" key={key}>
                   <SettingRow
@@ -685,19 +1280,22 @@ export function SettingsView({
 
         {tab === "wallet" && (
           <Section
+            anchorId="wallet.section"
             title={t("settings.group.wallet", "WALLET · API KEYS")}
             hint={t(
               "settings.wallet_hint",
               "Keys stay in the system keychain; the settings file only keeps the identifier and the endpoint.",
             )}
           >
+            <div data-qv-setting="wallet.list">
             {(config.walletEntries ?? []).length === 0 ? (
               <EmptyNote>{t("settings.wallet_empty", "No saved keys yet.")}</EmptyNote>
             ) : (
               (config.walletEntries ?? []).map((entry) => {
                 const balance = walletBalanceView(entry.id);
                 return (
-                <div className="wallet-entry" key={entry.id}>
+                <Fragment key={entry.id}>
+                <div className="wallet-entry" data-qv-setting={`wallet.entry.${entry.id}`}>
                   <span
                     className="wallet-entry-icon"
                     aria-hidden="true"
@@ -710,14 +1308,74 @@ export function SettingsView({
                     <span className="wallet-entry-endpoint">{entry.endpoint}</span>
                   </div>
                   <span className="wallet-entry-preview">{entry.preview || "••••"}</span>
-                  {balance && (
+                  {balance && !balance.signIn && !balance.pasteCredits && (
                     <span
                       className={`wallet-entry-balance${balance.text === "—" || balance.text === "…" ? " is-muted" : ""}`}
                       title={balance.title}
                     >
                       {balance.text}
+                      {snapshot.walletBalances?.[entry.id]?.source === "ai-verified" && (
+                        <span className="qv-wallet-ai-tag" title={isItalian ? "Saldo verificato con AI" : "AI-verified balance"}>
+                          AI
+                        </span>
+                      )}
                     </span>
                   )}
+                  {balance?.pasteCredits && (
+                    <button
+                      type="button"
+                      className="wallet-signin-btn"
+                      aria-label={`${entry.label} · ${isItalian ? "Incolla crediti" : "Paste credits"}`}
+                      onClick={() => setAiExtractEntry(entry)}
+                    >
+                      {isItalian ? "Incolla crediti" : "Paste credits"}
+                    </button>
+                  )}
+                  {balance?.signIn && (
+                    <button
+                      type="button"
+                      className="wallet-signin-btn"
+                      aria-label={`${entry.label} · ${t("connection.sign_in", "Sign in")}`}
+                      onClick={() => void signInWallet(entry.id)}
+                    >
+                      {t("connection.sign_in", "Sign in")}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="account-remove"
+                    title={isItalian ? "Estrai saldo con AI" : "Extract balance with AI"}
+                    aria-label={`${entry.label} · ${isItalian ? "Estrai saldo con AI" : "Extract balance with AI"}`}
+                    onClick={() => setAiExtractEntry((current) => (current?.id === entry.id ? null : entry))}
+                  >
+                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                      <path
+                        d="M8 1.6l1.3 3.7 3.7 1.3-3.7 1.3L8 11.6 6.7 7.9 3 6.6l3.7-1.3L8 1.6zM12.3 10.6l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6.6-1.5z"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.2"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="account-remove"
+                    title={t("settings.wallet_edit", "Edit key")}
+                    aria-label={`${entry.label} · ${t("settings.wallet_edit", "Edit key")}`}
+                    onClick={() => startWalletEdit(entry.id, entry.label, entry.endpoint)}
+                  >
+                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                      <path
+                        d="M11.2 2.6l2.2 2.2-7.9 7.9-2.7.5.5-2.7 7.9-7.9z"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
                   <button
                     type="button"
                     className="account-remove"
@@ -773,10 +1431,94 @@ export function SettingsView({
                     </svg>
                   </button>
                 </div>
+                {snapshot.walletBalances?.[entry.id]?.proposal && (() => {
+                  const proposal = snapshot.walletBalances![entry.id].proposal!;
+                  const reasonText =
+                    proposal.reason === "api-schema-changed"
+                      ? isItalian ? "API saldo cambiata" : "Balance API changed"
+                      : isItalian ? "Layout pagina cambiato" : "Page layout changed";
+                  return (
+                    <div className="qv-wallet-proposal" role="status">
+                      <div className="qv-wallet-proposal-copy">
+                        <span className="qv-wallet-proposal-badge">AI</span>
+                        <span className="qv-wallet-proposal-text">
+                          {reasonText} ·{" "}
+                          {isItalian ? "proposta" : "proposed"}{" "}
+                          <strong>{proposal.text}</strong>
+                          {proposal.modelUsed ? (
+                            <span className="qv-wallet-proposal-meta"> ({proposal.modelUsed})</span>
+                          ) : null}
+                        </span>
+                      </div>
+                      <div className="qv-wallet-proposal-actions">
+                        <button
+                          type="button"
+                          className="qv-proposal-btn is-confirm"
+                          onClick={() => void bridge.saveConfirmedWalletBalance(entry.id, proposal.amount, proposal.currency)}
+                        >
+                          {isItalian ? "Conferma" : "Confirm"}
+                        </button>
+                        <button
+                          type="button"
+                          className="qv-proposal-btn"
+                          onClick={() => setAiExtractEntry(entry)}
+                        >
+                          {isItalian ? "Rivedi" : "Review"}
+                        </button>
+                        <button
+                          type="button"
+                          className="qv-proposal-btn is-dismiss"
+                          onClick={() => void bridge.dismissWalletBalanceProposal(entry.id)}
+                        >
+                          {isItalian ? "Ignora" : "Dismiss"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
+                {editingWalletId === entry.id && (
+                  <div className="wallet-edit">
+                    <input
+                      className="text-input"
+                      type="text"
+                      placeholder={t("settings.wallet_label", "Identifier")}
+                      value={walletEditDraft.label}
+                      onChange={(event) => setWalletEditDraft({ ...walletEditDraft, label: event.target.value })}
+                    />
+                    <input
+                      className="text-input"
+                      type="text"
+                      spellCheck={false}
+                      placeholder={t("settings.wallet_endpoint", "Endpoint URL")}
+                      value={walletEditDraft.endpoint}
+                      onChange={(event) => setWalletEditDraft({ ...walletEditDraft, endpoint: event.target.value })}
+                    />
+                    <input
+                      className="text-input"
+                      type="password"
+                      autoComplete="off"
+                      placeholder={entry.preview ? `${t("settings.wallet_key", "API key")} · ${entry.preview}` : t("settings.wallet_key", "API key")}
+                      value={walletEditDraft.secret}
+                      onChange={(event) => setWalletEditDraft({ ...walletEditDraft, secret: event.target.value })}
+                    />
+                    <div className="wallet-edit-actions">
+                      <GhostButton onClick={cancelWalletEdit}>{t("action.cancel", "Cancel")}</GhostButton>
+                      <GhostButton
+                        tone="accent"
+                        disabled={!walletEditDraft.label.trim() || !walletEditDraft.endpoint.trim()}
+                        onClick={() => void saveWalletEdit()}
+                      >
+                        {t("action.save", "Save")}
+                      </GhostButton>
+                    </div>
+                  </div>
+                )}
+                </Fragment>
                 );
               })
             )}
-            <div className="wallet-add">
+            </div>
+            <div className="wallet-add" data-qv-setting="wallet.add">
               <input
                 className="text-input"
                 type="text"
@@ -809,19 +1551,43 @@ export function SettingsView({
               </GhostButton>
             </div>
             {walletError && <p className="wallet-error">{walletError}</p>}
+            {aiExtractEntry && (
+              <AIBalanceModal
+                entry={aiExtractEntry}
+                aiEnabled={Boolean(config.aiEnabled)}
+                hasAIBalance={snapshot.walletBalances?.[aiExtractEntry.id]?.source === "ai-verified"}
+                initialProposal={snapshot.walletBalances?.[aiExtractEntry.id]?.proposal}
+                isItalian={isItalian}
+                onOpenURL={onOpenURL}
+                onClose={() => setAiExtractEntry(null)}
+                onGoToAISettings={() => {
+                  setAiExtractEntry(null);
+                  onTab("ai");
+                }}
+              />
+            )}
           </Section>
         )}
 
+        {tab === "ai" && (
+          <AISettingsTab
+            snapshot={snapshot}
+            onConfig={onConfig}
+            onOpenURL={onOpenURL}
+            requestedLevel={aiRequestedLevel}
+          />
+        )}
+
         {tab === "alerts" && (
-          <Section title={t("settings.warnings", "Usage alerts")}>
-            <SettingRow label={t("settings.warnings", "Usage alerts")}>
+          <Section title={t("settings.warnings", "Usage alerts")} anchorId="alerts.section">
+            <SettingRow label={t("settings.warnings", "Usage alerts")} anchorId="alerts.notifications">
               <Toggle
                 label={t("settings.warnings", "Usage alerts")}
                 checked={config.warningsEnabled}
                 onChange={(value) => onConfig({ warningsEnabled: value })}
               />
             </SettingRow>
-            <SettingRow label={t("settings.warning_threshold", "Warning threshold")}>
+            <SettingRow label={t("settings.warning_threshold", "Warning threshold")} anchorId="alerts.threshold">
               <NumberStepper
                 value={config.warningPercent}
                 min={1}
@@ -860,7 +1626,7 @@ export function SettingsView({
 
         {tab === "about" && (
           <>
-            <Section>
+            <Section anchorId="about.version">
               <div className="about-hero">
                 <span className="about-version">v{snapshot.appVersion}</span>
                 <span className="about-name">{t("app.title", "QuotaVault")}</span>
@@ -874,7 +1640,15 @@ export function SettingsView({
               </div>
               {status?.available && status.releaseURL && (
                 <div className="about-release">
-                  <GhostButton onClick={() => onOpenURL(status.releaseURL)}>
+                  <GhostButton
+                    onClick={() => void runDownload()}
+                    disabled={
+                      checking ||
+                      downloadingUpdate ||
+                      Boolean(status?.checking) ||
+                      Boolean(status?.downloading)
+                    }
+                  >
                     {t("action.update_now", "Update now")}
                   </GhostButton>
                   <span className="about-release-url">{status.releaseURL}</span>
@@ -913,7 +1687,36 @@ export function SettingsView({
                 </div>
               </Section>
             )}
-            <Section title={t("tray.quit", "Quit")}>
+            <Section title={isItalian ? "Guida rapida" : "Welcome guide"} anchorId="about.guide">
+              <SettingRow
+                anchorId="general.onboarding"
+                label={isItalian ? "Riapri guida introduttiva" : "Reopen setup guide"}
+                hint={
+                  isItalian
+                    ? "Mostra di nuovo i 5 passaggi guidati per configurare provider, Wallet e AI."
+                    : "Show the 5-step walkthrough for providers, Wallet and AI again."
+                }
+              >
+                <GhostButton onClick={onOpenOnboarding}>
+                  {isItalian ? "Apri guida" : "Open guide"}
+                </GhostButton>
+              </SettingRow>
+            </Section>
+            <Section title={isItalian ? "Crediti e licenza" : "Credits & License"} anchorId="about.credits">
+              <div className="setting-row is-stacked">
+                <div className="setting-copy">
+                  <span className="setting-label">
+                    {isItalian ? "Ispirato a QuotaDock (licenza MIT)" : "Inspired by QuotaDock (MIT License)"}
+                  </span>
+                  <span className="setting-hint">
+                    {isItalian
+                      ? "QuotaVault nasce per macOS ispirandosi a QuotaDock di jungdosa (MIT). Avvisi di copyright completi e licenze in LICENSE e THIRD_PARTY.md."
+                      : "QuotaVault for macOS is inspired by QuotaDock by jungdosa (MIT License). Full copyright notices and license texts are included in LICENSE and THIRD_PARTY.md."}
+                  </span>
+                </div>
+              </div>
+            </Section>
+            <Section title={t("tray.quit", "Quit")} anchorId="about.quit">
               <SettingRow label={t("tray.quit", "Quit")}>
                 <GhostButton tone="danger" onClick={onQuit}>
                   {t("tray.quit", "Quit")}

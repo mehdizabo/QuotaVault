@@ -206,6 +206,20 @@ function CellRow({
   const color = meterColor(row.severity, row.colorKey, config.warningColor, config.dangerColor, config.providerColors);
   const numberColor = severityColor(row.severity, config.warningColor, config.dangerColor);
   const unknown = row.usageUnknown;
+  const label = row.displayLabel || row.label;
+  if (cell.provider === "wallet") {
+    return (
+      <HoverTip
+        content={<TipLines title={`${cell.name} · ${label}`} lines={[]} />}
+        placement="top"
+      >
+        <div className="nano-row is-wallet">
+          <span className="nano-wallet-row">{label}</span>
+          {unknown && <span className="nano-percent">–</span>}
+        </div>
+      </HoverTip>
+    );
+  }
   return (
     <HoverTip
       content={

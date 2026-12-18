@@ -57,7 +57,13 @@ func isModulePath(match string) bool {
 
 // External URL matching is boundary-aware suffix matching, so allowing
 // github.com also allows its *.github.com subdomains.
-var officialDomains = []string{"anthropic.com", "claude.ai", "claude.com", "openai.com", "chatgpt.com", "google.com", "github.com", "x.ai", "opencode.ai", "tokenharbor.ai", "open-design.ai"}
+var officialDomains = []string{
+	"anthropic.com", "claude.ai", "claude.com", "openai.com", "chatgpt.com",
+	"google.com", "ai.google.dev", "github.com", "x.ai", "opencode.ai",
+	"tokenharbor.ai", "open-design.ai", "tailscale.com",
+	"openrouter.ai", "groq.com", "cerebras.ai", "mistral.ai", "nvidia.com",
+	"apps.apple.com", "aws.amazon.com",
+}
 var providerRequestHosts = map[string]struct{}{
 	"api.anthropic.com":   {},
 	"grok.com":            {},
@@ -92,6 +98,10 @@ var authWebNavigationDomains = []string{
 	"accounts.youtube.com",
 	"myaccount.google.com",
 	"oauth2.googleapis.com",
+	// Wallet services read through their website; github.com is one of their
+	// sign-in choices.
+	"codebyai.net",
+	"github.com",
 }
 
 // authWebFetchHosts are the exact hosts the hidden auth fetch may call. This
@@ -101,6 +111,7 @@ var authWebFetchHosts = map[string]struct{}{
 	"grok.com":               {},
 	"open-design.ai":         {},
 	"amr-api.open-design.ai": {},
+	"www.codebyai.net":       {},
 }
 
 // IsAllowedAuthWebNavigationURL gates where the visible sign-in WebView may
@@ -139,6 +150,15 @@ func IsAllowedAuthWebFetchURL(raw string) bool {
 	}
 	_, allowed := authWebFetchHosts[strings.ToLower(parsed.Hostname())]
 	return allowed
+}
+
+// IsSharedSignInCookieDomain reports whether a cookie may travel between
+// sign-in windows, so a Google account used once is offered again. Only
+// Google's: a service's own session stays in its profile, or two accounts of
+// the same service would mix.
+func IsSharedSignInCookieDomain(domain string) bool {
+	host := strings.ToLower(strings.TrimPrefix(domain, "."))
+	return host == "google.com" || strings.HasSuffix(host, ".google.com")
 }
 
 func IsAllowedExternalURL(raw string) bool {

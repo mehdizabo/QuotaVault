@@ -5,13 +5,15 @@ export function Section({
   title,
   children,
   hint,
+  anchorId,
 }: {
   title?: string;
   hint?: string;
+  anchorId?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="settings-section">
+    <section className="settings-section" data-qv-setting={anchorId}>
       {title && <h3 className="section-title">{title}</h3>}
       <div className="section-card">{children}</div>
       {hint && <p className="section-hint">{hint}</p>}
@@ -24,14 +26,16 @@ export function SettingRow({
   hint,
   children,
   stacked = false,
+  anchorId,
 }: {
   label: string;
   hint?: string;
+  anchorId?: string;
   children: ReactNode;
   stacked?: boolean;
 }) {
   return (
-    <div className={`setting-row ${stacked ? "is-stacked" : ""}`}>
+    <div className={`setting-row ${stacked ? "is-stacked" : ""}`} data-qv-setting={anchorId}>
       <div className="setting-copy">
         <span className="setting-label">{label}</span>
         {hint && <span className="setting-hint">{hint}</span>}

@@ -22,6 +22,11 @@ import (
 const (
 	CurrentSchemaVersion       = 8
 	MaxFileSize          int64 = 256 << 10
+
+	MinDetachedWidth  = 72
+	MinDetachedHeight = 72
+	MaxDetachedWidth  = 1200
+	MaxDetachedHeight = 900
 )
 
 // Language remains a distinct public string type so settings.json keeps its
@@ -143,7 +148,21 @@ type Config struct {
 	// wallet. The secrets themselves live in the OS keychain, never in this
 	// file.
 	WalletEntries []wallet.Entry `json:"walletEntries,omitempty"`
-	AutoStart     bool           `json:"autoStart"`
+	// WalletManualBalances stores user-confirmed balances (e.g. extracted with
+	// the optional AI helper and verified by the user) for providers that do
+	// not expose a standard billing API.
+	WalletManualBalances map[string]wallet.ManualBalance `json:"walletManualBalances,omitempty"`
+	// Optional local AI assistant settings. Always off by default; secrets
+	// remain inside the encrypted Wallet Vault.
+	AIEnabled           bool   `json:"aiEnabled,omitempty"`
+	AISourceKind        string `json:"aiSourceKind,omitempty"`
+	AIWalletEntryID     string `json:"aiWalletEntryId,omitempty"`
+	AIModel             string `json:"aiModel,omitempty"`
+	AIBedrockRegion     string `json:"aiBedrockRegion,omitempty"`
+	AIVertexProject     string `json:"aiVertexProject,omitempty"`
+	AIVertexLocation    string `json:"aiVertexLocation,omitempty"`
+	OnboardingCompleted bool   `json:"onboardingCompleted,omitempty"`
+	AutoStart           bool   `json:"autoStart"`
 	// StartMinimized controls whether a launch at Windows startup goes straight
 	// to the tray. It defaults to false: a widget the user asked to start with
 	// Windows should be on screen, and the old always-hidden behaviour left
@@ -158,9 +177,14 @@ type Config struct {
 	ShowInTaskbar    bool        `json:"showInTaskbar"`
 	PromoteTrayIcon  bool        `json:"promoteTrayIcon"`
 	DisplayMode      DisplayMode `json:"displayMode"`
-	WindowX          int         `json:"windowX,omitempty"`
-	WindowY          int         `json:"windowY,omitempty"`
-	WindowPositioned bool        `json:"windowPositioned,omitempty"`
+	WindowX            int  `json:"windowX,omitempty"`
+	WindowY            int  `json:"windowY,omitempty"`
+	WindowPositioned   bool `json:"windowPositioned,omitempty"`
+	DetachedX          int  `json:"detachedX,omitempty"`
+	DetachedY          int  `json:"detachedY,omitempty"`
+	DetachedPositioned bool `json:"detachedPositioned,omitempty"`
+	DetachedWidth      int  `json:"detachedWidth,omitempty"`
+	DetachedHeight     int  `json:"detachedHeight,omitempty"`
 }
 
 // Default provider hues follow the official brand-logo icons so the icon and
@@ -442,6 +466,71 @@ func (c Config) Validated() Config {
 		c.ConnectionMethods = nil
 	}
 	c.WalletEntries = wallet.NormalizeEntryList(c.WalletEntries)
+	if len(c.WalletManualBalances) > 0 {
+		validIDs := make(map[string]struct{}, len(c.WalletEntries))
+		for _, entry := range c.WalletEntries {
+			validIDs[entry.ID] = struct{}{}
+		}
+		cleaned := make(map[string]wallet.ManualBalance, len(c.WalletManualBalances))
+		for id, bal := range c.WalletManualBalances {
+			if _, ok := validIDs[id]; !ok {
+				continue
+			}
+			cur := strings.ToUpper(strings.TrimSpace(bal.Currency))
+			if cur == "" {
+				cur = "USD"
+			}
+			if len(cur) > 10 {
+				cur = cur[:10]
+			}
+			src := strings.TrimSpace(bal.Source)
+			if src == "" {
+				src = "ai-verified"
+			}
+			cleaned[id] = wallet.ManualBalance{
+				Amount:    bal.Amount,
+				Currency:  cur,
+				Source:    src,
+				UpdatedAt: strings.TrimSpace(bal.UpdatedAt),
+			}
+		}
+		if len(cleaned) == 0 {
+			cleaned = nil
+		}
+		c.WalletManualBalances = cleaned
+	} else {
+		c.WalletManualBalances = nil
+	}
+	switch strings.TrimSpace(c.AISourceKind) {
+	case "", "vault", "ollama", "cli-claude", "cli-codex", "cli-opencode", "bedrock", "vertex":
+		c.AISourceKind = strings.TrimSpace(c.AISourceKind)
+	default:
+		c.AISourceKind = ""
+	}
+	c.AIWalletEntryID = strings.TrimSpace(c.AIWalletEntryID)
+	c.AIModel = strings.TrimSpace(c.AIModel)
+	if len(c.AIModel) > 160 {
+		c.AIModel = c.AIModel[:160]
+	}
+	c.AIBedrockRegion = strings.TrimSpace(c.AIBedrockRegion)
+	if len(c.AIBedrockRegion) > 40 {
+		c.AIBedrockRegion = c.AIBedrockRegion[:40]
+	}
+	c.AIVertexProject = strings.TrimSpace(c.AIVertexProject)
+	if len(c.AIVertexProject) > 120 {
+		c.AIVertexProject = c.AIVertexProject[:120]
+	}
+	c.AIVertexLocation = strings.TrimSpace(c.AIVertexLocation)
+	if len(c.AIVertexLocation) > 40 {
+		c.AIVertexLocation = c.AIVertexLocation[:40]
+	}
+	if c.DetachedWidth > 0 && c.DetachedHeight > 0 {
+		c.DetachedWidth = security.ClampInt(c.DetachedWidth, MinDetachedWidth, MaxDetachedWidth)
+		c.DetachedHeight = security.ClampInt(c.DetachedHeight, MinDetachedHeight, MaxDetachedHeight)
+	} else {
+		c.DetachedWidth = 0
+		c.DetachedHeight = 0
+	}
 	return c
 }
 

@@ -1,11 +1,41 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { bridge } from "../api/bridge";
 import { useQuotaVault } from "../hooks/useQuotaVault";
 import { useTheme } from "../hooks/useTheme";
 import { makeTranslator } from "../i18n";
-import type { AppSnapshot, UsageRowDTO } from "../types/quotavault";
+import type { AppSnapshot, LaneDTO, UsageRowDTO, WalletBalanceDTO } from "../types/quotavault";
 import { ConcentricRings, extractRings } from "./ConcentricRings";
 import { AppMark, ProviderIcon, useProviderSvgs } from "./ProviderIcon";
+import "../styles/popover-wallet.css";
+
+const WALLET_TILE_COLORS = ["blue", "violet", "teal", "orange", "green", "indigo", "cyan", "amber", "purple", "emerald", "sky", "red"];
+
+function walletTileColor(id: string): string {
+  let hash = 0;
+  for (const character of id) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  return WALLET_TILE_COLORS[hash % WALLET_TILE_COLORS.length];
+}
+
+function formatWalletAmount(amount: number, currency: string): string {
+  const decimals = amount > 0 && amount < 0.01 ? 4 : 2;
+  if (!currency || currency === "USD") return `$${amount.toFixed(decimals)}`;
+  return `${amount.toFixed(decimals)} ${currency}`;
+}
+
+function walletTotalLabel(entries: { id: string }[], walletLane: LaneDTO | undefined, balances: Record<string, WalletBalanceDTO> | undefined): string {
+  const credits = walletLane?.credits;
+  if (credits?.show && credits.balanceText) return credits.balanceText;
+  const sums = new Map<string, number>();
+  for (const entry of entries) {
+    const balance = balances?.[entry.id];
+    if (!balance || balance.error || typeof balance.amount !== "number" || !Number.isFinite(balance.amount)) continue;
+    const currency = balance.currency || "USD";
+    sums.set(currency, (sums.get(currency) ?? 0) + balance.amount);
+  }
+  if (sums.size === 0) return "—";
+  return [...sums.entries()].map(([currency, amount]) => formatWalletAmount(amount, currency)).join(" · ");
+}
 
 interface PopoverCard {
   key: string;
@@ -41,6 +71,7 @@ function buildPopoverCards(snapshot: AppSnapshot): {
   };
 
   for (const lane of lanes) {
+    if (lane.provider === "wallet") continue;
     if (!lane.visible) continue;
     const id = lane.provider;
     if (id === "antigravity") {
@@ -88,7 +119,10 @@ function buildPopoverCards(snapshot: AppSnapshot): {
 
 export function TrayPopover() {
   const state = useQuotaVault();
-  const { snapshot, busy, rebuildStatus } = state;
+  const { snapshot, busy, rebuildStatus, updateStatus } = state;
+  const [updating, setUpdating] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [walletOpen, setWalletOpen] = useState(false);
   const svgs = useProviderSvgs();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const theme = useTheme(snapshot?.config.theme ?? "system");
@@ -143,7 +177,19 @@ export function TrayPopover() {
       window.clearTimeout(timer);
       observer.disconnect();
     };
-  }, [width, snapshot, rebuildStatus]);
+  }, [width, snapshot, rebuildStatus, updateStatus, updating, checked, walletOpen]);
+
+  const runDownload = async () => {
+    setUpdating(true);
+    try {
+      await state.downloadUpdate();
+    } catch {
+      // The status DTO carries the error; keep the footer usable.
+    } finally {
+      setUpdating(false);
+      setChecked(true);
+    }
+  };
 
   if (!snapshot) {
     return (
@@ -165,6 +211,25 @@ export function TrayPopover() {
     snapshot.config.usageMode === "remaining"
       ? t("settings.usage_remaining", "Remaining")
       : t("settings.usage_used", "Used");
+
+  const walletEntries = snapshot.config.walletEntries ?? [];
+  const walletLane = snapshot.lanes.find((lane) => lane.provider === "wallet");
+  const walletTotal = walletTotalLabel(walletEntries, walletLane, snapshot.walletBalances);
+
+  const downloading = Boolean(updateStatus?.downloading);
+  const releaseStatus = updating
+    ? downloading
+      ? t("update.downloading", "Downloading %d%%", updateStatus?.progress ?? 0)
+      : t("update.checking", "Checking for updates…")
+    : updateStatus?.error
+      ? `${t("update.check_failed", "Could not check for updates")} · ${updateStatus.error}`
+      : updateStatus?.downloaded
+        ? `${t("update.downloaded", "Update downloaded")} · ${updateStatus.fileName ?? ""}`
+        : updateStatus?.available
+          ? t("update.available", "Version %s is available", updateStatus.latestVersion)
+          : checked
+            ? t("update.up_to_date", "You are on the latest version")
+            : "";
 
   return (
     <div
@@ -220,6 +285,9 @@ export function TrayPopover() {
                 rows={card.rows}
                 config={snapshot.config}
                 svgs={svgs}
+                onDetach={() => void bridge.detach("provider", card.key)}
+                detachLabel={t("action.detach", "Detach")}
+                isDetached={snapshot.detached?.some((item) => item.kind === "provider" && item.id === card.key)}
               />
             ))}
           </div>
@@ -233,6 +301,79 @@ export function TrayPopover() {
             >
               {t("tray.show", "Open QuotaVault")}
             </button>
+          </div>
+        )}
+
+        {walletEntries.length > 0 && (
+          <div className="popover-wallet">
+            <button
+              type="button"
+              className={`popover-wallet-pill ${walletOpen ? "is-open" : ""}`}
+              onClick={() => setWalletOpen((open) => !open)}
+              aria-expanded={walletOpen}
+            >
+              <svg viewBox="0 0 16 16" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2 5.2A1.2 1.2 0 0 1 3.2 4h8.4A1.4 1.4 0 0 1 13 5.4v5.4a1.2 1.2 0 0 1-1.2 1.2H3.2A1.2 1.2 0 0 1 2 10.8V5.2z" />
+                <path d="M13 6.8h-2.6a1.5 1.5 0 0 0 0 3H13" />
+              </svg>
+              <span className="popover-wallet-label">{t("settings.tab.wallet", "Wallet")}</span>
+              <span className="popover-wallet-total">{walletTotal}</span>
+              <svg className="popover-wallet-chevron" viewBox="0 0 16 16" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 6l4 4 4-4" />
+              </svg>
+            </button>
+            {walletOpen && (
+              <div className="popover-wallet-list">
+                {walletEntries.map((entry) => {
+                  const balance = snapshot.walletBalances?.[entry.id];
+                  const balanceText = balance?.text || "—";
+                  const muted = balanceText === "—" || Boolean(balance?.error);
+                  const isDetached = snapshot.detached?.some((item) => item.kind === "wallet" && item.id === entry.id);
+                  return (
+                    <div key={entry.id} className={`wallet-row ${isDetached ? "is-detached" : ""}`}>
+                      <span
+                        className="wallet-row-tile"
+                        aria-hidden="true"
+                        style={{ "--tile": `var(--qv-palette-${walletTileColor(entry.id)})` } as CSSProperties}
+                      >
+                        {entry.label.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="wallet-row-label" title={entry.label}>{entry.label}</span>
+                      {balance?.signIn ? (
+                        <button
+                          type="button"
+                          className="wallet-signin-btn"
+                          aria-label={`${entry.label} · ${t("connection.sign_in", "Sign in")}`}
+                          onClick={() => void bridge.signInWallet(entry.id).catch(() => undefined)}
+                        >
+                          {t("connection.sign_in", "Sign in")}
+                        </button>
+                      ) : (
+                        <span
+                          className={`wallet-row-balance ${muted ? "is-muted" : ""}`}
+                          title={balance?.error || balance?.source}
+                        >
+                          {balanceText}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="wallet-detach-btn"
+                        title={`${entry.label} · ${t("action.detach", "Detach")}`}
+                        aria-label={`${entry.label} · ${t("action.detach", "Detach")}`}
+                        onClick={() => void bridge.detach("wallet", entry.id)}
+                      >
+                        <svg viewBox="0 0 16 16" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M9.5 2.5h4v4" />
+                          <path d="M13.5 2.5L7.5 8.5" />
+                          <path d="M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" />
+                        </svg>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -254,7 +395,7 @@ export function TrayPopover() {
         )}
       </div>
 
-      {snapshot.devMode && (
+      {snapshot.devMode ? (
         <footer className="popover-devbar">
           <div className="popover-devbar-row">
             <span className="popover-dev-tag">LIVE DEV</span>
@@ -282,6 +423,25 @@ export function TrayPopover() {
           {rebuildStatus && (rebuildStatus.running || rebuildStatus.error) && (
             <div className={`popover-dev-status ${rebuildStatus.error ? "is-error" : ""}`}>
               {rebuildStatus.error ? rebuildStatus.error : rebuildStatus.message}
+            </div>
+          )}
+        </footer>
+      ) : (
+        <footer className="popover-releasebar">
+          <div className="popover-releasebar-row">
+            <span className="popover-release-version">v{snapshot.appVersion}</span>
+            <button
+              type="button"
+              className="popover-dev-btn is-accent"
+              onClick={() => void runDownload()}
+              disabled={updating || downloading || Boolean(updateStatus?.checking)}
+            >
+              {t("action.update", "Update")}
+            </button>
+          </div>
+          {releaseStatus && (
+            <div className={`popover-dev-status ${updateStatus?.error ? "is-error" : ""}`}>
+              {releaseStatus}
             </div>
           )}
         </footer>

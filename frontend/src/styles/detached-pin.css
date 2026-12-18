@@ -1,0 +1,200 @@
+/* Detached pinned window (#pin): one or more quota rings on a translucent plate. */
+
+html:has(.pin-shell),
+body:has(.pin-shell) {
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  overflow: hidden;
+}
+
+body:has(.pin-shell) #root {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+
+.pin-shell {
+  --wails-draggable: drag;
+  --custom-contextmenu: detached;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.pin-bubble {
+  --qv-icon-color: #f4f7fb;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pin-label-gap, 4px);
+  padding: var(--pin-pad-y, 8px) var(--pin-pad-x, 6px);
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: rgba(16, 19, 26, 0.9);
+  border: none;
+  box-shadow: none;
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  overflow: hidden;
+}
+
+.pin-rack {
+  --qv-icon-color: #f4f7fb;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--pin-cols, 2), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--pin-rows, 1), minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  column-gap: var(--pin-gap-x, 4px);
+  row-gap: var(--pin-gap-y, 4px);
+  padding: var(--pin-pad-y, 6px) var(--pin-pad-x, 6px);
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: rgba(16, 19, 26, 0.9);
+  overflow: hidden;
+}
+
+/* On macOS the native AppKit frameless frame clips rounded corners cleanly. */
+.pin-shell[data-platform="darwin"] .pin-bubble,
+.pin-shell[data-platform="darwin"] .pin-rack {
+  border-radius: 0;
+}
+
+.pin-slot {
+  --wails-draggable: no-drag;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pin-label-gap, 3px);
+  min-width: 0;
+  min-height: 0;
+}
+
+.pin-gauge {
+  position: relative;
+  width: var(--pin-gauge-size, 78px);
+  height: var(--pin-gauge-size, 78px);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pin-ring-svg {
+  display: block;
+  width: var(--pin-gauge-size, 78px);
+  height: var(--pin-gauge-size, 78px);
+  overflow: visible;
+}
+
+.pin-shell.is-cmd .pin-slot {
+  cursor: grab;
+}
+
+.pin-slot.is-dragging {
+  opacity: 0.75;
+  cursor: grabbing;
+}
+
+.pin-ring-group {
+  transition: opacity 150ms var(--qv-ease);
+}
+
+.pin-ring-group.is-dimmed {
+  opacity: 0.34;
+}
+
+.pin-ring-track {
+  stroke: color-mix(in srgb, var(--ring-color) 18%, var(--qv-track));
+  transition: stroke-opacity 150ms var(--qv-ease);
+}
+
+.pin-ring-track.is-neutral {
+  stroke: color-mix(in srgb, var(--qv-palette-slate) 22%, var(--qv-track));
+}
+
+.pin-ring-arc {
+  transition:
+    stroke-width 150ms var(--qv-ease),
+    stroke-dashoffset 280ms var(--qv-ease),
+    filter 150ms var(--qv-ease);
+}
+
+.pin-ring-group.is-hovered .pin-ring-arc {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ring-color) 70%, transparent));
+}
+
+.pin-ring-hit {
+  cursor: pointer;
+}
+
+.pin-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  line-height: 1;
+}
+
+.pin-center-pct {
+  font-size: var(--pin-pct-size, 15px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: #f4f7fb;
+}
+
+.pin-center-pct.is-compact {
+  font-size: var(--pin-pct-compact-size, 11px);
+}
+
+.pin-center-letter {
+  font-size: var(--pin-letter-size, 20px);
+  font-weight: 700;
+  color: var(--ring-color, #f4f7fb);
+  line-height: 1;
+}
+
+.pin-center-balance {
+  font-size: var(--pin-balance-size, 10px);
+  font-weight: 700;
+  color: #f4f7fb;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.pin-center-balance.is-muted {
+  color: var(--qv-label, #9aa7b7);
+}
+
+.pin-name {
+  max-width: var(--pin-name-max, 96px);
+  width: var(--pin-name-max, 96px);
+  font-size: var(--pin-name-size, 10px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: #ffffff;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+}

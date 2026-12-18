@@ -53,17 +53,35 @@ function UsageRow({
   lane: LaneDTO;
   t: Translator;
 }) {
+  const unknown = row.usageUnknown;
+  const label = row.displayLabel || row.label;
+  if (lane.provider === "wallet") {
+    // A wallet balance has no plan window: show the amount, never a quota bar.
+    return (
+      <div className="usage-row is-wallet">
+        <span className="usage-label" title={label}>
+          {label}
+        </span>
+        <span className="usage-wallet-state">{unknown ? "—" : ""}</span>
+        <span className="sr-only">{lane.displayName}</span>
+      </div>
+    );
+  }
   const color = meterColor(row.severity, row.colorKey, config.warningColor, config.dangerColor, config.providerColors);
   const numberColor = severityColor(row.severity, config.warningColor, config.dangerColor);
-  const unknown = row.usageUnknown;
   return (
-    <div className="usage-row">
+    <div className="usage-row" title={row.paceText || undefined}>
       <div className="usage-row-main">
-        <span className="usage-label" title={row.displayLabel || row.label}>
-          {row.displayLabel || row.label}
+        <span className="usage-label" title={label}>
+          {label}
         </span>
         <div className="meter-stack">
           <SegmentedMeter percent={row.displayPercent} color={color} muted={unknown} height={8} />
+          {!unknown && row.paceText && (
+            <span className={`usage-pace is-${row.paceStatus || "ok"}`}>
+              {row.paceText}
+            </span>
+          )}
         </div>
       </div>
       <span className={`usage-percent ${unknown ? "is-unknown" : ""}`} style={{ color: numberColor }}>

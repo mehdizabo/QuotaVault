@@ -16,10 +16,24 @@ import (
 
 const devRepoEnvVar = "QUOTAVAULT_DEV_DIR"
 
+// releaseBuild is set to "true" via -ldflags in scripts/build-release.sh so a
+// distributed binary can never enter Live Dev Mode even if env vars or flags
+// are passed.
+var releaseBuild = "false"
+
+// isReleaseBuild reports whether this binary was compiled as a standalone
+// distribution build with dev surfaces permanently disabled.
+func isReleaseBuild() bool {
+	return strings.EqualFold(strings.TrimSpace(releaseBuild), "true")
+}
+
 // resolveDevRepoDir finds the source checkout linked to a live-dev app bundle.
 // Precedence: explicit --dev-dir flag, QUOTAVAULT_DEV_DIR env var, then
 // Contents/Resources/dev-repo.txt next to the running macOS app binary.
 func resolveDevRepoDir(flagVal string) string {
+	if isReleaseBuild() {
+		return ""
+	}
 	candidates := []string{
 		strings.TrimSpace(flagVal),
 		strings.TrimSpace(os.Getenv(devRepoEnvVar)),

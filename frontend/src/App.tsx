@@ -9,7 +9,9 @@ import { NormalView } from "./components/NormalView";
 import { CompactView } from "./components/CompactView";
 import { NanoView, nanoCells } from "./components/NanoView";
 import { SettingsView, type SettingsTab } from "./components/SettingsView";
+import { OnboardingGuide } from "./components/OnboardingGuide";
 import { TrayPopover } from "./components/TrayPopover";
+import { DetachedPin } from "./components/DetachedPin";
 import type { DisplayMode } from "./types/quotavault";
 
 const NORMAL_WIDTH = 460;
@@ -28,7 +30,14 @@ function isPopoverRoute(): boolean {
   return typeof window !== "undefined" && window.location.hash === "#popover";
 }
 
+function isPinRoute(): boolean {
+  return typeof window !== "undefined" && window.location.hash === "#pin";
+}
+
 export default function App() {
+  if (isPinRoute()) {
+    return <DetachedPin />;
+  }
   if (isPopoverRoute()) {
     return <TrayPopover />;
   }
@@ -39,7 +48,26 @@ function MainWidgetApp() {
   const state = useQuotaVault();
   const { snapshot, settingsOpen, setSettingsOpen } = state;
   const [tab, setTab] = useState<SettingsTab>("general");
+  const [onboardingManual, setOnboardingManual] = useState(false);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+
+  const showOnboarding = Boolean(
+    snapshot &&
+      (onboardingManual ||
+        (!snapshot.demoMode &&
+          snapshot.firstRun &&
+          !snapshot.config.onboardingCompleted &&
+          !onboardingDismissed)),
+  );
+
+  const closeOnboarding = useCallback(() => {
+    setOnboardingManual(false);
+    setOnboardingDismissed(true);
+    if (snapshot && !snapshot.config.onboardingCompleted) {
+      void state.updateConfig({ onboardingCompleted: true });
+    }
+  }, [snapshot, state]);
 
   const theme = useTheme(snapshot?.config.theme ?? "system");
   const t = useMemo(() => makeTranslator(snapshot?.strings), [snapshot?.strings]);
@@ -51,7 +79,7 @@ function MainWidgetApp() {
     [snapshot, mode],
   );
 
-  const width = settingsOpen
+  const width = settingsOpen || showOnboarding
     ? SETTINGS_WIDTH
     : mode === "normal"
       ? NORMAL_WIDTH
@@ -67,7 +95,7 @@ function MainWidgetApp() {
               ),
             );
 
-  const fixedHeight = settingsOpen ? SETTINGS_HEIGHT : undefined;
+  const fixedHeight = settingsOpen || showOnboarding ? SETTINGS_HEIGHT : undefined;
   useAutoSize(rootRef, width, fixedHeight);
 
   const openSettings = useCallback(() => {
@@ -168,6 +196,7 @@ function MainWidgetApp() {
             onReorder={(order) => void state.reorderLanes(order)}
             onMethod={(provider, method) => void state.setConnectionMethod(provider, method)}
             onCheckUpdate={state.checkUpdate}
+            onOpenOnboarding={() => setOnboardingManual(true)}
             onOpenURL={(url) => void bridge.openURL(url)}
             onQuit={() => void bridge.quitApp()}
           />
@@ -205,6 +234,13 @@ function MainWidgetApp() {
           />
         )}
       </main>
+      {showOnboarding && (
+        <OnboardingGuide
+          snapshot={snapshot}
+          onComplete={closeOnboarding}
+          onOpenURL={(url) => void bridge.openURL(url)}
+        />
+      )}
     </div>
   );
 }

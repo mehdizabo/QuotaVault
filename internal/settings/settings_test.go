@@ -441,3 +441,21 @@ func TestWalletEntriesAreValidated(t *testing.T) {
 		t.Fatalf("endpoint = %q", config.WalletEntries[1].Endpoint)
 	}
 }
+
+func TestDetachedSizeValidation(t *testing.T) {
+	clamped := Config{DetachedWidth: 10, DetachedHeight: 5000}.Validated()
+	if clamped.DetachedWidth != MinDetachedWidth || clamped.DetachedHeight != MaxDetachedHeight {
+		t.Fatalf("clamped detached size = %dx%d, want %dx%d",
+			clamped.DetachedWidth, clamped.DetachedHeight, MinDetachedWidth, MaxDetachedHeight)
+	}
+
+	partial := Config{DetachedWidth: 240, DetachedHeight: 0}.Validated()
+	if partial.DetachedWidth != 0 || partial.DetachedHeight != 0 {
+		t.Fatalf("partial detached size = %dx%d, want 0x0", partial.DetachedWidth, partial.DetachedHeight)
+	}
+
+	valid := Config{DetachedWidth: 240, DetachedHeight: 220}.Validated()
+	if valid.DetachedWidth != 240 || valid.DetachedHeight != 220 {
+		t.Fatalf("valid detached size = %dx%d, want 240x220", valid.DetachedWidth, valid.DetachedHeight)
+	}
+}

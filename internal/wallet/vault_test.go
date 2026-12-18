@@ -7,7 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestVaultRoundTripPersistsEncrypted(t *testing.T) {
@@ -177,5 +179,178 @@ func TestVaultMigratesLegacyKeychainEntries(t *testing.T) {
 	}
 	if moved, err := vault.MigrateLegacy(legacy, entries); err != nil || moved != 0 {
 		t.Fatalf("second migrate = %d, %v; want 0, nil", moved, err)
+	}
+}
+
+func TestVaultLockedWhenAuthenticatorFails(t *testing.T) {
+	authErr := errors.New("user cancelled Touch ID")
+
+	// A locked empty vault must not create a master key or write a file.
+	keys := NewMemoryStore()
+	path := filepath.Join(t.TempDir(), "wallet.vault")
+	vault := NewVaultStore(path, keys)
+	vault.SetAuthenticator(func() error { return authErr })
+	err := vault.Save("openrouter", "sk-secret")
+	if !errors.Is(err, ErrWalletLocked) {
+		t.Fatalf("save with failing authenticator = %v, want ErrWalletLocked", err)
+	}
+	if !errors.Is(err, authErr) {
+		t.Fatalf("save error = %v, want it to wrap the authenticator cause", err)
+	}
+	if _, err := keys.Load(VaultKeyAccount); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a failed authentication must not store the master key: %v", err)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("a failed authentication must not write the vault: %v", err)
+	}
+
+	// A locked existing vault must refuse to decrypt.
+	seedKeys := NewMemoryStore()
+	seedPath := filepath.Join(t.TempDir(), "seeded.vault")
+	if err := NewVaultStore(seedPath, seedKeys).Save("openrouter", "sk-secret"); err != nil {
+		t.Fatalf("seed vault: %v", err)
+	}
+	locked := NewVaultStore(seedPath, seedKeys)
+	locked.SetAuthenticator(func() error { return authErr })
+	if _, err := locked.Load("openrouter"); !errors.Is(err, ErrWalletLocked) {
+		t.Fatalf("load with failing authenticator = %v, want ErrWalletLocked", err)
+	} else if !errors.Is(err, authErr) {
+		t.Fatalf("load error = %v, want it to wrap the authenticator cause", err)
+	}
+}
+
+func TestVaultAuthenticatorCalledOnceAndKeyCached(t *testing.T) {
+	keys := NewMemoryStore()
+	path := filepath.Join(t.TempDir(), "wallet.vault")
+	vault := NewVaultStore(path, keys)
+	calls := 0
+	vault.SetAuthenticator(func() error {
+		calls++
+		return nil
+	})
+
+	if err := vault.Save("openrouter", "sk-one"); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("authenticator calls after save = %d, want 1", calls)
+	}
+	if got, err := vault.Load("openrouter"); err != nil || got != "sk-one" {
+		t.Fatalf("load = %q, %v", got, err)
+	}
+	if _, err := vault.Load("missing"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("load missing = %v, want ErrNotFound", err)
+	}
+	if err := vault.Save("deepseek", "sk-two"); err != nil {
+		t.Fatalf("save second: %v", err)
+	}
+	if got, err := vault.Load("deepseek"); err != nil || got != "sk-two" {
+		t.Fatalf("load second = %q, %v", got, err)
+	}
+	if err := vault.Delete("openrouter"); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("authenticator calls = %d, want 1 (key should stay cached)", calls)
+	}
+}
+
+func TestVaultLockClearsCachedKey(t *testing.T) {
+	keys := NewMemoryStore()
+	path := filepath.Join(t.TempDir(), "wallet.vault")
+	vault := NewVaultStore(path, keys)
+	calls := 0
+	vault.SetAuthenticator(func() error {
+		calls++
+		return nil
+	})
+
+	if err := vault.Save("openrouter", "sk-one"); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("authenticator calls = %d, want 1", calls)
+	}
+	vault.Lock()
+	if got, err := vault.Load("openrouter"); err != nil || got != "sk-one" {
+		t.Fatalf("load after lock = %q, %v", got, err)
+	}
+	if calls != 2 {
+		t.Fatalf("authenticator calls after Lock = %d, want 2", calls)
+	}
+	if _, err := vault.Load("openrouter"); err != nil {
+		t.Fatalf("second load after lock: %v", err)
+	}
+	if calls != 2 {
+		t.Fatalf("authenticator calls = %d, want 2", calls)
+	}
+}
+
+func TestVaultConcurrentLoadsShareOneAuthentication(t *testing.T) {
+	keys := NewMemoryStore()
+	path := filepath.Join(t.TempDir(), "wallet.vault")
+	vault := NewVaultStore(path, keys)
+	if err := vault.Save("openrouter", "sk-one"); err != nil {
+		t.Fatalf("seed save: %v", err)
+	}
+	calls := 0
+	vault.SetAuthenticator(func() error {
+		calls++
+		return nil
+	})
+
+	const workers = 8
+	var wg sync.WaitGroup
+	errs := make(chan error, workers)
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if got, err := vault.Load("openrouter"); err != nil || got != "sk-one" {
+				errs <- errors.New("unexpected load result")
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatal(err)
+	}
+	if calls != 1 {
+		t.Fatalf("authenticator calls for %d parallel loads = %d, want 1", workers, calls)
+	}
+}
+
+func TestVaultAuthFailureCooldown(t *testing.T) {
+	keys := NewMemoryStore()
+	path := filepath.Join(t.TempDir(), "wallet.vault")
+	if err := NewVaultStore(path, keys).Save("openrouter", "sk-one"); err != nil {
+		t.Fatalf("seed save: %v", err)
+	}
+	vault := NewVaultStore(path, keys)
+	authErr := errors.New("user cancelled Touch ID")
+	calls := 0
+	vault.SetAuthenticator(func() error {
+		calls++
+		return authErr
+	})
+	now := time.Unix(1_700_000_000, 0)
+	vault.now = func() time.Time { return now }
+
+	if _, err := vault.Load("openrouter"); !errors.Is(err, ErrWalletLocked) {
+		t.Fatalf("first locked load = %v, want ErrWalletLocked", err)
+	}
+	if _, err := vault.Load("openrouter"); !errors.Is(err, ErrWalletLocked) {
+		t.Fatalf("second locked load = %v, want ErrWalletLocked", err)
+	}
+	if calls != 1 {
+		t.Fatalf("authenticator calls within cooldown = %d, want 1", calls)
+	}
+	now = now.Add(authFailureCooldown + time.Second)
+	if _, err := vault.Load("openrouter"); !errors.Is(err, ErrWalletLocked) {
+		t.Fatalf("load after cooldown = %v, want ErrWalletLocked", err)
+	}
+	if calls != 2 {
+		t.Fatalf("authenticator calls after cooldown = %d, want 2", calls)
 	}
 }

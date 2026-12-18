@@ -144,6 +144,74 @@ var probeCandidates = []probeCandidate{
 		spend, _ := numberOf(info["spend"])
 		return maxBudget - spend, "USD", true
 	}},
+	// Generic balance document: most gateways that expose a balance name it
+	// "balance" (often under data/result/user/account/wallet) and serve it at
+	// /balance or /v1/balance. This also covers Pareto Inference-shaped
+	// documents for hosts that are not on the dedicated key.
+	{name: "balance-endpoint", paths: []string{"/balance", "/v1/balance", "/billing/balance"}, parse: genericBalance},
+	// StepFun account document: {"balance": "12.34"} in CNY.
+	{name: "stepfun-balance", paths: []string{"/v1/accounts"}, parse: func(body []byte, _ string) (float64, string, bool) {
+		doc, ok := decodeObject(body)
+		if !ok {
+			return 0, "", false
+		}
+		return balanceDocument(doc, "CNY")
+	}},
+	// SiliconFlow user info: {"data": {"balance": "0.88", "totalBalance": "88.88"}}.
+	// totalBalance is the spendable total (paid plus credit balance).
+	{name: "siliconflow-user-info", paths: []string{"/v1/user/info"}, parse: func(body []byte, host string) (float64, string, bool) {
+		doc, ok := decodeObject(body)
+		if !ok {
+			return 0, "", false
+		}
+		data, ok := childObject(doc, "data")
+		if !ok {
+			return 0, "", false
+		}
+		currency := stringValue(data["currency"])
+		if currency == "" {
+			currency = stringValue(doc["currency"])
+		}
+		if currency == "" {
+			currency = "USD"
+			if strings.HasSuffix(host, ".cn") || strings.Contains(host, "siliconflow.cn") {
+				currency = "CNY"
+			}
+		}
+		for _, key := range []string{"totalBalance", "balance"} {
+			if amount, ok := childNumber(data, key); ok {
+				return amount, currency, true
+			}
+		}
+		return 0, "", false
+	}},
+	// Novita reports the available credit in 1/10000 USD.
+	{name: "novita-balance", paths: []string{"/openapi/v1/billing/balance/detail", "/v3/user/balance"}, parse: func(body []byte, _ string) (float64, string, bool) {
+		doc, ok := decodeObject(body)
+		if !ok {
+			return 0, "", false
+		}
+		if raw, ok := childNumber(doc, "availableBalance"); ok {
+			return raw / 10000, "USD", true
+		}
+		if raw, ok := childNumber(doc, "available_balance"); ok {
+			return raw / 10000, "USD", true
+		}
+		return 0, "", false
+	}},
+}
+
+// genericBalance reads any billing document that names its figure the usual way.
+func genericBalance(body []byte, host string) (float64, string, bool) {
+	doc, ok := decodeObject(body)
+	if !ok {
+		return 0, "", false
+	}
+	fallback := "USD"
+	if strings.HasSuffix(host, ".cn") {
+		fallback = "CNY"
+	}
+	return balanceDocument(doc, fallback)
 }
 
 // Probe asks a service for the balance behind an API key. It tries the
@@ -152,11 +220,11 @@ var probeCandidates = []probeCandidate{
 // header, and no failure carries it back.
 func Probe(ctx context.Context, client *http.Client, endpoint, secret string) (Balance, error) {
 	trimmedSecret := strings.TrimSpace(secret)
-	if trimmedSecret == "" {
-		return Balance{}, ErrSecretRequired
-	}
 	parsed, err := url.Parse(NormalizeEndpoint(endpoint))
 	if err != nil || parsed.Host == "" {
+		if trimmedSecret == "" {
+			return Balance{}, ErrSecretRequired
+		}
 		return Balance{}, ErrEndpointInvalid
 	}
 	if client == nil {
@@ -165,8 +233,32 @@ func Probe(ctx context.Context, client *http.Client, endpoint, secret string) (B
 	host := strings.ToLower(parsed.Hostname())
 	origin := parsed.Scheme + "://" + parsed.Host
 	base := strings.TrimRight(origin+parsed.Path, "/")
+	if isAWSEndpointHost(host) {
+		return probeAWSBudgets(ctx, trimmedSecret)
+	}
+	if trimmedSecret == "" {
+		if isGCPEndpointHost(host) {
+			return Balance{}, ErrGCPCreditsPasteNeeded
+		}
+		return Balance{}, ErrSecretRequired
+	}
+	if host == "nousresearch.com" || strings.HasSuffix(host, ".nousresearch.com") {
+		return probeNousPortal(ctx, client, trimmedSecret)
+	}
+	if host == "sideren.io" || strings.HasSuffix(host, ".sideren.io") {
+		return probeSideren(ctx, client, trimmedSecret)
+	}
+	if host == "paretoinference.com" || strings.HasSuffix(host, ".paretoinference.com") {
+		return probePareto(ctx, client, trimmedSecret)
+	}
 	sawUnauthorized := false
 	sawHTTP := false
+	var unparsedBody []byte
+	captureBody := func(body []byte) {
+		if len(unparsedBody) == 0 && len(body) > 0 {
+			unparsedBody = append([]byte(nil), body...)
+		}
+	}
 
 	addresses := func(paths []string) []string {
 		output := make([]string, 0, len(paths)*2)
@@ -197,9 +289,10 @@ func Probe(ctx context.Context, client *http.Client, endpoint, secret string) (B
 
 	for _, candidate := range probeCandidates {
 		for _, address := range addresses(candidate.paths) {
-			amount, currency, ok, status := probeOne(ctx, client, address, trimmedSecret, host, candidate.parse)
+			amount, currency, ok, status, body := probeOne(ctx, client, address, trimmedSecret, host, candidate.parse)
 			note(status)
 			if !ok {
+				captureBody(body)
 				continue
 			}
 			if currency == "" {
@@ -217,7 +310,7 @@ func Probe(ctx context.Context, client *http.Client, endpoint, secret string) (B
 		prefixes = append(prefixes, v1)
 	}
 	for _, prefix := range prefixes {
-		limit, _, ok, status := probeOne(ctx, client, prefix+"/dashboard/billing/subscription", trimmedSecret, host, func(body []byte, _ string) (float64, string, bool) {
+		limit, _, ok, status, body := probeOne(ctx, client, prefix+"/dashboard/billing/subscription", trimmedSecret, host, func(body []byte, _ string) (float64, string, bool) {
 			doc, ok := decodeObject(body)
 			if !ok {
 				return 0, "", false
@@ -227,9 +320,10 @@ func Probe(ctx context.Context, client *http.Client, endpoint, secret string) (B
 		})
 		note(status)
 		if !ok {
+			captureBody(body)
 			continue
 		}
-		used, _, okUsed, statusUsed := probeOne(ctx, client, prefix+"/dashboard/billing/usage", trimmedSecret, host, func(body []byte, _ string) (float64, string, bool) {
+		used, _, okUsed, statusUsed, _ := probeOne(ctx, client, prefix+"/dashboard/billing/usage", trimmedSecret, host, func(body []byte, _ string) (float64, string, bool) {
 			doc, ok := decodeObject(body)
 			if !ok {
 				return 0, "", false
@@ -243,7 +337,7 @@ func Probe(ctx context.Context, client *http.Client, endpoint, secret string) (B
 		}
 	}
 	for _, prefix := range prefixes {
-		amount, _, ok, status := probeOne(ctx, client, prefix+"/dashboard/billing/credit_grants", trimmedSecret, host, func(body []byte, _ string) (float64, string, bool) {
+		amount, _, ok, status, body := probeOne(ctx, client, prefix+"/dashboard/billing/credit_grants", trimmedSecret, host, func(body []byte, _ string) (float64, string, bool) {
 			doc, ok := decodeObject(body)
 			if !ok {
 				return 0, "", false
@@ -259,9 +353,19 @@ func Probe(ctx context.Context, client *http.Client, endpoint, secret string) (B
 			return granted - used, "USD", true
 		})
 		note(status)
+		if !ok {
+			captureBody(body)
+			continue
+		}
 		if ok {
 			return reading(amount, "USD", "openai-credit-grants"), nil
 		}
+	}
+
+	// No known shape answered: let the service's own API description say where
+	// the balance is.
+	if found, ok := discoverBalance(ctx, client, parsed, trimmedSecret, note); ok {
+		return found, nil
 	}
 
 	if err := ctx.Err(); err != nil {
@@ -272,6 +376,9 @@ func Probe(ctx context.Context, client *http.Client, endpoint, secret string) (B
 	}
 	if !sawHTTP {
 		return Balance{}, ErrUnreachable
+	}
+	if len(unparsedBody) > 0 {
+		return Balance{}, NewParseFailure("api-schema-changed", unparsedBody)
 	}
 	return Balance{}, ErrNoBalance
 }
@@ -291,8 +398,16 @@ func DescribeBalanceError(err error) string {
 		return ""
 	case errors.Is(err, ErrInvalidKey):
 		return "invalid key"
+	case errors.Is(err, ErrAWSBudgetUnavailable):
+		return "no AWS budget"
+	case errors.Is(err, ErrGCPCreditsPasteNeeded):
+		return "paste GCP credits"
 	case errors.Is(err, ErrNoBalance):
 		return "no balance API"
+	case errors.Is(err, ErrNousSession):
+		return "no Nous session"
+	case errors.Is(err, ErrSignInRequired):
+		return "sign in required"
 	case errors.Is(err, ErrUnreachable):
 		return "unreachable"
 	case errors.Is(err, context.DeadlineExceeded):
@@ -302,50 +417,57 @@ func DescribeBalanceError(err error) string {
 	}
 }
 
-func probeOne(ctx context.Context, client *http.Client, address, secret, host string, parse func([]byte, string) (float64, string, bool)) (float64, string, bool, int) {
+func probeOne(ctx context.Context, client *http.Client, address, secret, host string, parse func([]byte, string) (float64, string, bool)) (float64, string, bool, int, []byte) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
-		return 0, "", false, 0
+		return 0, "", false, 0, nil
 	}
 	request.Header.Set("Authorization", "Bearer "+secret)
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("User-Agent", probeUserAgent)
 	response, err := client.Do(request)
 	if err != nil {
-		return 0, "", false, 0
+		return 0, "", false, 0, nil
 	}
 	defer response.Body.Close()
 	status := response.StatusCode
 	if status < 200 || status >= 300 {
 		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 4<<10))
-		return 0, "", false, status
+		return 0, "", false, status, nil
 	}
 	var body strings.Builder
 	if _, err := io.Copy(&body, io.LimitReader(response.Body, 64<<10)); err != nil {
-		return 0, "", false, status
+		return 0, "", false, status, nil
 	}
-	amount, currency, ok := parse([]byte(body.String()), host)
-	return amount, currency, ok, status
+	raw := []byte(body.String())
+	amount, currency, ok := parse(raw, host)
+	return amount, currency, ok, status, raw
 }
 
 // FormatMoney renders an amount with its currency's symbol. An empty currency
-// keeps the dollar formatting the wallet always used.
+// keeps the dollar formatting the wallet always used. A negative figure (debt)
+// puts the sign in front of the symbol.
 func FormatMoney(amount float64, currency string) string {
+	sign := ""
+	if amount < 0 {
+		sign = "-"
+		amount = -amount
+	}
 	switch strings.ToUpper(strings.TrimSpace(currency)) {
 	case "", "USD":
-		return fmt.Sprintf("$%.2f", amount)
+		return sign + fmt.Sprintf("$%.2f", amount)
 	case "CNY", "RMB":
-		return fmt.Sprintf("¥%.2f", amount)
+		return sign + fmt.Sprintf("¥%.2f", amount)
 	case "EUR":
-		return fmt.Sprintf("€%.2f", amount)
+		return sign + fmt.Sprintf("€%.2f", amount)
 	case "GBP":
-		return fmt.Sprintf("£%.2f", amount)
+		return sign + fmt.Sprintf("£%.2f", amount)
 	case "JPY":
-		return fmt.Sprintf("JP¥%.2f", amount)
+		return sign + fmt.Sprintf("JP¥%.2f", amount)
 	case "KRW":
-		return fmt.Sprintf("₩%.2f", amount)
+		return sign + fmt.Sprintf("₩%.2f", amount)
 	default:
-		return fmt.Sprintf("%s %.2f", strings.ToUpper(strings.TrimSpace(currency)), amount)
+		return fmt.Sprintf("%s%s %.2f", sign, strings.ToUpper(strings.TrimSpace(currency)), amount)
 	}
 }
 
@@ -384,4 +506,76 @@ func numberOf(value any) (float64, bool) {
 		return parsed, err == nil
 	}
 	return 0, false
+}
+
+// balanceDocument reads the spendable figure from a billing document. The
+// fields looked up are the ones gateways actually use for a spendable balance;
+// wrappers like data/result/user/account/wallet are unwrapped first. Numbers
+// may arrive as JSON numbers or decimal strings.
+func balanceDocument(doc map[string]any, fallbackCurrency string) (float64, string, bool) {
+	candidates := []map[string]any{doc}
+	for _, key := range []string{"data", "result", "user", "account", "wallet", "billing"} {
+		if child, ok := childObject(doc, key); ok {
+			candidates = append(candidates, child)
+		}
+	}
+	for _, candidate := range candidates {
+		if amount, currency, ok := balanceFields(candidate, fallbackCurrency); ok {
+			return amount, currency, true
+		}
+	}
+	return 0, fallbackCurrency, false
+}
+
+// balanceFieldNames are the stems gateways use for a spendable figure; each may
+// carry a unit suffix. Limits, thresholds and burn rates are never listed.
+var balanceFieldNames = []string{
+	"balance",
+	"available_balance",
+	"total_balance",
+	"credit_balance",
+	"credits_balance",
+	"remaining_balance",
+	"remaining_credits",
+	"available_credits",
+}
+
+// balanceUnits are the suffixes a money field may carry, best first: a document
+// offering both dollars and cents is read in dollars.
+var balanceUnits = []struct {
+	suffix   string
+	currency string
+	divisor  float64
+}{
+	{"", "", 1},
+	{"_usd", "USD", 1},
+	{"_dollars", "USD", 1},
+	{"_cny", "CNY", 1},
+	{"_cents", "USD", 100},
+}
+
+func balanceFields(doc map[string]any, fallbackCurrency string) (float64, string, bool) {
+	reported := stringValue(doc["currency"])
+	currency := reported
+	if currency == "" {
+		currency = fallbackCurrency
+	}
+	// OpenRouter-style credits pair: remaining = granted - used.
+	if total, ok := childNumber(doc, "total_credits"); ok {
+		used, _ := childNumber(doc, "total_usage")
+		return total - used, currency, true
+	}
+	for _, stem := range balanceFieldNames {
+		for _, unit := range balanceUnits {
+			amount, ok := childNumber(doc, stem+unit.suffix)
+			if !ok {
+				continue
+			}
+			if reported == "" && unit.currency != "" {
+				currency = unit.currency
+			}
+			return amount / unit.divisor, currency, true
+		}
+	}
+	return 0, currency, false
 }

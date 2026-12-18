@@ -33,6 +33,20 @@ function CompactRow({
   const color = meterColor(row.severity, row.colorKey, config.warningColor, config.dangerColor, config.providerColors);
   const numberColor = severityColor(row.severity, config.warningColor, config.dangerColor);
   const unknown = row.usageUnknown;
+  const label = row.displayLabel || row.label;
+  if (lane.provider === "wallet") {
+    return (
+      <HoverTip
+        content={<TipLines title={`${lane.displayName} · ${label}`} lines={[]} />}
+        placement="top"
+      >
+        <div className="compact-row is-wallet">
+          <span className="compact-label">{label}</span>
+          {unknown && <span className="compact-wallet-state">—</span>}
+        </div>
+      </HoverTip>
+    );
+  }
   const tip = (
     <TipLines
       title={`${lane.displayName} · ${row.displayLabel || row.label}`}
@@ -43,6 +57,7 @@ function CompactRow({
           accent: numberColor,
         },
         { label: t("usage.resets_at", "Reset"), value: row.resetTimeText || "—" },
+        ...(row.paceText ? [{ label: "Pace", value: row.paceText }] : []),
       ]}
     />
   );

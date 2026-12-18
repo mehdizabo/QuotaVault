@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 )
 
 const (
@@ -23,6 +24,9 @@ const (
 	vaultVersion    = 1
 	vaultAAD        = "quotavault-wallet-vault-v1"
 	vaultKeySize    = 32
+	// authFailureCooldown keeps a cancelled unlock prompt from being retried
+	// on every parallel provider load at startup.
+	authFailureCooldown = 10 * time.Second
 )
 
 var (
@@ -34,6 +38,9 @@ var (
 	// ErrVaultKeyCorrupt means the keychain holds something that is not a
 	// 256-bit vault key.
 	ErrVaultKeyCorrupt = errors.New("wallet: the vault key in the keychain is invalid")
+	// ErrWalletLocked means the vault's authentication gate (Touch ID on
+	// macOS) refused to unlock the master key.
+	ErrWalletLocked = errors.New("wallet: the vault is locked")
 )
 
 // VaultStore keeps every saved secret inside one AES-256-GCM encrypted file.
@@ -44,12 +51,57 @@ type VaultStore struct {
 	path string
 	keys Store
 	mu   sync.Mutex
+
+	// authMu serializes the unlock gate and the in-memory key cache, so
+	// parallel loads share one authentication prompt.
+	authMu        sync.Mutex
+	authenticator func() error
+	cachedKey     []byte
+	authFailErr   error
+	authFailedAt  time.Time
+	now           func() time.Time
 }
 
 // NewVaultStore builds the encrypted store at path, using keys only for the
 // single master-key item.
 func NewVaultStore(path string, keys Store) *VaultStore {
 	return &VaultStore{path: path, keys: keys}
+}
+
+// SetAuthenticator installs the gate that must succeed before the master key
+// is read or generated (Touch ID on macOS). With a nil function the vault is
+// unguarded, as before.
+func (v *VaultStore) SetAuthenticator(fn func() error) {
+	v.authMu.Lock()
+	defer v.authMu.Unlock()
+	v.authenticator = fn
+	v.clearKeyLocked()
+	v.authFailErr = nil
+	v.authFailedAt = time.Time{}
+}
+
+// Lock forgets the cached master key, so the next operation authenticates
+// again.
+func (v *VaultStore) Lock() {
+	v.authMu.Lock()
+	defer v.authMu.Unlock()
+	v.clearKeyLocked()
+	v.authFailErr = nil
+	v.authFailedAt = time.Time{}
+}
+
+func (v *VaultStore) clearKeyLocked() {
+	for i := range v.cachedKey {
+		v.cachedKey[i] = 0
+	}
+	v.cachedKey = nil
+}
+
+func (v *VaultStore) currentTime() time.Time {
+	if v.now != nil {
+		return v.now()
+	}
+	return time.Now()
 }
 
 type vaultEnvelope struct {
@@ -259,6 +311,32 @@ func (v *VaultStore) aeadLocked() (cipher.AEAD, error) {
 }
 
 func (v *VaultStore) masterKeyLocked() ([]byte, error) {
+	v.authMu.Lock()
+	defer v.authMu.Unlock()
+	if len(v.cachedKey) == vaultKeySize {
+		return append([]byte(nil), v.cachedKey...), nil
+	}
+	if v.authenticator != nil {
+		if !v.authFailedAt.IsZero() && v.currentTime().Sub(v.authFailedAt) < authFailureCooldown {
+			return nil, fmt.Errorf("%w: %w", ErrWalletLocked, v.authFailErr)
+		}
+		if err := v.authenticator(); err != nil {
+			v.authFailErr = err
+			v.authFailedAt = v.currentTime()
+			return nil, fmt.Errorf("%w: %w", ErrWalletLocked, err)
+		}
+		v.authFailErr = nil
+		v.authFailedAt = time.Time{}
+	}
+	key, err := v.loadOrCreateMasterKeyLocked()
+	if err != nil {
+		return nil, err
+	}
+	v.cachedKey = append([]byte(nil), key...)
+	return key, nil
+}
+
+func (v *VaultStore) loadOrCreateMasterKeyLocked() ([]byte, error) {
 	encoded, err := v.keys.Load(VaultKeyAccount)
 	if err == nil {
 		key, decodeErr := base64.StdEncoding.DecodeString(strings.TrimSpace(encoded))

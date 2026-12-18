@@ -7,7 +7,7 @@ INSTALL_DIR="${QUOTAVAULT_INSTALL_DIR:-$HOME/Applications}"
 APP_BUNDLE="$INSTALL_DIR/$APP_NAME.app"
 VERSION="$(tr -d '[:space:]' < "$REPO_DIR/VERSION")"
 
-export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.hermes/tools/pnpm-12.15.0-darwin-arm64:$HOME/Library/pnpm:$HOME/.local/share/pnpm:$HOME/go/bin:$PATH"
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/Library/pnpm:$HOME/.local/share/pnpm:$HOME/go/bin:$PATH"
 
 echo "==> Building frontend ($REPO_DIR/frontend)..."
 (cd "$REPO_DIR/frontend" && pnpm build)

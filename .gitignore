@@ -55,6 +55,8 @@ auth.json
 /.agents/
 /docs/PHASE-*.md
 /docs/CROSS-REVIEW-*.md
+/docs/REMAINING-WORK.md
+/docs/GUMROAD.md
 # 단계별 QA 캡처 — README가 참조하는 최상위 4장만 추적한다.
 /docs/screenshots/phase*/
 

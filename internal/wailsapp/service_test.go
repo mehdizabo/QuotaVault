@@ -607,6 +607,95 @@ func TestCheckUpdateFailureIsLocalized(t *testing.T) {
 	}
 }
 
+func TestDownloadUpdatePublishesProgressAndFinalStatus(t *testing.T) {
+	service, _ := newPersistentService(t)
+	var published []UpdateStatusDTO
+	service.setHooks(ServiceHooks{
+		Emit: func(name string, payload any) {
+			if name != StateEvent {
+				return
+			}
+			snapshot, ok := payload.(AppSnapshot)
+			if !ok || snapshot.UpdateStatus == nil {
+				return
+			}
+			published = append(published, *snapshot.UpdateStatus)
+		},
+	})
+	var sawIntermediate bool
+	service.updateDownload = func(ctx context.Context, report func(UpdateStatusDTO)) UpdateStatusDTO {
+		if err := ctx.Err(); err != nil {
+			t.Fatalf("download context already done: %v", err)
+		}
+		report(UpdateStatusDTO{
+			Available:     true,
+			LatestVersion: "9.9.10",
+			ReleaseURL:    "https://github.com/mehdizabo/QuotaVault/releases/latest",
+			Downloading:   true,
+			Progress:      42,
+		})
+		snapshot := service.GetSnapshot()
+		if snapshot.UpdateStatus == nil || !snapshot.UpdateStatus.Downloading ||
+			snapshot.UpdateStatus.Progress != 42 || snapshot.UpdateStatus.Checking {
+			t.Fatalf("intermediate snapshot status = %+v", snapshot.UpdateStatus)
+		}
+		sawIntermediate = true
+		return UpdateStatusDTO{
+			Available:     true,
+			LatestVersion: "9.9.10",
+			ReleaseURL:    "https://github.com/mehdizabo/QuotaVault/releases/latest",
+			Downloaded:    true,
+			FileName:      "QuotaVault-9.9.10-macos.zip",
+			Progress:      100,
+			Downloading:   true,
+		}
+	}
+
+	status := service.DownloadUpdate()
+	if !sawIntermediate {
+		t.Fatal("the injected download did not run")
+	}
+	if status.Checking || status.Downloading {
+		t.Fatalf("final status still in progress: %+v", status)
+	}
+	if !status.Downloaded || status.FileName != "QuotaVault-9.9.10-macos.zip" || status.Progress != 100 {
+		t.Fatalf("final status = %+v", status)
+	}
+	snapshot := service.GetSnapshot()
+	if snapshot.UpdateStatus == nil || !snapshot.UpdateStatus.Downloaded ||
+		snapshot.UpdateStatus.FileName != "QuotaVault-9.9.10-macos.zip" {
+		t.Fatalf("snapshot update status = %+v", snapshot.UpdateStatus)
+	}
+	if len(published) < 3 {
+		t.Fatalf("published statuses = %d, want initial, progress and final", len(published))
+	}
+	if !published[0].Checking {
+		t.Fatalf("first published status = %+v, want checking", published[0])
+	}
+	if !published[1].Downloading || published[1].Progress != 42 || published[1].Checking {
+		t.Fatalf("progress published status = %+v", published[1])
+	}
+	last := published[len(published)-1]
+	if last.Checking || last.Downloading || !last.Downloaded {
+		t.Fatalf("last published status = %+v", last)
+	}
+}
+
+func TestDownloadUpdateFailureIsLocalized(t *testing.T) {
+	service, _ := newPersistentService(t)
+	service.updateDownload = func(context.Context, func(UpdateStatusDTO)) UpdateStatusDTO {
+		return UpdateStatusDTO{Error: i18n.KeyUpdateHashMismatch}
+	}
+	status := service.DownloadUpdate()
+	if status.Error == "" || status.Error == i18n.KeyUpdateHashMismatch {
+		t.Fatalf("download error was not translated: %q", status.Error)
+	}
+	snapshot := service.GetSnapshot()
+	if snapshot.UpdateStatus == nil || snapshot.UpdateStatus.Error != status.Error {
+		t.Fatalf("snapshot did not carry the localized error: %+v", snapshot.UpdateStatus)
+	}
+}
+
 func TestResizeWindowClamps(t *testing.T) {
 	service := newDemoService(t)
 	service.ResizeWindow(10, 5000)
@@ -1088,6 +1177,139 @@ func TestWalletEntriesStoreSecretsOutsideTheSettingsFile(t *testing.T) {
 	}
 }
 
+func TestUpdateWalletEntryEditsEndpointAndKeepsSecret(t *testing.T) {
+	store := wallet.NewMemoryStore()
+	service := NewService(ServiceOptions{
+		Catalog:        testCatalog(t),
+		SystemLanguage: i18n.English,
+		Config:         settings.Default(),
+		SettingsPath:   filepath.Join(t.TempDir(), "settings.json"),
+		WalletStore:    store,
+	})
+	if _, err := service.SaveWalletEntry("OpenRouter", "https://openrouter.ai/api/v1", "sk-or-...1234"); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	snapshot, err := service.UpdateWalletEntry("openrouter", "OpenRouter", "https://openrouter.ai/api/v2/", "")
+	if err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	entries := snapshot.Config.WalletEntries
+	if len(entries) != 1 || entries[0].ID != "openrouter" || entries[0].Label != "OpenRouter" || entries[0].Endpoint != "https://openrouter.ai/api/v2" || entries[0].Preview != "sk••••1234" {
+		t.Fatalf("entries = %+v", entries)
+	}
+	if secret, err := store.Load("openrouter"); err != nil || secret != "sk-or-...1234" {
+		t.Fatalf("stored secret = %q, %v", secret, err)
+	}
+}
+
+func TestUpdateWalletEntryReplacesSecretAndPreview(t *testing.T) {
+	store := wallet.NewMemoryStore()
+	service := NewService(ServiceOptions{
+		Catalog:        testCatalog(t),
+		SystemLanguage: i18n.English,
+		Config:         settings.Default(),
+		SettingsPath:   filepath.Join(t.TempDir(), "settings.json"),
+		WalletStore:    store,
+	})
+	if _, err := service.SaveWalletEntry("OpenRouter", "https://openrouter.ai/api/v1", "sk-or-...1234"); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	snapshot, err := service.UpdateWalletEntry("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "  sk-or-...9999  ")
+	if err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	entries := snapshot.Config.WalletEntries
+	if len(entries) != 1 || entries[0].Preview != "sk••••9999" {
+		t.Fatalf("entries = %+v", entries)
+	}
+	if secret, err := store.Load("openrouter"); err != nil || secret != "sk-or-...9999" {
+		t.Fatalf("stored secret = %q, %v", secret, err)
+	}
+	if _, err := service.UpdateWalletEntry("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", strings.Repeat("x", wallet.MaxSecretRunes+1)); !errors.Is(err, wallet.ErrSecretTooLong) {
+		t.Fatalf("too long err = %v", err)
+	}
+}
+
+func TestUpdateWalletEntryRenamesAndMigratesSecret(t *testing.T) {
+	store := wallet.NewMemoryStore()
+	service := NewService(ServiceOptions{
+		Catalog:        testCatalog(t),
+		SystemLanguage: i18n.English,
+		Config:         settings.Default(),
+		SettingsPath:   filepath.Join(t.TempDir(), "settings.json"),
+		WalletStore:    store,
+	})
+	if _, err := service.SaveWalletEntry("OpenRouter", "https://openrouter.ai/api/v1", "sk-or-...1234"); err != nil {
+		t.Fatalf("save first: %v", err)
+	}
+	if _, err := service.SaveWalletEntry("DeepSeek", "https://api.deepseek.com", "sk-ds-...5678"); err != nil {
+		t.Fatalf("save second: %v", err)
+	}
+	snapshot, err := service.UpdateWalletEntry("openrouter", "Open Router Backup", "https://openrouter.ai/api/v1", "")
+	if err != nil {
+		t.Fatalf("rename: %v", err)
+	}
+	entries := snapshot.Config.WalletEntries
+	if len(entries) != 2 || entries[0].ID != "open-router-backup" || entries[0].Label != "Open Router Backup" || entries[1].ID != "deepseek" {
+		t.Fatalf("entries after rename = %+v", entries)
+	}
+	if _, err := store.Load("openrouter"); !errors.Is(err, wallet.ErrNotFound) {
+		t.Fatalf("old secret after rename = %v", err)
+	}
+	if secret, err := store.Load("open-router-backup"); err != nil || secret != "sk-or-...1234" {
+		t.Fatalf("moved secret = %q, %v", secret, err)
+	}
+	snapshot, err = service.UpdateWalletEntry("open-router-backup", "Open Router", "https://openrouter.ai/api/v1", "sk-or-...4321")
+	if err != nil {
+		t.Fatalf("rename with new secret: %v", err)
+	}
+	entries = snapshot.Config.WalletEntries
+	if len(entries) != 2 || entries[0].ID != "open-router" || entries[0].Preview != "sk••••4321" {
+		t.Fatalf("entries after second rename = %+v", entries)
+	}
+	if _, err := store.Load("open-router-backup"); !errors.Is(err, wallet.ErrNotFound) {
+		t.Fatalf("previous secret after rename = %v", err)
+	}
+	if secret, err := store.Load("open-router"); err != nil || secret != "sk-or-...4321" {
+		t.Fatalf("new secret = %q, %v", secret, err)
+	}
+}
+
+func TestUpdateWalletEntryRejectsDuplicateAndUnknown(t *testing.T) {
+	store := wallet.NewMemoryStore()
+	service := NewService(ServiceOptions{
+		Catalog:        testCatalog(t),
+		SystemLanguage: i18n.English,
+		Config:         settings.Default(),
+		SettingsPath:   filepath.Join(t.TempDir(), "settings.json"),
+		WalletStore:    store,
+	})
+	if _, err := service.SaveWalletEntry("OpenRouter", "https://openrouter.ai/api/v1", "sk-or-...1234"); err != nil {
+		t.Fatalf("save first: %v", err)
+	}
+	if _, err := service.SaveWalletEntry("DeepSeek", "https://api.deepseek.com", "sk-ds-...5678"); err != nil {
+		t.Fatalf("save second: %v", err)
+	}
+	if _, err := service.UpdateWalletEntry("deepseek", "OpenRouter", "https://api.deepseek.com", ""); !errors.Is(err, wallet.ErrDuplicate) {
+		t.Fatalf("duplicate err = %v", err)
+	}
+	if _, err := service.UpdateWalletEntry("ghost", "Ghost", "https://example.com", ""); !errors.Is(err, wallet.ErrNotFound) {
+		t.Fatalf("unknown id err = %v", err)
+	}
+	if _, err := service.UpdateWalletEntry("deepseek", "", "https://api.deepseek.com", ""); !errors.Is(err, wallet.ErrLabelRequired) {
+		t.Fatalf("empty label err = %v", err)
+	}
+	if _, err := service.UpdateWalletEntry("deepseek", "DeepSeek", "not a url", ""); !errors.Is(err, wallet.ErrEndpointInvalid) {
+		t.Fatalf("bad endpoint err = %v", err)
+	}
+	if secret, err := store.Load("deepseek"); err != nil || secret != "sk-ds-...5678" {
+		t.Fatalf("secret must stay untouched: %q, %v", secret, err)
+	}
+	if len(service.GetSnapshot().Config.WalletEntries) != 2 {
+		t.Fatal("failed updates must not change the entries")
+	}
+}
+
 func TestCheckWalletEntryRecordsTheBalanceInTheSnapshot(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/credits" {
@@ -1215,6 +1437,373 @@ func TestControllerRefreshOneReplacesOnlyItsLane(t *testing.T) {
 	}
 }
 
+func TestDetachedSize(t *testing.T) {
+	for _, tc := range []struct {
+		count int
+		w, h  int
+	}{
+		{0, 116, 132},
+		{1, 116, 132},
+		{2, 196, 100},
+		{3, 288, 100},
+		{8, 748, 100},
+	} {
+		w, h := DetachedSize(tc.count)
+		if w != tc.w || h != tc.h {
+			t.Errorf("DetachedSize(%d) = (%d,%d), want (%d,%d)", tc.count, w, h, tc.w, tc.h)
+		}
+	}
+}
+
+type resizeCall struct{ width, height int }
+
+func TestDetachProviderAndWallet(t *testing.T) {
+	service := newDemoService(t)
+	service.mu.Lock()
+	service.config.WalletEntries = []wallet.Entry{{ID: "openrouter", Label: "OpenRouter", Endpoint: "https://openrouter.ai/api/v1"}}
+	service.mu.Unlock()
+	shows, hides := 0, 0
+	var resizes []resizeCall
+	service.setHooks(ServiceHooks{
+		ShowDetached: func() { shows++ },
+		HideDetached: func() { hides++ },
+		ResizeDetached: func(width, height int) {
+			resizes = append(resizes, resizeCall{width, height})
+		},
+	})
+
+	snapshot, err := service.Detach("provider", "claude")
+	if err != nil {
+		t.Fatalf("detach provider: %v", err)
+	}
+	if len(snapshot.Detached) != 1 || snapshot.Detached[0].Kind != "provider" || snapshot.Detached[0].ID != "claude" {
+		t.Fatalf("provider detached = %+v", snapshot.Detached)
+	}
+	if shows != 1 || hides != 0 {
+		t.Fatalf("hooks show=%d hide=%d", shows, hides)
+	}
+	if len(resizes) != 1 || resizes[0] != (resizeCall{116, 132}) {
+		t.Fatalf("resize after single detach = %+v", resizes)
+	}
+	data, err := json.Marshal(snapshot)
+	if err != nil {
+		t.Fatalf("marshal snapshot: %v", err)
+	}
+	var wire map[string]any
+	if err := json.Unmarshal(data, &wire); err != nil {
+		t.Fatalf("unmarshal snapshot: %v", err)
+	}
+	detached, ok := wire["detached"].([]any)
+	if !ok || len(detached) != 1 {
+		t.Fatalf("snapshot JSON detached = %v", wire["detached"])
+	}
+	first, ok := detached[0].(map[string]any)
+	if !ok || first["kind"] != "provider" || first["id"] != "claude" {
+		t.Fatalf("snapshot JSON detached[0] = %v", detached[0])
+	}
+
+	// A second target appends: no hide in between, one more show, rack width.
+	snapshot, err = service.Detach("wallet", "openrouter")
+	if err != nil {
+		t.Fatalf("detach wallet: %v", err)
+	}
+	if len(snapshot.Detached) != 2 ||
+		snapshot.Detached[0] != (DetachedTargetDTO{Kind: "provider", ID: "claude"}) ||
+		snapshot.Detached[1] != (DetachedTargetDTO{Kind: "wallet", ID: "openrouter"}) {
+		t.Fatalf("rack detached = %+v", snapshot.Detached)
+	}
+	if shows != 2 || hides != 0 {
+		t.Fatalf("append hooks show=%d hide=%d", shows, hides)
+	}
+	if len(resizes) != 2 || resizes[1] != (resizeCall{196, 100}) {
+		t.Fatalf("resize after second detach = %+v", resizes)
+	}
+	if got := service.GetSnapshot().Detached; len(got) != 2 || got[1].Kind != "wallet" || got[1].ID != "openrouter" {
+		t.Fatalf("stored targets = %+v", got)
+	}
+
+	closed, err := service.CloseDetached()
+	if err != nil {
+		t.Fatalf("close detached: %v", err)
+	}
+	if len(closed.Detached) != 0 {
+		t.Fatalf("closed snapshot still detached: %+v", closed.Detached)
+	}
+	if hides != 1 {
+		t.Fatalf("close hooks show=%d hide=%d", shows, hides)
+	}
+	data, err = json.Marshal(closed)
+	if err != nil {
+		t.Fatalf("marshal closed snapshot: %v", err)
+	}
+	if strings.Contains(string(data), `"detached"`) {
+		t.Fatal("closed snapshot JSON must omit detached")
+	}
+}
+
+func TestDetachDuplicateIsNoOp(t *testing.T) {
+	service := newDemoService(t)
+	shows, emits := 0, 0
+	var resizes []resizeCall
+	service.setHooks(ServiceHooks{
+		ShowDetached:   func() { shows++ },
+		ResizeDetached: func(width, height int) { resizes = append(resizes, resizeCall{width, height}) },
+		Emit:           func(string, any) { emits++ },
+	})
+	if _, err := service.Detach("provider", "claude"); err != nil {
+		t.Fatalf("seed detach: %v", err)
+	}
+	shows, emits, resizes = 0, 0, nil
+	snapshot, err := service.Detach("provider", "claude")
+	if err != nil {
+		t.Fatalf("duplicate detach: %v", err)
+	}
+	if len(snapshot.Detached) != 1 {
+		t.Fatalf("duplicate detach produced %d targets", len(snapshot.Detached))
+	}
+	if shows != 0 || emits != 0 || len(resizes) != 0 {
+		t.Fatalf("duplicate detach side effects show=%d emit=%d resizes=%+v", shows, emits, resizes)
+	}
+}
+
+func TestDetachRackFull(t *testing.T) {
+	service := newDemoService(t)
+	shows := 0
+	service.setHooks(ServiceHooks{ShowDetached: func() { shows++ }})
+	ids := []string{"a", "b", "c", "d", "e", "f", "g", "h"}
+	for _, id := range ids {
+		if _, err := service.Detach("provider", id); err != nil {
+			t.Fatalf("detach %q: %v", id, err)
+		}
+	}
+	shows = 0
+	snapshot, err := service.Detach("provider", "overflow")
+	if !errors.Is(err, ErrRackFull) {
+		t.Fatalf("Detach over capacity err = %v, want ErrRackFull", err)
+	}
+	if len(snapshot.Detached) != maxRackSlots {
+		t.Fatalf("rack length = %d, want %d", len(snapshot.Detached), maxRackSlots)
+	}
+	if shows != 0 {
+		t.Fatalf("rejected detach called ShowDetached %d times", shows)
+	}
+}
+
+func TestRemoveDetached(t *testing.T) {
+	service := newDemoService(t)
+	service.mu.Lock()
+	service.config.WalletEntries = []wallet.Entry{{ID: "openrouter", Label: "OpenRouter", Endpoint: "https://openrouter.ai/api/v1"}}
+	service.mu.Unlock()
+	shows, hides := 0, 0
+	var resizes []resizeCall
+	service.setHooks(ServiceHooks{
+		ShowDetached:   func() { shows++ },
+		HideDetached:   func() { hides++ },
+		ResizeDetached: func(width, height int) { resizes = append(resizes, resizeCall{width, height}) },
+	})
+	for _, target := range []struct{ kind, id string }{
+		{"provider", "claude"},
+		{"wallet", "openrouter"},
+		{"provider", "codex"},
+	} {
+		if _, err := service.Detach(target.kind, target.id); err != nil {
+			t.Fatalf("seed detach %v: %v", target, err)
+		}
+	}
+	resizes = nil
+
+	snapshot, err := service.RemoveDetached("wallet", "openrouter")
+	if err != nil {
+		t.Fatalf("remove middle: %v", err)
+	}
+	if len(snapshot.Detached) != 2 ||
+		snapshot.Detached[0].ID != "claude" ||
+		snapshot.Detached[1].ID != "codex" {
+		t.Fatalf("rack after removing middle = %+v", snapshot.Detached)
+	}
+	if len(resizes) != 1 || resizes[0] != (resizeCall{196, 100}) {
+		t.Fatalf("resize after removing middle = %+v", resizes)
+	}
+	if hides != 0 {
+		t.Fatalf("remove middle hid the window")
+	}
+
+	snapshot, err = service.RemoveDetached("provider", "claude")
+	if err != nil {
+		t.Fatalf("remove to one: %v", err)
+	}
+	if len(snapshot.Detached) != 1 || snapshot.Detached[0].ID != "codex" {
+		t.Fatalf("rack after removing to one = %+v", snapshot.Detached)
+	}
+	if len(resizes) != 2 || resizes[1] != (resizeCall{116, 132}) {
+		t.Fatalf("resize after leaving one = %+v", resizes)
+	}
+
+	snapshot, err = service.RemoveDetached("provider", "codex")
+	if err != nil {
+		t.Fatalf("remove last: %v", err)
+	}
+	if len(snapshot.Detached) != 0 {
+		t.Fatalf("rack after removing last = %+v", snapshot.Detached)
+	}
+	if hides != 1 || shows != 3 {
+		t.Fatalf("remove last hooks show=%d hide=%d", shows, hides)
+	}
+
+	if _, err := service.RemoveDetached("provider", "missing"); !errors.Is(err, ErrDetachedTarget) {
+		t.Fatalf("missing remove err = %v, want ErrDetachedTarget", err)
+	}
+	if _, err := service.RemoveDetached("other", "claude"); !errors.Is(err, ErrDetachedTarget) {
+		t.Fatalf("bad kind remove err = %v, want ErrDetachedTarget", err)
+	}
+}
+
+func TestReorderDetached(t *testing.T) {
+	service := newDemoService(t)
+	service.mu.Lock()
+	service.config.WalletEntries = []wallet.Entry{{ID: "openrouter", Label: "OpenRouter", Endpoint: "https://openrouter.ai/api/v1"}}
+	service.mu.Unlock()
+	for _, target := range []struct{ kind, id string }{
+		{"provider", "claude"},
+		{"wallet", "openrouter"},
+		{"provider", "codex"},
+	} {
+		if _, err := service.Detach(target.kind, target.id); err != nil {
+			t.Fatalf("seed detach %v: %v", target, err)
+		}
+	}
+
+	snapshot, err := service.ReorderDetached([]string{"provider:codex", "provider:claude", "wallet:openrouter"})
+	if err != nil {
+		t.Fatalf("reorder: %v", err)
+	}
+	want := []string{"codex", "claude", "openrouter"}
+	if len(snapshot.Detached) != len(want) {
+		t.Fatalf("reordered rack = %+v", snapshot.Detached)
+	}
+	for i, id := range want {
+		if snapshot.Detached[i].ID != id {
+			t.Fatalf("reordered rack = %+v, want ids %v", snapshot.Detached, want)
+		}
+	}
+
+	bad := [][]string{
+		{"provider:claude", "provider:claude", "wallet:openrouter"},
+		{"provider:claude", "wallet:openrouter"},
+		{"provider:claude", "wallet:openrouter", "provider:missing"},
+		{"provider:claude", "wallet:openrouter", "other:codex"},
+		{"provider:claude", "wallet:openrouter", "codex"},
+		{"provider:claude", "wallet:openrouter", "provider:"},
+	}
+	for _, order := range bad {
+		if _, err := service.ReorderDetached(order); !errors.Is(err, ErrDetachedTarget) {
+			t.Errorf("ReorderDetached(%v) err = %v, want ErrDetachedTarget", order, err)
+		}
+	}
+	if got := service.GetSnapshot().Detached; len(got) != 3 || got[0].ID != "codex" || got[1].ID != "claude" {
+		t.Fatalf("invalid reorder changed state: %+v", got)
+	}
+}
+
+func TestDetachRejectsInvalidTargets(t *testing.T) {
+	service := newDemoService(t)
+	service.mu.Lock()
+	service.config.WalletEntries = []wallet.Entry{{ID: "openrouter", Label: "OpenRouter", Endpoint: "https://openrouter.ai/api/v1"}}
+	service.mu.Unlock()
+	shows := 0
+	service.setHooks(ServiceHooks{ShowDetached: func() { shows++ }})
+	if _, err := service.Detach("provider", "claude"); err != nil {
+		t.Fatalf("seed detach: %v", err)
+	}
+	shows = 0
+
+	cases := []struct {
+		kind, id string
+	}{
+		{"wallet", "missing"},
+		{"other", "claude"},
+		{"provider", ""},
+		{"wallet", ""},
+		{"", "claude"},
+		{"provider", strings.Repeat("x", 121)},
+	}
+	for _, tc := range cases {
+		if _, err := service.Detach(tc.kind, tc.id); !errors.Is(err, ErrDetachedTarget) {
+			t.Errorf("Detach(%q, %q) err = %v, want ErrDetachedTarget", tc.kind, tc.id, err)
+		}
+	}
+	if shows != 0 {
+		t.Fatalf("invalid detach called ShowDetached %d times", shows)
+	}
+	if got := service.GetSnapshot().Detached; len(got) != 1 || got[0].Kind != "provider" || got[0].ID != "claude" {
+		t.Fatalf("invalid detach changed state: %+v", got)
+	}
+}
+
+func TestDetachedCustomSizePersistsAndSurvivesRackEdits(t *testing.T) {
+	service, path := newPersistentService(t)
+	var resizes []resizeCall
+	service.setHooks(ServiceHooks{
+		ResizeDetached: func(width, height int) {
+			resizes = append(resizes, resizeCall{width, height})
+		},
+	})
+
+	if _, err := service.Detach("provider", "claude"); err != nil {
+		t.Fatalf("initial detach: %v", err)
+	}
+	if len(resizes) != 1 || resizes[0] != (resizeCall{116, 132}) {
+		t.Fatalf("initial auto resize = %+v", resizes)
+	}
+
+	// Simulate the user dragging a corner of the detached rack and moving it.
+	service.persistDetachedSize(240, 220)
+	service.persistDetachedPosition(42, 680)
+	resizes = nil
+
+	// Adding and removing items must preserve the user's chosen dimensions.
+	if _, err := service.Detach("provider", "codex"); err != nil {
+		t.Fatalf("second detach: %v", err)
+	}
+	if _, err := service.RemoveDetached("provider", "codex"); err != nil {
+		t.Fatalf("remove detached: %v", err)
+	}
+	if len(resizes) != 0 {
+		t.Fatalf("rack edit overwrote custom size with %+v", resizes)
+	}
+
+	// Updating unrelated settings must keep detached geometry intact.
+	next := settings.Default()
+	next.AlwaysOnTop = true
+	if _, err := service.UpdateConfig(next); err != nil {
+		t.Fatalf("update config: %v", err)
+	}
+
+	// Reload from disk to verify persistence across restarts.
+	loaded, err := settings.Load(path)
+	if err != nil {
+		t.Fatalf("load saved settings: %v", err)
+	}
+	if loaded.DetachedWidth != 240 || loaded.DetachedHeight != 220 {
+		t.Fatalf("saved detached size = %dx%d, want 240x220", loaded.DetachedWidth, loaded.DetachedHeight)
+	}
+	if !loaded.DetachedPositioned || loaded.DetachedX != 42 || loaded.DetachedY != 680 {
+		t.Fatalf("saved detached position = (%d,%d,%v), want (42,680,true)",
+			loaded.DetachedX, loaded.DetachedY, loaded.DetachedPositioned)
+	}
+
+	// Closing and reopening restores the saved custom dimensions on open.
+	if _, err := service.CloseDetached(); err != nil {
+		t.Fatalf("close detached: %v", err)
+	}
+	if _, err := service.Detach("provider", "claude"); err != nil {
+		t.Fatalf("reopen detached: %v", err)
+	}
+	if len(resizes) != 1 || resizes[0] != (resizeCall{240, 220}) {
+		t.Fatalf("reopen resize = %+v, want [{240 220}]", resizes)
+	}
+}
+
 // TestBoundMethodSurface pins the exact method set the frontend calls through
 // Call.ByName. A renamed or newly exported method would silently break the
 // bridge, so the surface is asserted rather than assumed.
@@ -1225,35 +1814,57 @@ func TestBoundMethodSurface(t *testing.T) {
 		errors bool
 	}
 	want := map[string]shape{
-		"GetSnapshot":         {in: 0, out: 1},
-		"Refresh":             {in: 0, out: 1},
-		"UpdateConfig":        {in: 1, out: 2, errors: true},
-		"SetDisplayMode":      {in: 1, out: 2, errors: true},
-		"CycleDisplayMode":    {in: 0, out: 2, errors: true},
-		"ToggleNanoVertical":  {in: 0, out: 2, errors: true},
-		"ReorderLanes":        {in: 1, out: 2, errors: true},
-		"InspectProvider":     {in: 1, out: 1},
-		"ReconnectProvider":   {in: 1, out: 1},
-		"SignInProvider":      {in: 1, out: 1, errors: true},
-		"CancelSignIn":        {in: 1, out: 0},
-		"SetConnectionMethod": {in: 2, out: 2, errors: true},
-		"OpenURL":             {in: 1, out: 1, errors: true},
-		"CheckUpdate":         {in: 0, out: 1},
-		"ResizeWindow":        {in: 2, out: 0},
-		"MinimizeWindow":      {in: 0, out: 0},
-		"HideWindow":          {in: 0, out: 0},
-		"OpenMainWindow":      {in: 0, out: 0},
-		"ResizePopover":       {in: 2, out: 0},
-		"ReloadFrontend":      {in: 0, out: 0},
-		"RebuildAndRelaunch":  {in: 0, out: 1, errors: true},
-		"QuitApp":             {in: 0, out: 0},
-		"GetProviderSVGs":     {in: 0, out: 1},
-		"ClearAccountSession": {in: 1, out: 1, errors: true},
-		"OpenSettings":        {in: 0, out: 0},
-		"SaveWalletEntry":     {in: 3, out: 2, errors: true},
-		"DeleteWalletEntry":   {in: 1, out: 2, errors: true},
-		"CopyWalletEntryKey":  {in: 1, out: 1, errors: true},
-		"CheckWalletEntry":    {in: 1, out: 2, errors: true},
+		"GetSnapshot":           {in: 0, out: 1},
+		"Refresh":               {in: 0, out: 1},
+		"UpdateConfig":          {in: 1, out: 2, errors: true},
+		"SetDisplayMode":        {in: 1, out: 2, errors: true},
+		"CycleDisplayMode":      {in: 0, out: 2, errors: true},
+		"ToggleNanoVertical":    {in: 0, out: 2, errors: true},
+		"ReorderLanes":          {in: 1, out: 2, errors: true},
+		"InspectProvider":       {in: 1, out: 1},
+		"ReconnectProvider":     {in: 1, out: 1},
+		"SignInProvider":        {in: 1, out: 1, errors: true},
+		"CancelSignIn":          {in: 1, out: 0},
+		"SetConnectionMethod":   {in: 2, out: 2, errors: true},
+		"OpenURL":               {in: 1, out: 1, errors: true},
+		"CheckUpdate":           {in: 0, out: 1},
+		"DownloadUpdate":        {in: 0, out: 1},
+		"ResizeWindow":          {in: 2, out: 0},
+		"MinimizeWindow":        {in: 0, out: 0},
+		"HideWindow":            {in: 0, out: 0},
+		"OpenMainWindow":        {in: 0, out: 0},
+		"ResizePopover":         {in: 2, out: 0},
+		"ReloadFrontend":        {in: 0, out: 0},
+		"RebuildAndRelaunch":    {in: 0, out: 1, errors: true},
+		"QuitApp":               {in: 0, out: 0},
+		"GetProviderSVGs":       {in: 0, out: 1},
+		"ClearAccountSession":   {in: 1, out: 1, errors: true},
+		"OpenSettings":          {in: 0, out: 0},
+		"SaveWalletEntry":       {in: 3, out: 2, errors: true},
+		"UpdateWalletEntry":     {in: 4, out: 2, errors: true},
+		"DeleteWalletEntry":     {in: 1, out: 2, errors: true},
+		"CopyWalletEntryKey":    {in: 1, out: 1, errors: true},
+		"CheckWalletEntry":      {in: 1, out: 2, errors: true},
+		"SignInWallet":          {in: 1, out: 1, errors: true},
+		"Detach":                {in: 2, out: 2, errors: true},
+		"RemoveDetached":        {in: 2, out: 2, errors: true},
+		"ReorderDetached":       {in: 1, out: 2, errors: true},
+		"CloseDetached":         {in: 0, out: 2, errors: true},
+		"GetWebAccess":          {in: 0, out: 1},
+		"GetTailscaleSetup":           {in: 0, out: 1},
+		"InstallTailscale":            {in: 0, out: 1},
+		"ConnectTailscale":            {in: 0, out: 1},
+		"EnableTailscaleFunnel":       {in: 0, out: 1},
+		"RestartTailscaleSetup":       {in: 0, out: 1},
+		"GetAIStatus":                 {in: 0, out: 1},
+		"ListAIModels":                {in: 2, out: 2, errors: true},
+		"PreviewAISanitize":           {in: 1, out: 1},
+		"ExtractWalletBalanceWithAI":   {in: 2, out: 2, errors: true},
+		"SaveConfirmedWalletBalance":   {in: 3, out: 2, errors: true},
+		"ClearConfirmedWalletBalance":  {in: 1, out: 2, errors: true},
+		"DismissWalletBalanceProposal": {in: 1, out: 2, errors: true},
+		"GetCloudConnections":          {in: 0, out: 1},
+		"StartCloudLogin":              {in: 1, out: 2, errors: true},
 	}
 
 	serviceType := reflect.TypeOf(&Service{})
@@ -1263,7 +1874,7 @@ func TestBoundMethodSurface(t *testing.T) {
 		method := serviceType.Method(i)
 		expected, ok := want[method.Name]
 		if !ok {
-			t.Errorf("unexpected exported method %q: the bound surface must stay at 29", method.Name)
+			t.Errorf("unexpected exported method %q: the bound surface must stay at 51", method.Name)
 			continue
 		}
 		seen[method.Name] = true
@@ -1286,8 +1897,85 @@ func TestBoundMethodSurface(t *testing.T) {
 			t.Errorf("bound method %q is missing", name)
 		}
 	}
-	if len(want) != 29 {
-		t.Fatalf("the contract is 29 methods, the test knows %d", len(want))
+	if len(want) != 51 {
+		t.Fatalf("the contract is 51 methods, the test knows %d", len(want))
+	}
+}
+
+func TestWalletAIRepairProposalFlow(t *testing.T) {
+	controller, _, _ := newFakeController(t)
+	store := wallet.NewMemoryStore()
+	if err := store.Save("bedrock", "sk-test-1234567890"); err != nil {
+		t.Fatalf("store.Save: %v", err)
+	}
+	source := wallet.NewSource(store)
+	entries := []wallet.Entry{{ID: "bedrock", Label: "Bedrock", Endpoint: "https://bedrock-runtime.us-east-1.amazonaws.com"}}
+	source.Set(entries)
+
+	calls := 0
+	repair := wallet.NewRepairManager(func(_ context.Context, rawText string) (wallet.BalanceProposal, bool, error) {
+		calls++
+		return wallet.BalanceProposal{
+			Amount:     42.50,
+			Currency:   "USD",
+			Confidence: "high",
+			Note:       "budget remaining",
+			ModelUsed:  "gemini-2.5-flash",
+			SourceUsed: "vertex",
+		}, true, nil
+	})
+	proposal, ok := repair.Attempt(context.Background(), "bedrock", "web-layout-changed", []byte(`{"balance_text":"$42.50"}`))
+	if !ok || proposal == nil {
+		t.Fatalf("expected proposal, got ok=%v proposal=%v", ok, proposal)
+	}
+	source.RecordBalance("bedrock", wallet.BalanceState{
+		Error:    "no balance API",
+		Proposal: proposal,
+	})
+
+	cfg := settings.Default()
+	cfg.WalletEntries = entries
+	service := NewService(ServiceOptions{
+		Controller:     controller,
+		WalletStore:    store,
+		WalletBalances: source,
+		WalletRepair:   repair,
+		Catalog:        testCatalog(t),
+		SystemLanguage: i18n.English,
+		Config:         cfg,
+		SettingsPath:   filepath.Join(t.TempDir(), "settings.json"),
+		Version:        "9.9.9",
+		Platform:       "darwin",
+	})
+
+	snap := service.GetSnapshot()
+	gotProp := snap.WalletBalances["bedrock"].Proposal
+	if gotProp == nil || gotProp.Amount != 42.50 || gotProp.Text != "$42.50" || gotProp.Reason != "web-layout-changed" {
+		t.Fatalf("snapshot missing expected proposal: %+v", snap.WalletBalances["bedrock"])
+	}
+
+	// Dismissing clears the proposal and keeps the same body suppressed during cooldown.
+	afterDismiss, err := service.DismissWalletBalanceProposal("bedrock")
+	if err != nil {
+		t.Fatalf("DismissWalletBalanceProposal: %v", err)
+	}
+	if afterDismiss.WalletBalances["bedrock"].Proposal != nil {
+		t.Fatalf("expected proposal cleared after dismiss, got %+v", afterDismiss.WalletBalances["bedrock"].Proposal)
+	}
+	if p2, ok2 := repair.Attempt(context.Background(), "bedrock", "web-layout-changed", []byte(`{"balance_text":"$42.50"}`)); ok2 || p2 != nil {
+		t.Fatalf("dismissed body must stay suppressed during cooldown, got ok=%v p=%+v", ok2, p2)
+	}
+	if calls != 1 {
+		t.Fatalf("expected 1 extractor call (suppressed after dismiss), got %d", calls)
+	}
+
+	// Saving a confirmed balance persists ai-verified fallback and clears repair memory.
+	afterSave, err := service.SaveConfirmedWalletBalance("bedrock", 42.50, "USD")
+	if err != nil {
+		t.Fatalf("SaveConfirmedWalletBalance: %v", err)
+	}
+	if afterSave.WalletBalances["bedrock"].Source != "ai-verified" || afterSave.WalletBalances["bedrock"].Amount != 42.50 {
+		t.Fatalf("expected ai-verified balance saved, got %+v", afterSave.WalletBalances["bedrock"])
 	}
 }
 
@@ -1409,6 +2097,12 @@ func TestPopoverAndDevModeHooks(t *testing.T) {
 	if err := nonDev.RebuildAndRelaunch(); !errors.Is(err, ErrDevModeDisabled) {
 		t.Fatalf("non-dev rebuild err = %v, want ErrDevModeDisabled", err)
 	}
+	nonDevReloaded := false
+	nonDev.setHooks(ServiceHooks{ReloadFrontend: func() { nonDevReloaded = true }})
+	nonDev.ReloadFrontend()
+	if nonDevReloaded {
+		t.Fatal("non-dev ReloadFrontend must not invoke the hook")
+	}
 }
 
 func TestDevRepoResolutionAndNoCache(t *testing.T) {
@@ -1428,6 +2122,13 @@ func TestDevRepoResolutionAndNoCache(t *testing.T) {
 	if got := resolveDevRepoDir(dir); got != filepath.Clean(dir) {
 		t.Fatalf("valid repo resolved to %q, want %q", got, filepath.Clean(dir))
 	}
+	prevRelease := releaseBuild
+	releaseBuild = "true"
+	t.Cleanup(func() { releaseBuild = prevRelease })
+	if got := resolveDevRepoDir(dir); got != "" {
+		t.Fatalf("release build must ignore dev repo %q, got %q", dir, got)
+	}
+	releaseBuild = prevRelease
 	if got := appBundlePath("/Users/test/Applications/QuotaVault.app/Contents/MacOS/QuotaVault"); got != "/Users/test/Applications/QuotaVault.app" {
 		t.Fatalf("appBundlePath = %q", got)
 	}
@@ -1593,5 +2294,19 @@ func TestWebviewProfileDirsAreDisjoint(t *testing.T) {
 			}
 		}
 		dirs = append(dirs, dir)
+	}
+}
+
+func TestCloudConnectionBoundMethods(t *testing.T) {
+	service := newDemoService(t)
+	connections := service.GetCloudConnections()
+	if len(connections) != 2 {
+		t.Fatalf("expected 2 cloud connections, got %d", len(connections))
+	}
+	if connections[0].Provider != "bedrock" || connections[1].Provider != "vertex" {
+		t.Fatalf("unexpected cloud provider order: %+v", connections)
+	}
+	if _, err := service.StartCloudLogin("azure"); err == nil {
+		t.Fatalf("expected unsupported cloud provider to return an error")
 	}
 }

@@ -1,10 +1,18 @@
 import { Call, Events } from "@wailsio/runtime";
 import type {
+  AIModelDTO,
+  AIStatusDTO,
   AppSnapshot,
+  BalanceExtractionDTO,
+  CloudConnectionStatusDTO,
+  CloudLoginResultDTO,
   Config,
   DisplayMode,
   RebuildStatusDTO,
+  SanitizePreviewDTO,
+  TailscaleSetupDTO,
   UpdateStatusDTO,
+  WebAccessDTO,
 } from "../types/quotavault";
 import { createMockBackend } from "../mock/mockBackend";
 
@@ -212,6 +220,11 @@ class QuotaVaultBridge {
     return this.wailsCall<UpdateStatusDTO>("CheckUpdate");
   }
 
+  async downloadUpdate(): Promise<UpdateStatusDTO> {
+    if (this.mockMode) return this.mock.downloadUpdate();
+    return this.wailsCall<UpdateStatusDTO>("DownloadUpdate");
+  }
+
   async resizeWindow(width: number, height: number): Promise<void> {
     if (this.mockMode) return;
     await this.wailsCall<void>("ResizeWindow", width, height);
@@ -227,9 +240,34 @@ class QuotaVaultBridge {
     return this.wailsCall<AppSnapshot>("SaveWalletEntry", label, endpoint, secret);
   }
 
+  async updateWalletEntry(id: string, label: string, endpoint: string, secret: string): Promise<AppSnapshot> {
+    if (this.mockMode) return this.mock.updateWalletEntry(id, label, endpoint, secret);
+    return this.wailsCall<AppSnapshot>("UpdateWalletEntry", id, label, endpoint, secret);
+  }
+
   async deleteWalletEntry(id: string): Promise<AppSnapshot> {
     if (this.mockMode) return this.mock.deleteWalletEntry(id);
     return this.wailsCall<AppSnapshot>("DeleteWalletEntry", id);
+  }
+
+  async detach(kind: "provider" | "wallet", id: string): Promise<AppSnapshot> {
+    if (this.mockMode) return this.mock.detach(kind, id);
+    return this.wailsCall<AppSnapshot>("Detach", kind, id);
+  }
+
+  async removeDetached(kind: "provider" | "wallet", id: string): Promise<AppSnapshot> {
+    if (this.mockMode) return this.mock.removeDetached(kind, id);
+    return this.wailsCall<AppSnapshot>("RemoveDetached", kind, id);
+  }
+
+  async reorderDetached(order: string[]): Promise<AppSnapshot> {
+    if (this.mockMode) return this.mock.reorderDetached(order);
+    return this.wailsCall<AppSnapshot>("ReorderDetached", order);
+  }
+
+  async closeDetached(): Promise<AppSnapshot> {
+    if (this.mockMode) return this.mock.closeDetached();
+    return this.wailsCall<AppSnapshot>("CloseDetached");
   }
 
   async copyWalletEntryKey(id: string): Promise<void> {
@@ -240,6 +278,11 @@ class QuotaVaultBridge {
   async checkWalletEntry(id: string): Promise<string> {
     if (this.mockMode) return this.mock.checkWalletEntry(id);
     return this.wailsCall<string>("CheckWalletEntry", id);
+  }
+
+  async signInWallet(id: string): Promise<void> {
+    if (this.mockMode) return;
+    await this.wailsCall<void>("SignInWallet", id);
   }
 
   async minimizeWindow(): Promise<void> {
@@ -283,6 +326,81 @@ class QuotaVaultBridge {
   async quitApp(): Promise<void> {
     if (this.mockMode) return;
     await this.wailsCall<void>("QuitApp");
+  }
+
+  async getWebAccess(): Promise<WebAccessDTO> {
+    if (this.mockMode) return this.mock.getWebAccess();
+    return this.wailsCall<WebAccessDTO>("GetWebAccess");
+  }
+
+  async getTailscaleSetup(): Promise<TailscaleSetupDTO> {
+    if (this.mockMode) return this.mock.getTailscaleSetup();
+    return this.wailsCall<TailscaleSetupDTO>("GetTailscaleSetup");
+  }
+
+  async installTailscale(): Promise<TailscaleSetupDTO> {
+    if (this.mockMode) return this.mock.installTailscale();
+    return this.wailsCall<TailscaleSetupDTO>("InstallTailscale");
+  }
+
+  async connectTailscale(): Promise<TailscaleSetupDTO> {
+    if (this.mockMode) return this.mock.connectTailscale();
+    return this.wailsCall<TailscaleSetupDTO>("ConnectTailscale");
+  }
+
+  async enableTailscaleFunnel(): Promise<TailscaleSetupDTO> {
+    if (this.mockMode) return this.mock.enableTailscaleFunnel();
+    return this.wailsCall<TailscaleSetupDTO>("EnableTailscaleFunnel");
+  }
+
+  async restartTailscaleSetup(): Promise<TailscaleSetupDTO> {
+    if (this.mockMode) return this.mock.restartTailscaleSetup();
+    return this.wailsCall<TailscaleSetupDTO>("RestartTailscaleSetup");
+  }
+
+  async getAIStatus(): Promise<AIStatusDTO> {
+    if (this.mockMode) return this.mock.getAIStatus();
+    return this.wailsCall<AIStatusDTO>("GetAIStatus");
+  }
+
+  async listAIModels(sourceKind: string, walletEntryID: string): Promise<AIModelDTO[]> {
+    if (this.mockMode) return this.mock.listAIModels(sourceKind, walletEntryID);
+    return this.wailsCall<AIModelDTO[]>("ListAIModels", sourceKind, walletEntryID);
+  }
+
+  async previewAISanitize(rawText: string): Promise<SanitizePreviewDTO> {
+    if (this.mockMode) return this.mock.previewAISanitize(rawText);
+    return this.wailsCall<SanitizePreviewDTO>("PreviewAISanitize", rawText);
+  }
+
+  async extractWalletBalanceWithAI(walletEntryID: string, rawText: string): Promise<BalanceExtractionDTO> {
+    if (this.mockMode) return this.mock.extractWalletBalanceWithAI(walletEntryID, rawText);
+    return this.wailsCall<BalanceExtractionDTO>("ExtractWalletBalanceWithAI", walletEntryID, rawText);
+  }
+
+  async saveConfirmedWalletBalance(walletEntryID: string, amount: number, currency: string): Promise<AppSnapshot> {
+    if (this.mockMode) return this.mock.saveConfirmedWalletBalance(walletEntryID, amount, currency);
+    return this.wailsCall<AppSnapshot>("SaveConfirmedWalletBalance", walletEntryID, amount, currency);
+  }
+
+  async clearConfirmedWalletBalance(walletEntryID: string): Promise<AppSnapshot> {
+    if (this.mockMode) return this.mock.clearConfirmedWalletBalance(walletEntryID);
+    return this.wailsCall<AppSnapshot>("ClearConfirmedWalletBalance", walletEntryID);
+  }
+
+  async dismissWalletBalanceProposal(walletEntryID: string): Promise<AppSnapshot> {
+    if (this.mockMode) return this.mock.dismissWalletBalanceProposal(walletEntryID);
+    return this.wailsCall<AppSnapshot>("DismissWalletBalanceProposal", walletEntryID);
+  }
+
+  async getCloudConnections(): Promise<CloudConnectionStatusDTO[]> {
+    if (this.mockMode) return this.mock.getCloudConnections();
+    return this.wailsCall<CloudConnectionStatusDTO[]>("GetCloudConnections");
+  }
+
+  async startCloudLogin(provider: "bedrock" | "vertex"): Promise<CloudLoginResultDTO> {
+    if (this.mockMode) return this.mock.startCloudLogin(provider);
+    return this.wailsCall<CloudLoginResultDTO>("StartCloudLogin", provider);
   }
 
   async getProviderSVGs(): Promise<Record<string, string>> {

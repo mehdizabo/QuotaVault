@@ -459,9 +459,30 @@ button {
   text-overflow: ellipsis;
 }
 
-/* Wallet rows read "<service> <amount>": give the label room for the figure. */
-.provider-card.is-wallet .usage-label {
-  width: 150px;
+/* Wallet rows carry a balance, not a quota window: no meter, no percentage. */
+.usage-row.is-wallet {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.usage-row.is-wallet .usage-label {
+  width: auto;
+}
+
+.usage-wallet-state {
+  text-align: right;
+  font-size: 11px;
+  color: var(--qd-secondary);
+}
+
+.compact-row.is-wallet .compact-label {
+  width: auto;
+  flex: 1 1 auto;
+}
+
+.compact-wallet-state {
+  flex: none;
+  font-size: 9.5px;
+  color: var(--qd-secondary);
 }
 
 .meter-stack {
@@ -470,6 +491,26 @@ button {
   display: flex;
   flex-direction: column;
   gap: 2.5px;
+}
+
+.usage-pace {
+  font-size: 8.5px;
+  line-height: 1.15;
+  color: var(--qv-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-pace.is-tight {
+  color: var(--qv-palette-amber, #f59e0b);
+}
+
+.usage-pace.is-fast,
+.usage-pace.is-depleted {
+  color: var(--qv-palette-red, #ef4444);
+  font-weight: 600;
 }
 
 .usage-percent {
@@ -862,6 +903,18 @@ button {
   flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
+}
+
+.nano-wallet-row {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 8px;
+  font-weight: 600;
+  color: var(--qd-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .nano-percent {
@@ -1740,6 +1793,24 @@ button {
   color: var(--qv-label);
 }
 
+.wallet-signin-btn {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid var(--qv-hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--qv-text-2xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wallet-signin-btn:hover {
+  border-color: currentColor;
+}
+
 .wallet-add {
   display: flex;
   align-items: center;
@@ -2118,7 +2189,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 520px;
+  max-height: 700px;
   overflow-y: auto;
 }
 
@@ -2410,6 +2481,29 @@ button {
   color: var(--qv-danger);
 }
 
+/* Release footer shown when devMode is off */
+.popover-releasebar {
+  padding: 7px 12px 9px;
+  border-top: 1px solid var(--qv-hairline);
+  background: color-mix(in srgb, var(--qv-accent) 6%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.popover-releasebar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.popover-release-version {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--qv-secondary);
+}
+
 /* Settings -> About -> Live Dev Mode */
 .dev-about-card {
   display: flex;
@@ -2441,4 +2535,134 @@ button {
 
 .dev-about-status.is-error {
   color: var(--qv-danger);
+}
+
+.wallet-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 2px 1px 8px 31px;
+  border-top: 1px solid var(--qv-hairline);
+}
+
+.wallet-edit .text-input {
+  flex: 1 1 118px;
+  min-width: 90px;
+}
+
+.wallet-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.web-access-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.web-access-value {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.web-access-note {
+  font-size: var(--qv-text-2xs);
+  color: var(--qv-secondary);
+}
+
+.web-wizard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 1px 9px;
+  border-bottom: 1px solid var(--qv-hairline);
+}
+
+.web-wizard.is-ready {
+  align-items: center;
+  text-align: center;
+}
+
+.web-steps {
+  display: flex;
+  gap: 4px;
+}
+
+.web-step-dot {
+  width: 16px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--qv-hairline-strong);
+}
+
+.web-step-dot.is-done {
+  background: var(--qv-connected);
+}
+
+.web-step-dot.is-active {
+  background: var(--qv-accent);
+}
+
+.web-wizard-title {
+  margin: 0;
+  font-size: var(--qv-text-md);
+  font-weight: 650;
+  color: var(--qv-text);
+}
+
+.web-wizard-body {
+  margin: 0;
+  font-size: var(--qv-text-sm);
+  line-height: 1.45;
+  color: var(--qv-secondary);
+}
+
+.web-wizard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.web-wizard-link {
+  border: none;
+  background: none;
+  padding: 4px 2px;
+  font-size: var(--qv-text-sm);
+  color: var(--qv-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.web-wizard-link:hover {
+  color: var(--qv-text);
+}
+
+.web-wizard-error {
+  margin: 0;
+  font-size: var(--qv-text-xs);
+  color: var(--qv-danger);
+}
+
+.web-qr {
+  width: 148px;
+  height: 148px;
+  padding: 6px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.web-reset-row {
+  display: flex;
+  justify-content: flex-start;
+  padding: 8px 1px;
+  border-top: 1px solid var(--qv-hairline);
 }

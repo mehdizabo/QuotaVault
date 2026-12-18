@@ -20,7 +20,12 @@ interface Actions {
   signInProvider: (provider: string) => Promise<void>;
   cancelSignIn: (provider: string) => Promise<void>;
   setConnectionMethod: (provider: string, method: string) => Promise<void>;
+  detach: (kind: "provider" | "wallet", id: string) => Promise<void>;
+  removeDetached: (kind: "provider" | "wallet", id: string) => Promise<void>;
+  reorderDetached: (order: string[]) => Promise<void>;
+  closeDetached: () => Promise<void>;
   checkUpdate: () => Promise<UpdateStatusDTO>;
+  downloadUpdate: () => Promise<UpdateStatusDTO>;
 }
 
 interface QuotaVaultState extends Actions {
@@ -168,8 +173,34 @@ export function useQuotaVault(): QuotaVaultState {
     [runSnapshot],
   );
 
+  const detach = useCallback(
+    (kind: "provider" | "wallet", id: string) => runSnapshot(() => bridge.detach(kind, id)),
+    [runSnapshot],
+  );
+
+  const removeDetached = useCallback(
+    (kind: "provider" | "wallet", id: string) => runSnapshot(() => bridge.removeDetached(kind, id)),
+    [runSnapshot],
+  );
+
+  const reorderDetached = useCallback(
+    (order: string[]) => runSnapshot(() => bridge.reorderDetached(order)),
+    [runSnapshot],
+  );
+
+  const closeDetached = useCallback(
+    () => runSnapshot(() => bridge.closeDetached()),
+    [runSnapshot],
+  );
+
   const checkUpdate = useCallback(async () => {
     const status = await bridge.checkUpdate();
+    if (alive.current) setUpdateStatus(status);
+    return status;
+  }, []);
+
+  const downloadUpdate = useCallback(async () => {
+    const status = await bridge.downloadUpdate();
     if (alive.current) setUpdateStatus(status);
     return status;
   }, []);
@@ -194,6 +225,11 @@ export function useQuotaVault(): QuotaVaultState {
     signInProvider,
     cancelSignIn,
     setConnectionMethod,
+    detach,
+    removeDetached,
+    reorderDetached,
+    closeDetached,
     checkUpdate,
+    downloadUpdate,
   };
 }

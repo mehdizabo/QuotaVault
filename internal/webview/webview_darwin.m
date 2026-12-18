@@ -13,6 +13,48 @@ static NSMutableDictionary<NSNumber *, id> *qdControllers(void) {
     return gControllers;
 }
 
+// The store every sign-in window takes Google's cookies from and gives them
+// back to. WebKit only opens a store's cookie jar once a page is attached to
+// it, so one empty page is kept for the life of the app.
+static WKWebView *qdSharedPage(NSString *uuid) {
+    static WKWebView *page = nil;
+    if (page == nil) {
+        if (@available(macOS 14.0, *)) {
+            NSUUID *identifier = [[NSUUID alloc] initWithUUIDString:uuid];
+            if (identifier == nil) {
+                return nil;
+            }
+            WKWebViewConfiguration *config = [WKWebViewConfiguration new];
+            config.websiteDataStore = [WKWebsiteDataStore dataStoreForIdentifier:identifier];
+            page = [[WKWebView alloc] initWithFrame:NSZeroRect configuration:config];
+        }
+    }
+    return page;
+}
+
+// Copies the cookies that may be shared from one page's store to another's.
+// The blocks hold both pages, so neither store closes before the copy ends.
+static void qdCopySharedCookies(WKWebView *from, WKWebView *to, BOOL incoming, dispatch_block_t done) {
+    [from.configuration.websiteDataStore.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *cookies) {
+        (void)from;
+        WKHTTPCookieStore *target = to.configuration.websiteDataStore.httpCookieStore;
+        dispatch_group_t group = dispatch_group_create();
+        int copied = 0;
+        for (NSHTTPCookie *cookie in cookies) {
+            if (!qdWebviewShareCookie((char *)cookie.domain.UTF8String)) {
+                continue;
+            }
+            copied++;
+            dispatch_group_enter(group);
+            [target setCookie:cookie completionHandler:^{
+                dispatch_group_leave(group);
+            }];
+        }
+        qdWebviewSharedCookies(incoming ? 1 : 0, copied);
+        dispatch_group_notify(group, dispatch_get_main_queue(), done);
+    }];
+}
+
 static BOOL qdIsBenignBlankURL(NSString *raw) {
     if (raw == nil || raw.length == 0) {
         return YES;
@@ -51,6 +93,7 @@ static BOOL qdIsIgnoredNavError(NSError *error) {
 @property (nonatomic, assign) BOOL enforceAllowlist;
 @property (nonatomic, assign) BOOL closed;
 @property (nonatomic, assign) BOOL observingURL;
+@property (nonatomic, copy) NSString *sharedUUID;
 @property (nonatomic, strong) NSWindow *window;
 @property (nonatomic, strong) WKWebView *webView;
 @property (nonatomic, strong) NSMutableArray<QDPopupController *> *popups;
@@ -124,6 +167,12 @@ static BOOL qdIsIgnoredNavError(NSError *error) {
         return;
     }
     self.closed = YES;
+    if (self.sharedUUID.length > 0 && self.webView != nil) {
+        WKWebView *shared = qdSharedPage(self.sharedUUID);
+        if (shared != nil) {
+            qdCopySharedCookies(self.webView, shared, NO, ^{});
+        }
+    }
     NSArray<QDPopupController *> *openPopups = [self.popups copy];
     [self.popups removeAllObjects];
     for (QDPopupController *popup in openPopups) {
@@ -302,15 +351,18 @@ void qv_wv_open(uintptr_t token,
                 int width,
                 int height,
                 int visible,
-                int enforceNavAllowlist) {
+                int enforceNavAllowlist,
+                const char *sharedUUID) {
     NSString *nsUUID = uuidStr ? [NSString stringWithUTF8String:uuidStr] : @"";
     NSString *nsURL = startURL ? [NSString stringWithUTF8String:startURL] : @"";
     NSString *nsTitle = title ? [NSString stringWithUTF8String:title] : @"QuotaVault";
+    NSString *nsShared = sharedUUID ? [NSString stringWithUTF8String:sharedUUID] : @"";
     dispatch_async(dispatch_get_main_queue(), ^{ @autoreleasepool {
         QDWebviewController *ctrl = [QDWebviewController new];
         ctrl.token = token;
         ctrl.visible = (visible != 0);
         ctrl.enforceAllowlist = (enforceNavAllowlist != 0);
+        ctrl.sharedUUID = nsShared;
 
         WKWebViewConfiguration *config = [WKWebViewConfiguration new];
         config.applicationNameForUserAgent = @"Version/18.4 Safari/605.1.15";
@@ -372,11 +424,28 @@ void qv_wv_open(uintptr_t token,
         }
 
         NSURL *url = [NSURL URLWithString:nsURL];
-        if (url != nil) {
-            [wv loadRequest:[NSURLRequest requestWithURL:url]];
-        } else {
+        if (url == nil) {
             qdWebviewPageFailed(token, (char *)"invalid start URL");
+            return;
         }
+        NSURLRequest *request = [NSURLRequest requestWithURL:url];
+        WKWebView *shared = nsShared.length > 0 ? qdSharedPage(nsShared) : nil;
+        if (shared == nil) {
+            [wv loadRequest:request];
+            return;
+        }
+        // The page loads once the cookies are in place, or after a moment
+        // regardless: a sign-in window must never stay blank.
+        __block BOOL started = NO;
+        dispatch_block_t start = ^{
+            if (started || ctrl.closed) {
+                return;
+            }
+            started = YES;
+            [wv loadRequest:request];
+        };
+        qdCopySharedCookies(shared, wv, YES, start);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), start);
     }});
 }
 

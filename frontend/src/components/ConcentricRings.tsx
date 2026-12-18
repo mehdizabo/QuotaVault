@@ -152,6 +152,9 @@ interface ConcentricRingsProps {
   rows: UsageRowDTO[];
   config: Config;
   svgs?: Record<string, string>;
+  onDetach?: () => void;
+  isDetached?: boolean;
+  detachLabel?: string;
 }
 
 export function ConcentricRings({
@@ -161,6 +164,9 @@ export function ConcentricRings({
   rows,
   config,
   svgs,
+  onDetach,
+  isDetached = false,
+  detachLabel,
 }: ConcentricRingsProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const rings = useMemo(() => extractRings(rows, config), [rows, config]);
@@ -182,7 +188,7 @@ export function ConcentricRings({
 
   return (
     <div
-      className={`ring-card ${hoveredId ? "has-hover" : ""}`}
+      className={`ring-card ${isDetached ? "is-detached" : ""} ${hoveredId ? "has-hover" : ""}`}
       style={{ ["--pc" as string]: pc }}
       onMouseLeave={() => setHoveredId(null)}
     >
@@ -257,6 +263,24 @@ export function ConcentricRings({
         <span className="ring-card-name" title={plan ? `${name} · ${plan}` : name}>
           {name}
         </span>
+        {onDetach && (
+          <button
+            type="button"
+            className="ring-detach-btn"
+            title={detachLabel}
+            aria-label={detachLabel}
+            onClick={(event) => {
+              event.stopPropagation();
+              onDetach();
+            }}
+          >
+            <svg viewBox="0 0 16 16" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9.5 2.5h4v4" />
+              <path d="M13.5 2.5L7.5 8.5" />
+              <path d="M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" />
+            </svg>
+          </button>
+        )}
       </div>
 
       <div className="ring-legend">

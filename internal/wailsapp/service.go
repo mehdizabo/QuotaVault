@@ -5,14 +5,18 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
+	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/mehdizabo/QuotaVault/assets/providers"
+	"github.com/mehdizabo/QuotaVault/internal/aiassistant"
 	"github.com/mehdizabo/QuotaVault/internal/clipboard"
 	"github.com/mehdizabo/QuotaVault/internal/diagnostics"
 	"github.com/mehdizabo/QuotaVault/internal/i18n"
@@ -36,10 +40,11 @@ const (
 	// RebuildStatusEvent reports dev-mode rebuild progress to all webviews.
 	RebuildStatusEvent = "quotavault:rebuild-status"
 
-	refreshTimeout = 12 * time.Second
-	actionTimeout  = 30 * time.Second
-	signInTimeout  = 5 * time.Minute
-	updateTimeout  = 20 * time.Second
+	refreshTimeout        = 12 * time.Second
+	actionTimeout         = 30 * time.Second
+	signInTimeout         = 5 * time.Minute
+	updateTimeout         = 20 * time.Second
+	updateDownloadTimeout = 120 * time.Second
 
 	minWindowWidth   = 220
 	maxWindowWidth   = 760
@@ -70,7 +75,30 @@ var (
 	ErrRebuildInProgress = errors.New("a rebuild is already in progress")
 	// ErrWalletUnavailable is returned when no secret store was wired in.
 	ErrWalletUnavailable = errors.New("wallet storage is unavailable")
+	// ErrDetachedTarget is returned when a detach request names an unknown kind or id.
+	ErrDetachedTarget = errors.New("unknown detached target")
+	// ErrRackFull is returned when the detached rack already holds its maximum slots.
+	ErrRackFull = errors.New("detached rack is full")
 )
+
+const (
+	maxRackSlots         = 8
+	detachedSingleWidth  = 116
+	detachedSingleHeight = 132
+	detachedSlotWidth    = 92
+	detachedRackHeight   = 100
+	detachedRackPadding  = 12
+)
+
+// DetachedSize returns the pinned window size for count detached elements:
+// a single element keeps the classic square bubble, two or more become a
+// horizontal rack.
+func DetachedSize(count int) (int, int) {
+	if count <= 1 {
+		return detachedSingleWidth, detachedSingleHeight
+	}
+	return count*detachedSlotWidth + detachedRackPadding, detachedRackHeight
+}
 
 // CodexSignIn is the browser sign-in surface the Codex account manager offers.
 // *codexprovider.Accounts satisfies it.
@@ -89,6 +117,11 @@ type WebSignIn interface {
 // UpdateCheckFunc performs one release check. It returns the wire status so
 // tests never touch the network.
 type UpdateCheckFunc func(ctx context.Context) UpdateStatusDTO
+
+// UpdateDownloadFunc downloads the macOS release asset and reports progress as
+// partial wire statuses. It returns the final status so tests never touch the
+// network.
+type UpdateDownloadFunc func(ctx context.Context, report func(UpdateStatusDTO)) UpdateStatusDTO
 
 // ServiceHooks are the native effects a configuration change or a refresh has.
 // They are nil when the service runs without a GUI (unit tests), which keeps
@@ -116,6 +149,12 @@ type ServiceHooks struct {
 	OpenMainWindow func()
 	// OpenSettings shows the main widget with the settings surface open.
 	OpenSettings func()
+	// ShowDetached shows the pinned window for the current detached targets.
+	ShowDetached func()
+	// HideDetached hides the pinned window after the rack was cleared.
+	HideDetached func()
+	// ResizeDetached resizes the pinned window to fit the current rack count.
+	ResizeDetached func(width, height int)
 	// ResizePopover updates the tray popover dimensions and re-anchors it.
 	ResizePopover func(width, height int)
 	// ReloadFrontend reloads the webview(s) from disk in live-dev mode.
@@ -131,6 +170,7 @@ type ServiceHooks struct {
 type WalletBalanceStore interface {
 	RecordBalance(id string, state wallet.BalanceState)
 	Balances() map[string]wallet.BalanceState
+	ClearProposal(id string)
 }
 
 // ServiceOptions assembles a Service. Only Controller, Catalog and Config are
@@ -141,6 +181,9 @@ type ServiceOptions struct {
 	WebSignIn        WebSignIn
 	WalletStore      wallet.Store
 	WalletBalances   WalletBalanceStore
+	WalletWeb        WalletWeb
+	WalletRepair     *wallet.RepairManager
+	AIClient         *aiassistant.Client
 	Catalog          *i18n.Catalog
 	SystemLanguage   i18n.Language
 	Config           settings.Config
@@ -154,6 +197,7 @@ type ServiceOptions struct {
 	DevRepoDir       string
 	WebAuthAvailable bool
 	UpdateCheck      UpdateCheckFunc
+	UpdateDownload   UpdateDownloadFunc
 	Now              func() time.Time
 }
 
@@ -166,6 +210,9 @@ type Service struct {
 	webSignIn      WebSignIn
 	walletStore    wallet.Store
 	walletBalances WalletBalanceStore
+	walletWeb      WalletWeb
+	walletRepair   *wallet.RepairManager
+	aiClient       *aiassistant.Client
 	walletMu       sync.Mutex
 	catalog        *i18n.Catalog
 	systemLanguage i18n.Language
@@ -180,9 +227,12 @@ type Service struct {
 	devRepoDir     string
 	webAuth        bool
 	updateCheck    UpdateCheckFunc
+	updateDownload UpdateDownloadFunc
 	updateStatus   *UpdateStatusDTO
+	detached       []DetachedTargetDTO
 	now            func() time.Time
 	hooks          ServiceHooks
+	tailscale      *tailscaleSetup
 
 	refreshMu  sync.Mutex
 	refreshing bool
@@ -215,6 +265,9 @@ func NewService(options ServiceOptions) *Service {
 		webSignIn:      options.WebSignIn,
 		walletStore:    options.WalletStore,
 		walletBalances: options.WalletBalances,
+		walletWeb:      options.WalletWeb,
+		walletRepair:   options.WalletRepair,
+		aiClient:       options.AIClient,
 		catalog:        options.Catalog,
 		systemLanguage: options.SystemLanguage,
 		config:         options.Config.Validated(),
@@ -227,6 +280,7 @@ func NewService(options ServiceOptions) *Service {
 		devRepoDir:     options.DevRepoDir,
 		webAuth:        options.WebAuthAvailable,
 		updateCheck:    options.UpdateCheck,
+		updateDownload: options.UpdateDownload,
 		now:            options.Now,
 		windowWidth:    460,
 		windowHeight:   540,
@@ -255,6 +309,9 @@ func NewService(options ServiceOptions) *Service {
 	}
 	if service.updateCheck == nil {
 		service.updateCheck = defaultUpdateCheck(service.version)
+	}
+	if service.updateDownload == nil {
+		service.updateDownload = defaultUpdateDownload(service.version, service.openAllowedURL)
 	}
 	return service
 }
@@ -312,6 +369,10 @@ func (s *Service) meta() SnapshotMeta {
 		copied := *s.updateStatus
 		status = &copied
 	}
+	var detached []DetachedTargetDTO
+	if len(s.detached) > 0 {
+		detached = append([]DetachedTargetDTO(nil), s.detached...)
+	}
 	return SnapshotMeta{
 		AppVersion:       s.version,
 		DemoMode:         s.demo,
@@ -321,14 +382,17 @@ func (s *Service) meta() SnapshotMeta {
 		DevMode:          s.devMode,
 		DevRepoDir:       s.devRepoDir,
 		UpdateStatus:     status,
+		Detached:         detached,
 	}
 }
 
 // snapshot builds the payload without publishing it.
 func (s *Service) snapshot() AppSnapshot {
 	config := s.configValue()
-	snapshot := BuildSnapshot(s.stateValue(), config, s.catalog, s.systemLanguage, s.now(), s.meta())
+	meta := s.meta()
+	snapshot := BuildSnapshot(s.stateValue(), config, s.catalog, s.systemLanguage, s.now(), meta)
 	snapshot.WalletBalances = s.walletBalancesSnapshot()
+	snapshot.Detached = meta.Detached
 	return snapshot
 }
 
@@ -338,8 +402,10 @@ func (s *Service) publish() AppSnapshot {
 	config := s.configValue()
 	state := s.stateValue()
 	now := s.now()
-	snapshot := BuildSnapshot(state, config, s.catalog, s.systemLanguage, now, s.meta())
+	meta := s.meta()
+	snapshot := BuildSnapshot(state, config, s.catalog, s.systemLanguage, now, meta)
 	snapshot.WalletBalances = s.walletBalancesSnapshot()
+	snapshot.Detached = meta.Detached
 	hooks := s.hooksValue()
 	if hooks.Emit != nil {
 		hooks.Emit(StateEvent, snapshot)
@@ -367,9 +433,23 @@ func (s *Service) walletBalancesSnapshot() map[string]WalletBalanceDTO {
 			Currency: state.Currency,
 			Source:   state.Source,
 			Error:    state.Error,
+			SignIn:   state.SignIn,
 		}
 		if !state.CheckedAt.IsZero() {
 			dto.CheckedAt = state.CheckedAt.UTC().Format(time.RFC3339)
+		}
+		if state.Proposal != nil {
+			dto.Proposal = &BalanceProposalDTO{
+				Amount:     state.Proposal.Amount,
+				Currency:   state.Proposal.Currency,
+				Text:       wallet.FormatMoney(state.Proposal.Amount, state.Proposal.Currency),
+				Confidence: state.Proposal.Confidence,
+				Note:       state.Proposal.Note,
+				ModelUsed:  state.Proposal.ModelUsed,
+				SourceUsed: state.Proposal.SourceUsed,
+				Reason:     state.Proposal.Reason,
+				ProposedAt: state.Proposal.ProposedAt,
+			}
 		}
 		output[id] = dto
 	}
@@ -450,6 +530,15 @@ func (s *Service) UpdateConfig(config settings.Config) (AppSnapshot, error) {
 func (s *Service) applyConfig(config settings.Config) error {
 	s.mu.Lock()
 	previous := s.config
+	if config.DetachedWidth == 0 && config.DetachedHeight == 0 && previous.DetachedWidth > 0 && previous.DetachedHeight > 0 {
+		config.DetachedWidth = previous.DetachedWidth
+		config.DetachedHeight = previous.DetachedHeight
+	}
+	if !config.DetachedPositioned && previous.DetachedPositioned {
+		config.DetachedX = previous.DetachedX
+		config.DetachedY = previous.DetachedY
+		config.DetachedPositioned = true
+	}
 	s.config = config
 	path, demo := s.settingsPath, s.demo
 	s.mu.Unlock()
@@ -478,6 +567,11 @@ func (s *Service) applyConfig(config settings.Config) error {
 	if hooks.ApplyWallet != nil {
 		hooks.ApplyWallet(config.WalletEntries)
 	}
+	if manualAware, ok := s.walletBalances.(interface {
+		SetManualBalances(map[string]wallet.ManualBalance)
+	}); ok {
+		manualAware.SetManualBalances(config.WalletManualBalances)
+	}
 	return nil
 }
 
@@ -495,6 +589,51 @@ func (s *Service) persistPosition(x, y int) {
 	}
 	if err := settings.Save(path, config.Validated()); err != nil {
 		slog.Warn("window position save failed", "error", err)
+	}
+}
+
+// persistDetachedSize records a user-dragged detached rack size without
+// republishing state, so a live resize gesture never floods the frontend.
+func (s *Service) persistDetachedSize(width, height int) {
+	width = clampInt(width, settings.MinDetachedWidth, settings.MaxDetachedWidth)
+	height = clampInt(height, settings.MinDetachedHeight, settings.MaxDetachedHeight)
+	s.mu.Lock()
+	if s.config.DetachedWidth == width && s.config.DetachedHeight == height {
+		s.mu.Unlock()
+		return
+	}
+	config := s.config
+	config.DetachedWidth = width
+	config.DetachedHeight = height
+	s.config = config
+	path, demo := s.settingsPath, s.demo
+	s.mu.Unlock()
+	if demo || path == "" {
+		return
+	}
+	if err := settings.Save(path, config.Validated()); err != nil {
+		slog.Warn("detached window size save failed", "error", err)
+	}
+}
+
+// persistDetachedPosition records where the user parked the detached rack
+// without republishing state.
+func (s *Service) persistDetachedPosition(x, y int) {
+	s.mu.Lock()
+	if s.config.DetachedPositioned && s.config.DetachedX == x && s.config.DetachedY == y {
+		s.mu.Unlock()
+		return
+	}
+	config := s.config
+	config.DetachedX, config.DetachedY, config.DetachedPositioned = x, y, true
+	s.config = config
+	path, demo := s.settingsPath, s.demo
+	s.mu.Unlock()
+	if demo || path == "" {
+		return
+	}
+	if err := settings.Save(path, config.Validated()); err != nil {
+		slog.Warn("detached window position save failed", "error", err)
 	}
 }
 
@@ -707,13 +846,18 @@ func (s *Service) SaveWalletEntry(label, endpoint, secret string) (AppSnapshot, 
 	if len(config.WalletEntries) >= wallet.MaxEntries {
 		return s.snapshot(), wallet.ErrTooMany
 	}
-	if err := s.walletStore.Save(entry.ID, strings.TrimSpace(secret)); err != nil {
-		return s.snapshot(), err
+	trimmedSecret := strings.TrimSpace(secret)
+	if trimmedSecret != "" {
+		if err := s.walletStore.Save(entry.ID, trimmedSecret); err != nil {
+			return s.snapshot(), err
+		}
 	}
 	config.WalletEntries = append(config.WalletEntries, entry)
 	if err := s.applyConfig(config); err != nil {
 		// Do not leave a secret behind that no entry points at.
-		_ = s.walletStore.Delete(entry.ID)
+		if trimmedSecret != "" {
+			_ = s.walletStore.Delete(entry.ID)
+		}
 		return s.snapshot(), err
 	}
 	snapshot := s.publish()
@@ -747,10 +891,118 @@ func (s *Service) DeleteWalletEntry(id string) (AppSnapshot, error) {
 	if len(kept) == 0 {
 		kept = nil
 	}
+	before := config.WalletEntries
 	config.WalletEntries = kept
 	if err := s.applyConfig(config); err != nil {
 		return s.snapshot(), err
 	}
+	s.forgetUnusedWalletSessions(before, kept)
+	snapshot := s.publish()
+	s.refreshWalletLane()
+	return snapshot, nil
+}
+
+// UpdateWalletEntry edits one saved key. A renamed label gets a new ID and
+// its secret is moved across the store; an empty secret keeps the saved one,
+// so the user can change the identifier or endpoint without re-pasting the key.
+func (s *Service) UpdateWalletEntry(id, label, endpoint, secret string) (AppSnapshot, error) {
+	s.walletMu.Lock()
+	defer s.walletMu.Unlock()
+	config := s.configValue().Validated()
+	index := -1
+	for i, existing := range config.WalletEntries {
+		if existing.ID == id {
+			index = i
+			break
+		}
+	}
+	if index < 0 {
+		return s.snapshot(), wallet.ErrNotFound
+	}
+	entry := config.WalletEntries[index]
+	normalizedLabel := wallet.NormalizeLabel(label)
+	if normalizedLabel == "" {
+		return s.snapshot(), wallet.ErrLabelRequired
+	}
+	normalizedEndpoint := wallet.NormalizeEndpoint(endpoint)
+	if normalizedEndpoint == "" {
+		return s.snapshot(), wallet.ErrEndpointInvalid
+	}
+	newID := wallet.Slug(normalizedLabel)
+	if newID == "" {
+		return s.snapshot(), wallet.ErrLabelRequired
+	}
+	for i, existing := range config.WalletEntries {
+		if i != index && existing.ID == newID {
+			return s.snapshot(), wallet.ErrDuplicate
+		}
+	}
+	trimmedSecret := strings.TrimSpace(secret)
+	if len([]rune(trimmedSecret)) > wallet.MaxSecretRunes {
+		return s.snapshot(), wallet.ErrSecretTooLong
+	}
+	if s.walletStore == nil {
+		return s.snapshot(), ErrWalletUnavailable
+	}
+	oldSecret, oldErr := s.walletStore.Load(id)
+	secretValue := trimmedSecret
+	keylessCloud := false
+	if trimmedSecret == "" {
+		if oldErr != nil {
+			if errors.Is(oldErr, wallet.ErrNotFound) && wallet.IsCloudBillingEndpoint(normalizedEndpoint) {
+				keylessCloud = true
+			} else {
+				return s.snapshot(), oldErr
+			}
+		} else {
+			secretValue = oldSecret
+		}
+	}
+	preview := entry.Preview
+	if trimmedSecret != "" {
+		preview = wallet.Preview(trimmedSecret)
+	} else if keylessCloud && preview == "" {
+		preview = "CLI / Billing"
+	}
+	if newID != id {
+		if !keylessCloud {
+			if err := s.walletStore.Save(newID, secretValue); err != nil {
+				return s.snapshot(), err
+			}
+			if err := s.walletStore.Delete(id); err != nil {
+				_ = s.walletStore.Delete(newID)
+				return s.snapshot(), err
+			}
+		}
+	} else if trimmedSecret != "" {
+		if err := s.walletStore.Save(id, secretValue); err != nil {
+			return s.snapshot(), err
+		}
+	}
+	before := slices.Clone(config.WalletEntries)
+	config.WalletEntries[index] = wallet.Entry{
+		ID:       newID,
+		Label:    normalizedLabel,
+		Endpoint: normalizedEndpoint,
+		Preview:  preview,
+	}
+	if err := s.applyConfig(config); err != nil {
+		// Put the store back the way it was before returning the error.
+		if newID != id {
+			if oldErr == nil {
+				_ = s.walletStore.Save(id, oldSecret)
+			}
+			_ = s.walletStore.Delete(newID)
+		} else if trimmedSecret != "" {
+			if oldErr == nil {
+				_ = s.walletStore.Save(id, oldSecret)
+			} else {
+				_ = s.walletStore.Delete(id)
+			}
+		}
+		return s.snapshot(), err
+	}
+	s.forgetUnusedWalletSessions(before, config.WalletEntries)
 	snapshot := s.publish()
 	s.refreshWalletLane()
 	return snapshot, nil
@@ -796,11 +1048,16 @@ func (s *Service) CheckWalletEntry(id string) (string, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), actionTimeout)
 	defer cancel()
-	balance, err := wallet.Probe(ctx, nil, entry.Endpoint, secret)
+	var prober wallet.Prober
+	if s.walletWeb != nil {
+		prober.Web = s.walletWeb.Read
+	}
+	balance, err := prober.Probe(ctx, entry.Endpoint, secret)
 	if s.walletBalances != nil {
 		state := wallet.BalanceState{CheckedAt: time.Now().UTC()}
 		if err != nil {
 			state.Error = wallet.DescribeBalanceError(err)
+			state.SignIn = errors.Is(err, wallet.ErrSignInRequired)
 		} else {
 			state.Amount, state.Currency, state.Text, state.Source = balance.Amount, balance.Currency, balance.Text, balance.Source
 		}
@@ -812,6 +1069,155 @@ func (s *Service) CheckWalletEntry(id string) (string, error) {
 	}
 	s.refreshWalletLane()
 	return balance.Text, nil
+}
+
+// Detach appends one quota ring (kind "provider") or wallet entry (kind
+// "wallet") to the pinned rack. Duplicates are ignored without side effects;
+// the rack holds at most maxRackSlots elements.
+func (s *Service) Detach(kind, id string) (AppSnapshot, error) {
+	kind = strings.TrimSpace(kind)
+	id = strings.TrimSpace(id)
+	switch kind {
+	case "provider":
+		if id == "" || len([]rune(id)) > 120 {
+			return s.snapshot(), fmt.Errorf("%w: provider id %q", ErrDetachedTarget, id)
+		}
+	case "wallet":
+		if id == "" {
+			return s.snapshot(), fmt.Errorf("%w: empty wallet id", ErrDetachedTarget)
+		}
+		found := false
+		for _, entry := range s.configValue().Validated().WalletEntries {
+			if entry.ID == id {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return s.snapshot(), fmt.Errorf("%w: wallet %q", ErrDetachedTarget, id)
+		}
+	default:
+		return s.snapshot(), fmt.Errorf("%w: kind %q", ErrDetachedTarget, kind)
+	}
+
+	target := DetachedTargetDTO{Kind: kind, ID: id}
+	s.mu.Lock()
+	for _, existing := range s.detached {
+		if existing == target {
+			s.mu.Unlock()
+			return s.snapshot(), nil
+		}
+	}
+	if len(s.detached) >= maxRackSlots {
+		s.mu.Unlock()
+		return s.snapshot(), ErrRackFull
+	}
+	wasEmpty := len(s.detached) == 0
+	s.detached = append(s.detached, target)
+	count := len(s.detached)
+	customWidth, customHeight := s.config.DetachedWidth, s.config.DetachedHeight
+	hooks := s.hooks
+	s.mu.Unlock()
+	if hooks.ResizeDetached != nil {
+		if customWidth > 0 && customHeight > 0 {
+			if wasEmpty {
+				hooks.ResizeDetached(customWidth, customHeight)
+			}
+		} else {
+			width, height := DetachedSize(count)
+			hooks.ResizeDetached(width, height)
+		}
+	}
+	if hooks.ShowDetached != nil {
+		hooks.ShowDetached()
+	}
+	return s.publish(), nil
+}
+
+// RemoveDetached drops one target from the pinned rack, hiding the window when
+// the rack becomes empty.
+func (s *Service) RemoveDetached(kind, id string) (AppSnapshot, error) {
+	kind = strings.TrimSpace(kind)
+	id = strings.TrimSpace(id)
+	if id == "" || !validDetachedKind(kind) {
+		return s.snapshot(), fmt.Errorf("%w: %s:%s", ErrDetachedTarget, kind, id)
+	}
+	s.mu.Lock()
+	index := -1
+	for i, existing := range s.detached {
+		if existing.Kind == kind && existing.ID == id {
+			index = i
+			break
+		}
+	}
+	if index < 0 {
+		s.mu.Unlock()
+		return s.snapshot(), fmt.Errorf("%w: %s:%s", ErrDetachedTarget, kind, id)
+	}
+	s.detached = append(s.detached[:index], s.detached[index+1:]...)
+	count := len(s.detached)
+	hasCustomSize := s.config.DetachedWidth > 0 && s.config.DetachedHeight > 0
+	hooks := s.hooks
+	s.mu.Unlock()
+	if count == 0 {
+		if hooks.HideDetached != nil {
+			hooks.HideDetached()
+		}
+	} else if hooks.ResizeDetached != nil && !hasCustomSize {
+		width, height := DetachedSize(count)
+		hooks.ResizeDetached(width, height)
+	}
+	return s.publish(), nil
+}
+
+// ReorderDetached reorders the rack by "kind:id" tokens. The order must be an
+// exact permutation of the current targets.
+func (s *Service) ReorderDetached(order []string) (AppSnapshot, error) {
+	parsed := make([]DetachedTargetDTO, 0, len(order))
+	for _, token := range order {
+		kind, id, ok := strings.Cut(token, ":")
+		kind = strings.TrimSpace(kind)
+		id = strings.TrimSpace(id)
+		if !ok || id == "" || !validDetachedKind(kind) {
+			return s.snapshot(), fmt.Errorf("%w: token %q", ErrDetachedTarget, token)
+		}
+		parsed = append(parsed, DetachedTargetDTO{Kind: kind, ID: id})
+	}
+	s.mu.Lock()
+	if len(parsed) != len(s.detached) {
+		s.mu.Unlock()
+		return s.snapshot(), fmt.Errorf("%w: order length %d, rack %d", ErrDetachedTarget, len(parsed), len(s.detached))
+	}
+	remaining := make(map[DetachedTargetDTO]bool, len(s.detached))
+	for _, existing := range s.detached {
+		remaining[existing] = true
+	}
+	for _, target := range parsed {
+		if !remaining[target] {
+			s.mu.Unlock()
+			return s.snapshot(), fmt.Errorf("%w: %s:%s not in rack", ErrDetachedTarget, target.Kind, target.ID)
+		}
+		delete(remaining, target)
+	}
+	s.detached = parsed
+	s.mu.Unlock()
+	return s.publish(), nil
+}
+
+// CloseDetached hides the pinned window and clears the whole rack.
+func (s *Service) CloseDetached() (AppSnapshot, error) {
+	s.mu.Lock()
+	s.detached = nil
+	hooks := s.hooks
+	s.mu.Unlock()
+	if hooks.HideDetached != nil {
+		hooks.HideDetached()
+	}
+	return s.publish(), nil
+}
+
+func validDetachedKind(kind string) bool {
+	return kind == "provider" || kind == "wallet"
 }
 
 // SetConnectionMethod records which sign-in route an account uses.
@@ -926,13 +1332,44 @@ func (s *Service) CheckUpdate() UpdateStatusDTO {
 	cancel()
 
 	status.Checking = false
+	status = s.localizeUpdateStatus(status)
+	s.setUpdateStatus(&status)
+	s.publish()
+	return status
+}
+
+// DownloadUpdate downloads and verifies the latest macOS update asset. Progress
+// is published as partial snapshots while the download runs.
+func (s *Service) DownloadUpdate() UpdateStatusDTO {
+	s.setUpdateStatus(&UpdateStatusDTO{Checking: true})
+	s.publish()
+
+	download := s.updateDownload
+	if download == nil {
+		download = defaultUpdateDownload(s.version, s.openAllowedURL)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), updateDownloadTimeout)
+	status := download(ctx, func(partial UpdateStatusDTO) {
+		partial.Checking = false
+		s.setUpdateStatus(&partial)
+		s.publish()
+	})
+	cancel()
+
+	status.Checking = false
+	status.Downloading = false
+	status = s.localizeUpdateStatus(status)
+	s.setUpdateStatus(&status)
+	s.publish()
+	return status
+}
+
+func (s *Service) localizeUpdateStatus(status UpdateStatusDTO) UpdateStatusDTO {
 	if status.Error != "" {
 		config := s.configValue()
 		language := EffectiveLanguage(config, s.systemLanguage)
 		status.Error = catalogText(s.catalog, language, s.systemLanguage, status.Error)
 	}
-	s.setUpdateStatus(&status)
-	s.publish()
 	return status
 }
 
@@ -1009,6 +1446,9 @@ func (s *Service) ResizePopover(width, height int) {
 
 // ReloadFrontend reloads the webview(s) from disk so UI edits appear instantly.
 func (s *Service) ReloadFrontend() {
+	if !s.devMode {
+		return
+	}
 	if hooks := s.hooksValue(); hooks.ReloadFrontend != nil {
 		hooks.ReloadFrontend()
 	}
@@ -1104,6 +1544,66 @@ func defaultUpdateCheck(version string) UpdateCheckFunc {
 			return UpdateStatusDTO{}
 		default:
 			return UpdateStatusDTO{Error: i18n.KeyUpdateCheckFailed}
+		}
+	}
+}
+
+// defaultUpdateDownload is the real macOS asset download, wired only when the
+// caller does not inject one. Without a valid macOS asset it falls back to
+// opening the release page.
+func defaultUpdateDownload(version string, openURL func(string) error) UpdateDownloadFunc {
+	checker := updater.Checker{
+		Fetcher:        updater.NewHTTPReleaseFetcher(version, nil),
+		CurrentVersion: version,
+	}
+	return func(ctx context.Context, report func(UpdateStatusDTO)) UpdateStatusDTO {
+		result := checker.Check(ctx)
+		switch result.Status {
+		case updater.CheckUpToDate:
+			return UpdateStatusDTO{}
+		case updater.CheckUnavailable:
+			return UpdateStatusDTO{Error: i18n.KeyUpdateCheckFailed}
+		}
+		release := result.Release
+		base := UpdateStatusDTO{
+			Available:     true,
+			LatestVersion: updater.DisplayVersion(release.TagName),
+			ReleaseURL:    release.HTMLURL,
+		}
+		asset, ok := updater.SelectMacAsset(release)
+		if !ok {
+			if openURL != nil {
+				if err := openURL(release.HTMLURL); err != nil {
+					base.Error = i18n.KeyUpdateCheckFailed
+				}
+			}
+			return base
+		}
+		path, err := updater.DownloadRelease(ctx, &http.Client{Timeout: updateDownloadTimeout}, asset, "", func(progress updater.Progress) {
+			if report == nil {
+				return
+			}
+			partial := base
+			partial.Downloading = progress.Stage == updater.StageDownloading
+			partial.Progress = progress.Percent
+			report(partial)
+		})
+		if err != nil {
+			base.Downloading = false
+			if errors.Is(err, updater.ErrHashMismatch) {
+				base.Error = i18n.KeyUpdateHashMismatch
+			} else {
+				base.Error = i18n.KeyUpdateCheckFailed
+			}
+			return base
+		}
+		return UpdateStatusDTO{
+			Available:     true,
+			LatestVersion: base.LatestVersion,
+			ReleaseURL:    base.ReleaseURL,
+			Downloaded:    true,
+			FileName:      filepath.Base(path),
+			Progress:      100,
 		}
 	}
 }

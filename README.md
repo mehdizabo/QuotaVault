@@ -1,274 +1,339 @@
-# QuotaVault
+# QuotaVault for macOS
 
-[English](./README.md) | [한국어](./README.ko-KR.md) | [简体中文](./README.zh-CN.md) | [繁體中文（臺灣）](./README.zh-TW.md) | [日本語](./README.ja-JP.md)
-
-QuotaVault is a tiny always-on-top Windows desktop widget that watches your **Claude, OpenAI
-Codex, and Google Antigravity** usage limits — session/weekly quotas and reset timers — in one
-glance.
-
-[![Release](https://img.shields.io/github/v/release/mehdizabo/QuotaVault?include_prereleases&label=release)](https://github.com/mehdizabo/QuotaVault/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
-[![Fyne](https://img.shields.io/badge/GUI-Fyne-orange)](https://fyne.io/)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?logo=windows&logoColor=white)](#supported-platforms)
+[![Wails v3](https://img.shields.io/badge/GUI-Wails%20v3-DF0000)](https://wails.io/)
+[![React](https://img.shields.io/badge/UI-React%2019-61DAFB?logo=react&logoColor=white)](https://react.dev/)
+[![Platform](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-000000?logo=apple&logoColor=white)](#requirements)
 
-<p align="center">
-  <img src="docs/marketing/quotavault-demo.gif" alt="QuotaVault in motion — usage bars and reset countdowns for Claude, Codex, and Antigravity" width="539">
-</p>
+QuotaVault is a native **macOS menu-bar and desktop widget** that keeps your
+**AI service quotas** in one glance: Claude, Codex, Antigravity, Grok, OpenCode,
+Token Harbor, Sideren and OpenDesign, with usage rings, reset countdowns and
+**consumption pace estimates** that tell you whether you are burning quota
+faster than the clock. It also holds an **encrypted API key wallet** and can
+serve a **mobile web app** to your phone over Tailscale, unlocked with Face ID
+or Touch ID.
 
-When you work with Claude Code, Codex CLI, and Antigravity IDE, you keep asking the same
-questions: *how much of the 5-hour session is left? when does the weekly limit reset?*
-QuotaVault answers both without you having to check.
+Built in Go with **Wails v3** and a **React** frontend, as a native macOS app.
 
-| Provider | What it shows | How it connects |
-|---|---|---|
-| **Claude** (Claude Code) | 5-hour session · 7-day weekly · Fable weekly | Uses Claude Code's existing OAuth credentials (credentials file or environment override); no in-app paste or browser-cookie extraction |
-| **OpenAI Codex** | Session · weekly limits | Official Codex CLI app-server (stdio JSONL) |
-| **Google Antigravity** | Gemini and Claude/GPT group session · weekly | Antigravity CLI read-only usage report; local language server (loopback) when the CLI is unavailable |
+## What it does
 
-If one provider fails, the others keep working. Every row draws a **segmented bar (usage)**
-above a **thin continuous bar (time until reset)**, so you can see at a glance whether your
-quota is burning faster than the clock. Bars and figures switch to warning colors once your
-thresholds are crossed.
+- **Quota monitoring.** Always-on-top widget, menu-bar popover and a compact
+  nano strip. Each provider gets a lane with rings per quota window (session,
+  weekly, monthly…), a reset countdown, wallet/credit line and severity colors
+  when a window runs low.
+- **Pace estimates.** Besides "how much is left", QuotaVault estimates how fast
+  you are consuming each window, so you see whether you will run out before the
+  reset.
+- **Encrypted API Key Wallet.** Store API keys and endpoints for many services.
+  Secrets live in a single **AES-256-GCM** vault file on disk; the 256-bit
+  master key sits in the macOS login Keychain and is gated by **Touch ID**. The
+  secret never crosses the UI bridge, and a saved key can show the service's
+  balance right in the widget.
+- **Detached floating rack.** Pull any provider card or wallet entry out of the
+  popover into a small always-on-top rack that stays visible over every app and
+  Space. Reorder slots with Cmd+drag.
+- **Mobile web app via Tailscale.** A guided setup serves a phone-sized PWA
+  through Tailscale Funnel, so your phone can see the same quotas without a VPN
+  app. Log in with the access key once, then add **Face ID / Touch ID
+  passkeys**.
+- **Optional local AI assistant** to read a wallet balance from an unfamiliar
+  provider's page. **Off by default**; see
+  [Optional AI Assistant](#optional-ai-assistant-off-by-default).
 
-## Views
+## Supported providers
 
-Three widget views plus a settings screen. The toolbar button cycles
-`normal → compact → nano`, and a single click returns nano to compact.
+| Provider | Source |
+|---|---|
+| **Claude** | Claude Code login already on this Mac (up to five accounts) |
+| **Codex** | The official Codex CLI |
+| **Antigravity** | The Antigravity CLI (`agy`) usage report |
+| **Grok** | Your Grok / xAI account session |
+| **OpenCode** | OpenCode's local credentials and usage endpoint |
+| **Token Harbor** | API key (plan + free-tier buckets) |
+| **Sideren** | API key (`sdn_…`) |
+| **OpenDesign** | The signed-in OpenDesign web session |
+| **AWS Bedrock** | AWS Credits / Budgets via `aws login` (or `aws sso login`) |
+| **Google Vertex AI** | Google Cloud Billing Credits via `gcloud` OAuth / ADC |
+| **Wallet** | Any API key you save in the encrypted vault, totalled across currencies |
 
-### Normal — everything at once
+A provider that fails never blocks the others. Connection methods, sign-in and
+install guidance are in **Settings → Connections**.
 
-Provider groups, plan badges, usage bars with reset bars, countdown and reset time.
+### Wallet, cloud credits and currencies
 
-<p align="center"><img src="docs/marketing/quotavault-normal-en.png" alt="Normal view (dark)" width="480"></p>
-
-### Compact — one line per row
-
-A narrow view with time-until-reset next to each percentage. Hover a time to get a tooltip
-with the exact reset moment.
-
-<p align="center"><img src="docs/marketing/quotavault-compact-en.png" alt="Compact view (dark)" width="312"></p>
-
-### Nano — a tiny strip
-
-One cell per provider, roughly 78px tall — made for parking in a corner of your monitor.
-Hovering a row shows a three-line tooltip: `provider · window / remaining / reset time`.
-
-<p align="center"><img src="docs/marketing/quotavault-nano-en.png" alt="Nano view (dark)" width="360"></p>
+- **Cloud billing.** AWS and Google Cloud credits sit next to your quotas.
+  On AWS, press **AWS Login** in **Settings → Providers → Connections** (it runs
+  `aws login`, or `aws sso login`), and the balance refreshes automatically with
+  `aws billing get-credits`, falling back to `aws budgets describe-budgets`;
+  you can also paste the AWS Credits page balance by hand. On Google Cloud,
+  connect `gcloud` (OAuth or ADC), then **+ Balance → Open GCP Credits**, press
+  `⌘A ⌘C` on the page and come back: the clipboard is read automatically (or
+  press **Read clipboard**), and the credits are summed locally, skipping
+  expired or exhausted ones. This works even with the AI assistant off.
+- **Multi-currency Wallet.** Every row stays in its original currency (for
+  example `€277.33` or `$199.85`). Only the Wallet header total and the bar
+  proportions convert non-USD entries to USD, using the daily official European
+  Central Bank reference rates from `api.frankfurter.dev` (free, anonymous,
+  cached for 12 hours with an offline fallback).
 
 ## Features
 
-- **Light · dark · system themes**, 12/24-hour date formats, per-provider color palettes
-  and configurable warning thresholds
-- **Twelve languages** — English, Korean, German, French, Italian, Indonesian,
-  Portuguese (Brazil), Spanish (Spain / Latin America), Japanese, Simplified Chinese,
-  and Traditional Chinese (Taiwan). `System` follows your Windows
-  display language
-- **Connection method buttons** — each provider row shows how it connects (`CLI`, `Auth`,
-  `IDE`) with its state. If a CLI is missing, clicking the button expands install guidance
-  right inside the card
-- **Built-in updates** — checks GitHub Releases once at startup and whenever you ask.
-  Downloads are verified against the release asset's SHA-256 **twice**: after download and
-  again immediately before the installer runs. No periodic polling, no credentials sent
-- **Pin to taskbar (Windows 11)** — keeps the tray icon out of the overflow flyout
+- Light, dark and system themes; per-provider colors; configurable warning
+  thresholds; 12 interface languages.
+- Press `⌘K` in Settings to search any option: the search matches Italian and
+  English labels and tolerates typos.
+- Three display sizes (Normal, Compact, Nano) plus the menu-bar popover.
+- Built-in updater that downloads and SHA-256 verifies the macOS release zip
+  from GitHub Releases.
+- Everything stays on your Mac: no telemetry, no analytics, no QuotaVault
+  account or cloud service.
+
+## Requirements
+
+- **macOS 13 or newer** on **Apple Silicon** (arm64).
+- Optional, only for phone access: a free **Tailscale** account and the
+  Tailscale app on the Mac (the setup wizard installs it for you).
 
 ## Install
 
-The quickest way is the Windows Package Manager:
+Download `QuotaVault-v<VERSION>-macos.zip` from
+[**Releases**](https://github.com/mehdizabo/QuotaVault/releases), unzip it, and
+move `QuotaVault.app` wherever you like (for example `/Applications`).
 
-```powershell
-winget install jungdosa.QuotaVault
+The current version is the one in the [`VERSION`](VERSION) file and on the
+Releases page.
+
+> Gumroad buyers: the same zip is delivered through Gumroad. The Gatekeeper
+> steps below apply exactly the same way.
+
+## First launch on macOS (Gatekeeper)
+
+The app is **ad-hoc signed but not notarized with an Apple Developer ID**, so
+the first time you open a downloaded copy macOS will refuse it with a message
+like *"Apple could not verify QuotaVault is free of malware"*. That is
+Gatekeeper saying it has never seen this file, not that something is wrong
+with it. You only need to do this once.
+
+**Option A — Right-click → Open**
+
+1. Unzip the download and drag `QuotaVault.app` to `/Applications`.
+2. **Right-click** (or Control-click) `QuotaVault.app` and choose **Open**.
+3. In the dialog, click **Open** again. macOS remembers the choice.
+
+**Option B — System Settings**
+
+1. Double-click the app once and dismiss the warning.
+2. Open **System Settings → Privacy & Security**.
+3. Scroll to the security section, find the message about `QuotaVault.app` and
+   click **Open Anyway**, then confirm with your password or Touch ID.
+
+**Optional: remove the quarantine flag from Terminal**
+
+```sh
+xattr -dr com.apple.quarantine /Applications/QuotaVault.app
 ```
 
-Or grab a file from [**Releases**](https://github.com/mehdizabo/QuotaVault/releases):
+**Optional: verify the checksum first**
 
-| File | Purpose |
-|---|---|
-| `QuotaVault-<version>-win-x64-portable.exe` | One executable. Nothing to install, nothing to uninstall. Start here if you are just trying it out. |
-| `QuotaVault-<version>-win-x64-Setup.exe` | Installer. Adds a Start Menu entry and can launch at startup. |
+Every release ships a `.sha256` file (`<hash>  <filename>`). Compare it before
+opening anything:
 
-There is nothing to configure either way. QuotaVault finds the official CLIs and IDE you are
-already signed in to and connects on its own.
-
-> The current version is shown by the release badge at the top of this page and on the
-> [Releases](https://github.com/mehdizabo/QuotaVault/releases) page. It becomes 1.0.0 once
-> Windows feature verification is done.
-
-### About the SmartScreen warning
-
-The binaries are not code-signed yet, so the first time you run one Windows will show a blue
-"Windows protected your PC" dialog. That is Windows telling you it has not seen this file
-before, not that it found anything wrong with it.
-
-You have three options, and I would rather you take one of the first two than click through:
-
-**Check the hash.** Every release ships `SHA256SUMS.txt`. In PowerShell:
-
-```powershell
-Get-FileHash .\QuotaVault-<version>-win-x64-portable.exe -Algorithm SHA256
+```sh
+shasum -a 256 QuotaVault-v<VERSION>-macos.zip
 ```
 
-Compare it with the matching line in `SHA256SUMS.txt` from the same release.
-
-**Build it yourself.** The source is here and the release script is in `build/windows/`. See
+If you prefer to build it yourself instead of trusting a download, see
 [Building from source](#building-from-source).
 
-**Run it anyway.** Click *More info*, then *Run anyway*. If you took the portable
-executable, deleting the file is the whole uninstall.
+After the first launch, QuotaVault lives in the menu bar: it is an accessory
+app by default, with no Dock icon. Open **Settings → General** and enable
+*Show in taskbar* if you want a Dock icon.
 
-Code signing is being worked on. Until it lands, checksums and a public build are what I can
-offer instead of a certificate.
+## Quick setup
 
-## First run
+Everything below happens in **Settings** (`⌘,` from the menu bar).
 
-There is no setup wizard, no login screen, and nothing to paste.
+### 1. Sign in your local CLIs
 
-1. Launch **QuotaVault**. It appears as a small always-on-top widget.
-2. It looks for the official tools you already use and connects on its own —
-   Claude Code CLI, Codex CLI, and the Antigravity IDE.
-3. Providers you are signed in to start showing usage within a few seconds.
+QuotaVault reads the tools already on your Mac; it never asks for their
+passwords. Run each one once in Terminal and sign in:
 
-On first launch, the widget shows the tools it found and could not find once, with installation and sign-in guidance for missing tools.
+```sh
+claude      # Claude Code
+codex       # OpenAI Codex CLI
+opencode    # OpenCode
+agy         # Antigravity CLI
+gcloud auth application-default login   # Google Vertex AI
+aws login   # AWS (or: aws sso login)
+```
 
-If a row reports a missing CLI, open **Settings → Connections** and click that provider's
-`CLI` button. Install guidance expands inside the card — the command to run, how to sign in,
-and where QuotaVault looks. Press `Rescan` when you are done; no restart needed.
+A CLI that is missing or signed out is listed in **Settings → Connections**
+with a rescan button, and the other providers keep working.
 
-### Connecting Claude three ways
+### 2. Add API keys to the Wallet
 
-QuotaVault shows up to five Claude accounts side by side. Press `+` on the last Claude card in
-**Settings → Connections** to add one and `−` to remove the last one; each account gets its own
-display name and colour. Every Claude card offers three connection methods. Pick one per account:
+Open **Settings → Wallet → +** and paste an API key (and an endpoint, if the
+service needs one). Keys are encrypted with AES-256-GCM; the master key lives
+in the macOS login Keychain behind Touch ID, and the plaintext never crosses
+the UI bridge.
 
-| Method | What it reads | When to use it |
-|---|---|---|
-| `CLI` | The credential Claude Code already keeps on this PC | You use Claude Code here. One account only — the CLI holds one login. |
-| `Auth` | A Claude login made inside QuotaVault's own browser window | A second account, or a PC without Claude Code. |
-| `Other` | The `CLAUDE_CODE_OAUTH_TOKEN` environment variable | A long-lived token you manage yourself, for example on a machine you sign in to over SSH. |
+### 3. Connect cloud credits
 
-Every Codex account also offers `CLI` (this PC's Codex CLI login, for one account at a time) or `Auth` (sign in from the app to that account's isolated profile; the official Codex CLI must be installed).
+- **AWS** (Bedrock + AWS Credits / Budgets): open
+  **Settings → Providers → Connections → AWS Login**. It runs `aws login` (or
+  `aws sso login`) once, then the balance refreshes through
+  `aws billing get-credits`, falling back to `aws budgets describe-budgets`.
+  Pasting the balance from the AWS Credits page also works.
+- **Google Cloud** (Vertex AI + Billing Credits): connect `gcloud` (OAuth or
+  ADC), then **+ Balance → Open GCP Credits**. Press `⌘A ⌘C` on the page and
+  return: QuotaVault reads the clipboard automatically (or press
+  **Read clipboard**), sums the credits locally, and skips expired or
+  exhausted ones.
 
-`Other` has no box to paste into — by design, QuotaVault never asks you to type a token.
-To use it:
+### 4. Find any option with `⌘K`
 
-1. In a terminal, run `claude setup-token` and follow the prompt. It prints a long-lived token
-   (a Claude subscription is required).
-2. Set it as a **user environment variable** named `CLAUDE_CODE_OAUTH_TOKEN`
-   (Windows: *Settings → System → About → Advanced system settings → Environment Variables*).
-3. Restart QuotaVault — environment variables are read when a program starts — then click
-   `Other` on the Claude card. The card reports the variable as configured.
+Press `⌘K` anywhere in Settings to search every option. The search matches
+both Italian and English labels and tolerates typos, so `lingua` and
+`language` both find the language picker.
 
-The variable is read by any program you run, so treat it like a password: don't put it in
-scripts you share, and revoke it from your Anthropic account if it leaks.
+## Mobile access and keeping your Mac awake
 
-Day to day:
+Your phone talks **directly to your Mac** through Tailscale Funnel; there is no
+QuotaVault server in the cloud, so the Mac must be on and awake while you use
+the phone.
 
-- The toolbar button cycles `normal → compact → nano`; one click returns nano to compact.
-- `✕` sends the widget to the tray instead of quitting. Quit from the tray menu.
-- Drag the title bar to move it. The position is remembered across restarts.
+1. On the Mac, open **Settings → General → Remote web** and follow the guided
+   setup: install Tailscale if needed, sign in, then enable Funnel. The wizard
+   shows a QR code and the `https://<your-mac>.ts.net` address when it is ready.
+2. On the phone, scan the QR code (or open the address) over the same HTTPS
+   URL and enter the access key shown in the settings panel.
+3. In Safari, **Share → Add to Home Screen** to save it as an app.
+4. Back in the phone app, open the security panel and **enable Face ID / Touch
+   ID** to register a passkey for this device.
+
+**Keep the Mac awake.** With the lid closed or the Mac asleep, the phone cannot
+reach it. Either keep it plugged in with the lid open, or use
+[Amphetamine](https://apps.apple.com/app/amphetamine/id937984704), or set
+**System Settings → Energy** (Battery on some models) so the Mac does not sleep
+while connected to power. A phone that shows "offline" is almost always talking
+to a sleeping Mac.
+
+## Optional AI Assistant (off by default)
+
+QuotaVault can help you read a wallet balance from a provider whose dashboard
+has no usable API. It is **disabled by default** and only runs when you turn it
+on.
+
+There is **no QuotaVault backend server**. The assistant is local-first and has
+three levels you choose from:
+
+1. **Curated free-tier providers** that QuotaVault knows about, with their own
+   endpoints and models.
+2. **Bring your own key (BYOK)**: any provider you configure, with the API key
+   stored in the **encrypted vault**.
+3. **Already-connected local tools & cloud**: CLIs already signed in on your Mac (`claude`, `codex`, `opencode`), a local **Ollama** model, **AWS Bedrock** (`aws` CLI or `AWS_BEARER_TOKEN_BEDROCK`), or **Google Vertex AI** (`gcloud` ADC or `VERTEX_API_KEY`).
+
+### Privacy of the AI assistant
+
+- **Keys never leave the Mac.** API keys stay in the encrypted vault and are
+  only used locally to make the request you configured.
+- **Pasted text is sanitized locally before anything is sent.** When you paste
+  a page to extract a strange provider's wallet balance, QuotaVault strips
+  emails, names, API keys and other personal data on your Mac, and shows you
+  the **exact preview** of the sanitized snippet before sending.
+- **Only the provider you chose sees the sanitized snippet.** No other service
+  receives it, and there is no QuotaVault server in between.
+- **Every extracted balance asks you to verify it.** QuotaVault shows the value
+  it read and asks you to check if it's right before saving it to the wallet.
 
 ## Privacy
 
-QuotaVault uses authentication state already established by the official tools; it does not ask
-you to paste secrets, extract browser cookies, scrape web pages, send telemetry, or make
-billable AI requests.
+- No telemetry, no analytics, no crash reporting, no QuotaVault account.
+- Settings and data live in `~/Library/Application Support/QuotaVault/`
+  (`settings.json` and the encrypted `wallet.vault`); the vault master key is in
+  the login Keychain. Logs are local, bounded and redacted.
+- Quota reads use the sign-ins and official CLIs already on your Mac, and
+  refreshing never spends your quota or credits.
+- Outbound requests go only to the provider endpoints you are monitoring (and
+  GitHub for update checks); everything else is loopback.
 
-- **It uses existing sign-ins instead of collecting credentials.** For Claude, QuotaVault reads
-  Claude Code's OAuth credentials from its local credentials file or an environment override;
-  when file-based credentials need renewal, it sends the refresh token to Anthropic's token
-  endpoint and atomically updates that file, then sends the access token to Anthropic's usage
-  endpoint and, every six hours, to its profile endpoint to read the current plan tier. Codex usage comes from the official Codex CLI app-server over stdio, and
-  Antigravity usage comes first from the signed-in Antigravity CLI's read-only usage report
-  (`agy -p "/usage" --output-format json`, at most once every five minutes), which starts no
-  agent turn and spends no quota; when the CLI is missing or signed out, it comes from the IDE's
-  verified language server on `127.0.0.1`. A CLI report that cannot be verified as read-only
-  stops the CLI path for the rest of the session. There is no
-  credential-entry box, browser-cookie extraction, browser automation, or unofficial web
-  scraping.
-- **Secrets stay out of the interface and logs.** Tokens, cookies, and raw credential-file
-  contents are never rendered in the UI or written to logs. Only normalized usage rates,
-  allowlist-validated plan labels, and reset times reach the UI.
-- **Local diagnostics only.** A small bounded JSON diagnostic log is kept at
-  `%LOCALAPPDATA%\QuotaVault\quotavault.log` during normal use. An abnormal exit may also leave
-  `crash.log` in that folder. Secrets and email addresses are redacted before writing, and
-  neither log is ever sent anywhere.
-- **Outbound traffic is a short allowlist.** Provider requests may only reach
-  `api.anthropic.com`, `platform.claude.com`, and `grok.com`. The built-in sign-in window may
-  only open pages on `claude.ai`, `anthropic.com`, `grok.com`, and `x.ai`, and its usage reads
-  may only reach `claude.ai` and `grok.com`. Update checks may only reach `api.github.com` and
-  GitHub's release hosts, and they carry no credentials. The official Codex and Antigravity
-  CLIs that QuotaVault starts talk to their own services. Everything else is loopback. No
-  telemetry, no analytics, no crash reporting.
-- **Your settings stay yours.** Configuration lives in `%APPDATA%\QuotaVault\settings.json`
-  and survives uninstall. Nothing is synced anywhere.
-- **No billable requests.** Refreshing usage never spends your quota or credits.
+## Known issues & limitations
 
-## Design principles
-
-- **It doesn't ask.** If the official tools are installed and signed in, it connects on its
-  own. No first-run login wizard, no forced popups.
-- **It keeps secrets out of the interface and logs.** Tokens, cookies, and raw credential-file
-  contents are never rendered in the UI or written to logs. Only normalized usage rates,
-  allowlist-validated plan labels, and reset times do.
-- **It stays local.** No telemetry, no external analytics. Loopback connections are allowed
-  only to verified processes on fixed endpoints. Outbound requests stay within the allowlist
-  above; the update check carries no credentials and runs only at startup or when you click.
-- **It doesn't spend credits.** Refreshing usage never sends a billable AI request.
-- **It stays small.** Native Go + Fyne rendering, 0% idle CPU, actively managed memory.
-
-## Supported platforms
-
-| Priority | Platform | Status |
-|---|---|---|
-| 1st | Windows 10 22H2+ / 11, x64 | **Working** (0.7.x) |
-| 2nd | macOS 14+, Apple Silicon | Planned |
+- **Ad-hoc signed, not notarized.** The macOS bundle carries no Apple
+  Developer ID signature, so Gatekeeper shows its warning once on first launch.
+  See [First launch on macOS (Gatekeeper)](#first-launch-on-macos-gatekeeper).
+- **Prebuilt releases are Apple Silicon only.** They target macOS 13+ on arm64;
+  Intel Macs need to [build from source](#building-from-source).
+- **Google Cloud promotional and trial credits are manual.** Google offers no
+  public API or `gcloud` command for them, and blocks OAuth inside embedded
+  WebViews, so refreshing them uses the `Open GCP Credits` → `⌘A ⌘C` →
+  auto-clipboard flow that sums them locally.
+- **Automatic AWS Credits lookup has requirements.** It needs AWS CLI v2.44+
+  signed in via `aws login` (or `aws sso login`) with the
+  `billing:GetCredits` permission; otherwise QuotaVault falls back to
+  `aws budgets` or a pasted balance.
+- **The phone app needs your Mac awake.** The Remote Mobile Web App (Tailscale
+  Funnel) talks directly to your Mac with no cloud relay, so a sleeping Mac
+  shows as offline.
+- **USD totals use daily ECB reference rates.** Multi-currency Wallet totals
+  can differ from spot FX by roughly 0.3% or less.
 
 ## Building from source
 
-Fyne uses CGO, so Go alone is not enough.
-
-- Go 1.26 or newer
-- A C compiler (Windows: MinGW-w64 / macOS: Xcode Command Line Tools)
+Requires Go 1.26+, Node.js with pnpm, and Xcode Command Line Tools.
 
 ```sh
 git clone https://github.com/mehdizabo/QuotaVault.git
 cd QuotaVault
-go build ./cmd/quotavault
+
+# 1. Build the React frontend (Wails embeds frontend/dist)
+cd frontend && pnpm install && pnpm build && cd ..
+
+# 2. Build the app
+go build -tags=production ./cmd/quotavault
 ```
 
-Release artifacts (Setup.exe, portable, SHA256SUMS) are produced by
-`build/windows/build-release.ps1`.
+Or build the full macOS release bundle (`.app`, zip and `.sha256`):
+
+```sh
+./scripts/build-release.sh
+```
+
+Output lands in `dist/release/`. See [docs/RELEASING.md](docs/RELEASING.md) for
+the release flow, and `scripts/install-dev-app.sh` for a live-linked dev build.
+
+## Credits
+
+**Inspired by QuotaDock (MIT)** by [jungdosa](https://github.com/jungdosa).
+QuotaVault reuses core provider and architecture ideas from that project; the
+macOS port, Wails/React interface, encrypted wallet, mobile web app and AI
+assistant are additions on top of it.
+
+- Original MIT copyright notice and full third-party notices:
+  [THIRD_PARTY.md](THIRD_PARTY.md)
+- Full license text: [LICENSE](LICENSE)
+
+Thanks also to the Wails, go-webauthn and Tailscale projects.
 
 ## Bugs, questions, security
 
-- Something broken, or an idea: [open an issue](https://github.com/mehdizabo/QuotaVault/issues)
+- Something broken, or an idea:
+  [open an issue](https://github.com/mehdizabo/QuotaVault/issues)
 - Something exploitable: please
   [report it privately](https://github.com/mehdizabo/QuotaVault/security/advisories/new).
   Details in [SECURITY.md](SECURITY.md).
 - What changed between versions: [CHANGELOG.md](CHANGELOG.md)
 - Sending a patch: [CONTRIBUTING.md](CONTRIBUTING.md)
 
-QuotaVault is maintained by one person, [@jungdosa](https://github.com/jungdosa), so please
-treat response times as best effort.
-
 ## License
 
-MIT — see [LICENSE](LICENSE).
-
-QuotaVault's source, wording, screen design, and app icon are original work.
-Remaining work is tracked in [docs/REMAINING-WORK.md](docs/REMAINING-WORK.md).
-
-### Third-party assets
-
-| Asset | Source | License |
-|---|---|---|
-| `assets/fonts/Pretendard-*.ttf` | [Pretendard](https://github.com/orioncactus/pretendard) | SIL OFL 1.1 — [`Pretendard-OFL.txt`](assets/fonts/Pretendard-OFL.txt) |
-| `assets/providers/*.svg` | [lobe-icons](https://github.com/lobehub/lobe-icons) | MIT — [`LICENSE-lobe-icons.txt`](assets/providers/LICENSE-lobe-icons.txt) |
-
-Provider logos are the trademarks of their respective owners (Anthropic, OpenAI, Google) and
-are used solely to identify the services whose usage QuotaVault displays.
+MIT © 2026 jungdosa (original QuotaDock project) and 2026 Mehdi Davide
+(mehdizabo) for the QuotaVault macOS port and additions. See [LICENSE](LICENSE)
+and [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ---
 
-<sub>keywords: Claude usage monitor · Claude Code rate limit · OpenAI Codex quota · Gemini
-Antigravity usage · AI quota tracker · desktop widget · system tray · Windows · Go · Fyne</sub>
+<sub>keywords: macOS quota widget · Claude usage monitor · Codex quota · Antigravity
+usage · Grok usage · AI quota tracker · menu bar app · API key wallet · Touch ID ·
+Tailscale Funnel · Wails v3 · Go · React</sub>
