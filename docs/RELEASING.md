@@ -8,7 +8,7 @@ QuotaVault has two kinds of macOS builds:
 | Output | `~/Applications/QuotaVault.app` | `dist/release/QuotaVault.app` + zip |
 | Linked to repo | Yes (`Contents/Resources/dev-repo.txt`) | No |
 | Extra UI | Live-linked / **Rebuild** button, LIVE DEV banner | Version footer + **Update** button |
-| Purpose | Local development | Distribution via GitHub Releases |
+| Purpose | Local development | Distribution via Gumroad |
 
 The dev build stays in `~/Applications/QuotaVault.app`; building a release does not touch it.
 
@@ -38,26 +38,34 @@ present in the bundle.
 In `dist/release/`:
 
 - `QuotaVault.app` — standalone bundle (no dev surfaces)
-- `QuotaVault-v<VERSION>-macos.zip` — the distributable archive. The asset name must contain
-  `macos` and end in `.zip`; the in-app updater looks for exactly that.
+- `QuotaVault-v<VERSION>-macos.zip` — the distributable archive uploaded to Gumroad
 - `QuotaVault-v<VERSION>-macos.zip.sha256` — checksum in `<hash>  <filename>` format
 
 `dist/` is git-ignored, so these artifacts are never committed.
 
-## Publishing the GitHub Release
+## Where releases go
 
-1. Create a release with tag `v<VERSION>` (for example `v1.0.0`), matching `VERSION`.
-2. Attach `QuotaVault-v<VERSION>-macos.zip` as a release asset (and the `.sha256` file).
-3. Publish the release.
-
-The release build does not expose the dev-only surfaces (LIVE DEV banner, Rebuild). It shows
-the current version in the footer and an **Update** button that downloads the macOS zip from
-the latest GitHub Release into `~/Downloads`.
+- **GitHub hosts source code only.** Pushing a `v*` tag (or running the Release
+  workflow manually) builds the app on `macos-latest` with `./scripts/build-release.sh`
+  and keeps the zip + checksum as CI workflow artifacts for inspection. Nothing is
+  attached to GitHub Releases, and the workflow runs with `contents: read`.
+- **The prebuilt macOS app is distributed on Gumroad** (pay what you want):
+  <https://mehdizabo.gumroad.com/l/quotavault>. Upload the zipped `.app` (and ideally
+  the `.sha256` next to it) to the Gumroad product for each version.
 
 ## Signing and Gatekeeper
 
 The script signs the bundle ad-hoc (`codesign --force --deep --sign -`). This is enough for
-the app to run locally, but it is **not** notarized with an Apple Developer ID, so macOS may
-refuse the first launch after download. Users can bypass that once via **right-click the app
-→ Open** (or System Settings → Privacy & Security → Open Anyway). To ship without the warning,
-sign with a Developer ID Application certificate and notarize before zipping.
+the app to run locally, but it is **not** notarized with an Apple Developer ID, so macOS
+Gatekeeper may refuse the first launch after download. Users can bypass that once via
+**right-click the app → Open** (or System Settings → Privacy & Security → Open Anyway).
+To ship without the warning, sign with a Developer ID Application certificate and
+notarize before zipping.
+
+## In-app update button
+
+The release build shows the version in the footer and an **Update** button that looks for
+the macOS zip on the latest GitHub Release and downloads it to `~/Downloads`. With
+GitHub Releases carrying source only there is no mac asset to download, so the button
+falls back to opening the release page; point users at the Gumroad product for the
+binary.

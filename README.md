@@ -6,6 +6,10 @@
 [![React](https://img.shields.io/badge/UI-React%2019-61DAFB?logo=react&logoColor=white)](https://react.dev/)
 [![Platform](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-000000?logo=apple&logoColor=white)](#requirements)
 
+<p align="center">
+  <img src="docs/showcase/gifs/01-demo-hero-overview.gif" alt="QuotaVault for macOS and iPhone — overview" width="800" />
+</p>
+
 QuotaVault is a native **macOS menu-bar and desktop widget** that keeps your
 **AI service quotas** in one glance: Claude, Codex, Antigravity, Grok, OpenCode,
 Token Harbor, Sideren and OpenDesign, with usage rings, reset countdowns and
@@ -40,6 +44,56 @@ Built in Go with **Wails v3** and a **React** frontend, as a native macOS app.
 - **Optional local AI assistant** to read a wallet balance from an unfamiliar
   provider's page. **Off by default**; see
   [Optional AI Assistant](#optional-ai-assistant-off-by-default).
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/showcase/screenshots/01-dashboard-dark.png" alt="QuotaVault Desktop Dashboard (Dark)" width="320" />
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/showcase/screenshots/02-menubar-rings-popover.png" alt="QuotaVault Menu-Bar Rings Popover" width="290" />
+</p>
+
+<p align="center">
+  <img src="docs/showcase/screenshots/03-nano-bar-dark.png" alt="QuotaVault Nano HUD Bar" width="680" />
+</p>
+
+<p align="center">
+  <sub><strong>Detached ring widgets</strong> — resize 2×2 → 1×4, Cmd+drag reorder, hover percentage</sub>
+</p>
+
+<p align="center">
+  <img src="docs/showcase/gifs/02-demo-detached-ring-rack.gif" alt="Detached ring widget resize, reorder and hover" width="680" />
+</p>
+
+<p align="center">
+  <img src="docs/showcase/screenshots/04-detached-ring-widgets.png" alt="2x2 Grid and 1x4 Floating Ring Rack" width="680" />
+</p>
+
+<p align="center">
+  <sub><strong>Encrypted wallet, ⌘K search, cloud credits and alerts</strong></sub>
+</p>
+
+<p align="center">
+  <img src="docs/showcase/gifs/03-demo-cmdk-cloud-search.gif" alt="Cmd+K search to AWS Bedrock and Google Vertex AI" width="320" />
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/showcase/screenshots/05-wallet-vault-dark.png" alt="AES-256-GCM Encrypted API Key Wallet (keys redacted)" width="330" />
+</p>
+
+<p align="center">
+  <img src="docs/showcase/screenshots/06-search-cmdk-light.png" alt="Cmd+K Settings Search (Light)" width="250" />
+  <img src="docs/showcase/screenshots/07-cloud-credits-light.png" alt="AWS Bedrock & Google Vertex AI Credits" width="250" />
+  <img src="docs/showcase/screenshots/08-alerts-light.png" alt="Usage Alerts 80% / 90% Thresholds" width="250" />
+</p>
+
+<p align="center">
+  <sub><strong>Mobile PWA on iPhone via Tailscale</strong> (Face ID / Touch ID passkey)</sub>
+</p>
+
+<p align="center">
+  <img src="docs/showcase/gifs/04-demo-mobile-pwa.gif" alt="QuotaVault Mobile PWA on iPhone" width="280" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/showcase/screenshots/09-mobile-pwa-iphone.png" alt="Grid and Slider mobile views" width="520" />
+</p>
 
 ## Supported providers
 
@@ -95,17 +149,18 @@ install guidance are in **Settings → Connections**.
 - Optional, only for phone access: a free **Tailscale** account and the
   Tailscale app on the Mac (the setup wizard installs it for you).
 
-## Install
+## Download
 
-Download `QuotaVault-v<VERSION>-macos.zip` from
-[**Releases**](https://github.com/mehdizabo/QuotaVault/releases), unzip it, and
-move `QuotaVault.app` wherever you like (for example `/Applications`).
+Get QuotaVault for macOS on **[Gumroad](https://mehdizabo.gumroad.com/l/quotavault)**
+— **pay what you want**. Unzip the download and move `QuotaVault.app` wherever
+you like (for example `/Applications`).
 
-The current version is the one in the [`VERSION`](VERSION) file and on the
-Releases page.
+The source code lives on GitHub at
+[mehdizabo/QuotaVault](https://github.com/mehdizabo/QuotaVault); GitHub hosts
+the source only, with no prebuilt binary attached to Releases. The current
+version is the one in the [`VERSION`](VERSION) file.
 
-> Gumroad buyers: the same zip is delivered through Gumroad. The Gatekeeper
-> steps below apply exactly the same way.
+> The Gatekeeper steps below apply to any downloaded copy, Gumroad included.
 
 ## First launch on macOS (Gatekeeper)
 
@@ -136,8 +191,8 @@ xattr -dr com.apple.quarantine /Applications/QuotaVault.app
 
 **Optional: verify the checksum first**
 
-Every release ships a `.sha256` file (`<hash>  <filename>`). Compare it before
-opening anything:
+If the download includes a `.sha256` file (`<hash>  <filename>`), compare it
+before opening anything:
 
 ```sh
 shasum -a 256 QuotaVault-v<VERSION>-macos.zip

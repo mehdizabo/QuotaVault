@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QuotaVault — see what's left of your Claude, Codex and Antigravity quota</title>
-<meta name="description" content="A macOS menu bar app showing how much Claude Code, OpenAI Codex and Google Antigravity quota you have left, and exactly when each resets. Free, open source, no telemetry.">
+<meta name="description" content="A macOS menu bar app showing how much Claude Code, OpenAI Codex and Google Antigravity quota you have left, and exactly when each resets. Open source, no telemetry.">
 <link rel="icon" href="icon-64.png">
 <meta property="og:title" content="QuotaVault">
 <meta property="og:description" content="See how much Claude, Codex and Antigravity quota you have left — and when it resets. A small macOS app.">
@@ -29,7 +29,7 @@
   .wrap { max-width: 760px; margin: 0 auto; padding: 0 24px 80px; }
   header { padding: 72px 0 40px; text-align: center; }
   h1 { font-size: 2.6rem; margin: 0 0 12px; letter-spacing: -0.02em; }
-  .tag { color: var(--dim); font-size: 1.15rem; margin: 0 auto 28px; max-width: 30em; }
+  .tag { color: var(--dim); font-size: 1.15rem; margin: 0 auto 28px; max-width: 30em; text-wrap: balance; }
   a { color: var(--link); }
   .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 32px 0 12px; }
   .btn {
@@ -39,6 +39,23 @@
   .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
   .note { color: var(--dim); font-size: 0.9rem; }
   h2 { font-size: 1.45rem; margin: 56px 0 14px; letter-spacing: -0.01em; }
+  img { max-width: 100%; }
+  .hero { margin: 40px 0 0; }
+  .hero img {
+    display: block; width: 100%; height: auto;
+    border-radius: 14px; border: 1px solid var(--line);
+  }
+  .hero-gif { margin: 22px 0 8px; }
+  .hero-gif img { display: block; width: 100%; height: auto; border-radius: 12px; }
+  .showcase, .shots {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px; margin: 22px 0 8px; align-items: start;
+  }
+  .shots { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .showcase figure, .shots figure { margin: 0; }
+  .showcase img, .shots img { display: block; width: 100%; height: auto; border-radius: 10px; }
+  .shots .wide { grid-column: 1 / -1; }
+  figcaption { color: var(--dim); font-size: 0.85rem; margin-top: 8px; text-align: center; }
   table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 0.94rem; }
   th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--dim); font-weight: 600; }
@@ -64,11 +81,90 @@
   <p class="tag">A small macOS app that shows how much Claude, Codex and Antigravity
   quota you have <strong>left</strong> — and exactly when each one resets.</p>
   <div class="cta">
-    <a class="btn" href="https://github.com/mehdizabo/QuotaVault/releases">Download</a>
+    <a class="btn" href="https://mehdizabo.gumroad.com/l/quotavault">Download on Gumroad</a>
     <a class="btn ghost" href="https://github.com/mehdizabo/QuotaVault">Source on GitHub</a>
   </div>
-  <p class="note">macOS 13+ · Apple silicon and Intel · MIT · free · no account</p>
+  <p class="note">macOS 13+ · Apple Silicon · pay what you want · MIT · no account</p>
+  <div class="hero">
+    <img src="showcase/cover/03-poster-hero-1080p.png"
+         alt="QuotaVault for macOS and iPhone" fetchpriority="high">
+  </div>
 </header>
+
+<h2>See it in action</h2>
+
+<div class="hero-gif">
+  <img src="showcase/gifs/01-demo-hero-overview.gif"
+       alt="QuotaVault overview: menu bar, widget and mobile app" loading="lazy">
+</div>
+
+<div class="showcase">
+  <figure>
+    <img src="showcase/gifs/02-demo-detached-ring-rack.gif"
+         alt="Detached ring widget resize, Cmd+drag reorder and hover percentage" loading="lazy">
+    <figcaption>Detached ring rack: resize 2×2 → 1×4, Cmd+drag reorder, hover percentage.</figcaption>
+  </figure>
+  <figure>
+    <img src="showcase/gifs/03-demo-cmdk-cloud-search.gif"
+         alt="Cmd+K search across settings, including AWS Bedrock and Google Vertex AI" loading="lazy">
+    <figcaption>⌘K search across every setting, cloud connections included.</figcaption>
+  </figure>
+  <figure>
+    <img src="showcase/gifs/04-demo-mobile-pwa.gif"
+         alt="QuotaVault mobile PWA running on an iPhone" loading="lazy">
+    <figcaption>The phone-sized PWA, served to your iPhone over Tailscale.</figcaption>
+  </figure>
+</div>
+
+<h2>Screenshots</h2>
+
+<div class="shots">
+  <figure>
+    <img src="showcase/screenshots/01-dashboard-dark.png"
+         alt="QuotaVault desktop dashboard in dark mode" loading="lazy">
+    <figcaption>Desktop dashboard (dark)</figcaption>
+  </figure>
+  <figure>
+    <img src="showcase/screenshots/02-menubar-rings-popover.png"
+         alt="Menu-bar rings popover" loading="lazy">
+    <figcaption>Menu-bar rings popover</figcaption>
+  </figure>
+  <figure class="wide">
+    <img src="showcase/screenshots/03-nano-bar-dark.png"
+         alt="Nano HUD bar" loading="lazy">
+    <figcaption>Nano HUD bar</figcaption>
+  </figure>
+  <figure class="wide">
+    <img src="showcase/screenshots/04-detached-ring-widgets.png"
+         alt="2x2 grid and 1x4 floating ring rack" loading="lazy">
+    <figcaption>Detached widgets: 2×2 grid and 1×4 rack</figcaption>
+  </figure>
+  <figure>
+    <img src="showcase/screenshots/05-wallet-vault-dark.png"
+         alt="Encrypted API key wallet, keys redacted" loading="lazy">
+    <figcaption>AES-256-GCM wallet (keys redacted)</figcaption>
+  </figure>
+  <figure>
+    <img src="showcase/screenshots/06-search-cmdk-light.png"
+         alt="Cmd+K settings search in light mode" loading="lazy">
+    <figcaption>⌘K settings search (light)</figcaption>
+  </figure>
+  <figure>
+    <img src="showcase/screenshots/07-cloud-credits-light.png"
+         alt="AWS Bedrock and Google Vertex AI credits" loading="lazy">
+    <figcaption>Cloud credits (light)</figcaption>
+  </figure>
+  <figure>
+    <img src="showcase/screenshots/08-alerts-light.png"
+         alt="Usage alerts at 80% and 90% thresholds" loading="lazy">
+    <figcaption>Usage alerts (light)</figcaption>
+  </figure>
+  <figure>
+    <img src="showcase/screenshots/09-mobile-pwa-iphone.png"
+         alt="Grid and Slider views of the mobile PWA" loading="lazy">
+    <figcaption>Mobile views: grid and slider</figcaption>
+  </figure>
+</div>
 
 <h2>What it does</h2>
 
@@ -113,19 +209,24 @@ tells you whether you are burning through the window faster than the clock is.</
 <a href="https://github.com/mehdizabo/QuotaVault/blob/main/SECURITY.md">SECURITY.md</a>,
 written to match the code rather than to sound reassuring.</p>
 
-<h2>Installing</h2>
+<h2>Download</h2>
 
-<p>Download the latest <code>QuotaVault-v&lt;version&gt;-macos.zip</code> from
-<a href="https://github.com/mehdizabo/QuotaVault/releases">Releases</a>, unzip it, and drag
+<p>Get QuotaVault for macOS on
+<a href="https://mehdizabo.gumroad.com/l/quotavault">Gumroad</a> as a
+<strong>pay-what-you-want</strong> download. Unzip it and drag
 <code>QuotaVault.app</code> to <code>/Applications</code>.</p>
+
+<p>The source code lives on
+<a href="https://github.com/mehdizabo/QuotaVault">GitHub</a>; GitHub hosts the source
+only, with no prebuilt binary attached to Releases.</p>
 
 <p>The app is ad-hoc signed but not yet notarized, so macOS may warn the first time you open
 it. That means Gatekeeper has not seen the file before, not that it found something wrong.
 If it refuses, right-click the app and choose <em>Open</em>, or clear the quarantine flag:</p>
 
-<pre><code>xattr -d com.apple.quarantine /Applications/QuotaVault.app</code></pre>
+<pre><code>xattr -dr com.apple.quarantine /Applications/QuotaVault.app</code></pre>
 
-<p>Every release ships a <code>.sha256</code> checksum next to the zip. To verify:</p>
+<p>If the download ships a <code>.sha256</code> checksum next to the zip, verify it with:</p>
 
 <pre><code>shasum -a 256 -c QuotaVault-v&lt;version&gt;-macos.zip.sha256</code></pre>
 
@@ -143,11 +244,13 @@ and <a href="https://github.com/mehdizabo/QuotaVault/blob/main/CHANGELOG.md">CHA
 for details.</p>
 
 <footer>
-  <p>MIT licensed. Provider logos are trademarks of Anthropic, OpenAI and Google, used only
+  <p>MIT licensed, with the original
+  <a href="https://github.com/jungdosa/QuotaDock">QuotaDock</a> copyright notice kept intact.
+  Provider logos are trademarks of Anthropic, OpenAI and Google, used only
   to identify the services whose usage QuotaVault displays.</p>
   <p>
     <a href="https://github.com/mehdizabo/QuotaVault">Source</a> ·
-    <a href="https://github.com/mehdizabo/QuotaVault/releases">Releases</a> ·
+    <a href="https://mehdizabo.gumroad.com/l/quotavault">Download</a> ·
     <a href="https://github.com/mehdizabo/QuotaVault/blob/main/CHANGELOG.md">Changelog</a> ·
     <a href="https://github.com/mehdizabo/QuotaVault/issues">Issues</a> ·
     <a href="https://github.com/mehdizabo/QuotaVault/blob/main/SECURITY.md">Security</a>
