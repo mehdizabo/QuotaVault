@@ -70,6 +70,15 @@ wallet and a phone web app over Tailscale.
 - Multi-currency USD totals use daily ECB reference rates (typically under
   0.3% off spot FX).
 
+---
+
+**Inherited upstream history.** Everything from `0.7.79` downwards is the
+original changelog of [QuotaDock](https://github.com/jungdosa/QuotaDock) (MIT
+License), kept for provenance. Those entries predate the QuotaVault macOS /
+Wails v3 port and describe the upstream Windows/Fyne application, not this one.
+
+---
+
 ## [0.7.79] — 2026-10-30
 
 This release includes the local installation and diagnostics improvements from 0.7.78.

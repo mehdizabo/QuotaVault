@@ -134,7 +134,8 @@ func (p *Provider) SetAccountWebAuth(id model.ProviderID, webAuth oauthUsageFetc
 
 // AdditionalProviders exposes every further Claude account as its own lane.
 // The second shares the fetch group with the root provider so a CLI-less
-// fallback and the explicit Auth lane never open duplicate WebView2 sessions
+// fallback and the explicit Auth lane never open duplicate embedded webview
+// sessions
 // against the same profile; the third onward each bring their own.
 func (p *Provider) AdditionalProviders() map[model.ProviderID]model.Provider {
 	if p.webProvider == nil && len(p.accounts) == 0 {

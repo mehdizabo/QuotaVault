@@ -23,4 +23,4 @@ body:
         - Usage has to come from the official local interfaces. No cookie extraction, no
           pasting session tokens, no web scraping, and reading usage must never spend your
           quota or credits.
-        - Windows is the supported platform. macOS is planned. Linux is not.
+        - macOS is the supported platform. Linux and Windows are not.

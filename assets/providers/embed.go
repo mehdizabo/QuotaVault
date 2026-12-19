@@ -3,8 +3,11 @@ package providers
 
 import "embed"
 
-// SVGFiles contains the local lobe-icons assets. Runtime CDN access is not
-// required.
+// SVGFiles contains the embedded provider icons. The lobe-icons assets
+// (anthropic, claude, claude-color, gemini, gemini-color, google, google-color,
+// grok, openai) are MIT licensed, see LICENSE-lobe-icons.txt; opencode,
+// opendesign, sideren, tokenharbor and wallet are custom QuotaVault SVGs.
+// Runtime CDN access is not required.
 //
 //go:embed *.svg
 var SVGFiles embed.FS

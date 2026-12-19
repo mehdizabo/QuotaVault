@@ -1,4 +1,4 @@
-//go:build windows || darwin
+//go:build darwin
 
 package claude
 
@@ -10,7 +10,7 @@ import (
 	shared "github.com/mehdizabo/QuotaVault/internal/provider"
 )
 
-// The embedded webview session used by the web auth path runs on Windows and macOS.
+// The embedded WKWebView session used by the web auth path runs on macOS.
 func TestWebAuthEmptyUsageKeepsTheLaneConnected(t *testing.T) {
 	session := &stubWebSession{
 		replies:  []string{`[{"uuid":"org-test","capabilities":["chat"]}]`, `{}`},

@@ -1,7 +1,7 @@
-# QuotaVault — Go/Fyne
-# 계획서 §23.3 저장소 경계 규칙에 따라 빌드 산출물과 캐시는 커밋하지 않는다.
+# QuotaVault — macOS / Wails v3
+# Build outputs and caches are never committed.
 
-# 컴파일 산출물
+# Compiled binaries and libraries
 *.exe
 *.exe~
 *.dll
@@ -11,7 +11,7 @@
 /quotavault
 /quotavault.exe
 
-# 배포 산출물
+# Release artifacts
 /dist/
 *.msi
 *.dmg
@@ -19,27 +19,26 @@
 *.app/
 SHA256SUMS.txt
 
-# build/ — 릴리스 스크립트는 추적하고 산출물·중간물만 제외한다.
-# (Inno Setup 산출물은 OutputDir=..\..\dist 로 나가므로 build/ 안에 남지 않는다)
+# build/ — release scripts are tracked; only outputs and intermediates are ignored.
 /build/**/Output/
 /build/**/*.exe
 /build/**/*.log
 
-# Go 테스트 · 커버리지
+# Go test and coverage output
 *.test
 *.out
 /coverage/
 
-# Go 워크스페이스 (로컬 전용)
+# Go workspace (local only)
 go.work
 go.work.sum
 
-# Fyne 패키징 중간물
+# Legacy Fyne packaging intermediates
 /fyne-cross/
 /.fyne/
 *.rc
 
-# 인증 원문 — 절대 커밋 금지 (§12, §23.3)
+# Credentials and secrets — never commit
 *.pem
 *.key
 auth.json
@@ -47,8 +46,8 @@ auth.json
 .env.*
 !.env.example
 
-# 개발 진행용 내부 문서 — 공개 저장소에 포함하지 않는다.
-# 단계별 작업 지시서, 세션 기록, 내부 계획서는 로컬에만 둔다.
+# Internal working documents — not part of the public repo.
+# Phase instructions, session notes and internal plans stay local.
 /AGENTS.md
 /CLAUDE.md
 /GEMINI.md
@@ -57,10 +56,10 @@ auth.json
 /docs/CROSS-REVIEW-*.md
 /docs/REMAINING-WORK.md
 /docs/GUMROAD.md
-# 단계별 QA 캡처 — README가 참조하는 최상위 4장만 추적한다.
+# Per-phase QA captures.
 /docs/screenshots/phase*/
 
-# 에디터 · OS · 로컬 도구 설정
+# Editor, OS and local tool settings
 .vscode/
 .idea/
 .claude/
@@ -69,8 +68,8 @@ auth.json
 Thumbs.db
 desktop.ini
 
-# 로컬 도구 캐시
+# Local tool caches
 /.tmp/
 
-# Codex 검증용 로컬 빌드 캐시
+# Local build cache used for Codex verification
 .cache/

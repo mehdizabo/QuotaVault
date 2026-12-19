@@ -10,10 +10,11 @@
 
 - [ ] `go test ./...` passes
 - [ ] `go vet ./...` passes
+- [ ] `cd frontend && pnpm build` passes, if the UI changed
 - [ ] If a UI string changed, all twelve locales under `internal/i18n/locales/` were updated
 - [ ] If the settings schema changed, existing settings files still load with safe defaults
 - [ ] Commit messages are in English and follow Conventional Commits
 
 ## Tested on
 
-<!-- Windows version, which providers, installer or portable. -->
+<!-- macOS version, Apple silicon or Intel, which providers. -->

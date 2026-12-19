@@ -3,7 +3,7 @@
 // free of any GUI toolkit, and the native window/tray wiring.
 //
 // Nothing in this package may import fyne.io/fyne, internal/ui or
-// internal/platform/windows: the Wails build carries zero Fyne code.
+// internal/platform: the Wails build carries zero Fyne code.
 package wailsapp
 
 import "github.com/mehdizabo/QuotaVault/internal/settings"

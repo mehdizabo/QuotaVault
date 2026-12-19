@@ -305,13 +305,14 @@ the release flow, and `scripts/install-dev-app.sh` for a live-linked dev build.
 
 ## Credits
 
-**Inspired by QuotaDock (MIT)** by [jungdosa](https://github.com/jungdosa).
-QuotaVault reuses core provider and architecture ideas from that project; the
-macOS port, Wails/React interface, encrypted wallet, mobile web app and AI
-assistant are additions on top of it.
+**Inspired by QuotaDock (MIT)** by
+[jungdosa](https://github.com/jungdosa/QuotaDock). QuotaVault reuses core
+provider and architecture ideas from that project; the macOS port, Wails/React
+interface, encrypted wallet, mobile web app and AI assistant are additions on
+top of it.
 
-- Original MIT copyright notice and full third-party notices:
-  [THIRD_PARTY.md](THIRD_PARTY.md)
+- Original MIT copyright notice, dependency list and file-level provenance
+  (verbatim, heavily derived, moderately derived): [THIRD_PARTY.md](THIRD_PARTY.md)
 - Full license text: [LICENSE](LICENSE)
 
 Thanks also to the Wails, go-webauthn and Tailscale projects.

@@ -9,7 +9,7 @@ import (
 
 	appmetadata "github.com/mehdizabo/QuotaVault"
 	"github.com/mehdizabo/QuotaVault/internal/diagnostics"
-	platform "github.com/mehdizabo/QuotaVault/internal/platform/windows"
+	"github.com/mehdizabo/QuotaVault/internal/platform"
 )
 
 const (

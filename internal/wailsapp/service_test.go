@@ -825,13 +825,13 @@ func TestPackageHasNoFyneDependencies(t *testing.T) {
 	forbidden := []string{
 		"fyne.io/",
 		"github.com/mehdizabo/QuotaVault/internal/ui\"",
-		"github.com/mehdizabo/QuotaVault/internal/platform/windows",
+		"github.com/mehdizabo/QuotaVault/internal/platform",
 	}
 	entries, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatalf("read package dir: %v", err)
 	}
-	importPattern := regexp.MustCompile(`"(fyne\.io/[^"]+|github\.com/mehdizabo/QuotaVault/internal/(ui|platform/windows))"`)
+	importPattern := regexp.MustCompile(`"(fyne\.io/[^"]+|github\.com/mehdizabo/QuotaVault/internal/(ui|platform))"`)
 	for _, entry := range entries {
 		name := entry.Name()
 		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {

@@ -23,7 +23,7 @@ const (
 // WebAuthFetcher reads Claude usage through the embedded browser sign-in
 // instead of the local CLI credential. It implements oauthUsageFetcher, so the
 // existing normalization and plan logic are reused unchanged; only the source
-// of the raw JSON differs. The browser session lives in the WebView2 profile
+// of the raw JSON differs. The browser session lives in the WKWebView profile
 // folder, and this code never reads the cookie store itself.
 type WebAuthFetcher struct {
 	userDataDir string
@@ -38,7 +38,7 @@ type webSession interface {
 	Close() error
 }
 
-// NewWebAuthFetcher points the fetcher at the shared WebView2 profile folder.
+// NewWebAuthFetcher points the fetcher at the shared WKWebView profile folder.
 func NewWebAuthFetcher(userDataDir string) *WebAuthFetcher {
 	return &WebAuthFetcher{
 		userDataDir: userDataDir,

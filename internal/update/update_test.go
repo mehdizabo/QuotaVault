@@ -1,15 +1,9 @@
 package update
 
 import (
-	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"errors"
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -127,106 +121,6 @@ func TestCheckFailuresAreUnavailable(t *testing.T) {
 				t.Fatalf("failure status = %v, want unavailable", result.Status)
 			}
 		})
-	}
-}
-
-type fakeLauncher struct {
-	calls int
-}
-
-func (f *fakeLauncher) Launch(string, string) error {
-	f.calls++
-	return nil
-}
-
-func TestHashMismatchDeletesDownloadAndDoesNotLaunch(t *testing.T) {
-	payload := []byte("not the expected installer")
-	client := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
-		if request.Header.Get("Authorization") != "" {
-			t.Fatal("download request carried Authorization")
-		}
-		return &http.Response{
-			StatusCode:    http.StatusOK,
-			Body:          io.NopCloser(bytes.NewReader(payload)),
-			ContentLength: int64(len(payload)),
-			Header:        make(http.Header),
-			Request:       request,
-		}, nil
-	})}
-	launcher := &fakeLauncher{}
-	directory := t.TempDir()
-	installer := &Installer{
-		Client:         client,
-		DownloadDir:    directory,
-		Version:        "0.7.9",
-		ExecutablePath: func() (string, error) { return os.Executable() },
-		Launcher:       launcher,
-	}
-	asset := Asset{
-		Name:               "QuotaVault-0.7.10-win-x64-Setup.exe",
-		BrowserDownloadURL: "https://objects.githubusercontent.com/update.exe",
-		Digest:             "sha256:" + strings.Repeat("0", sha256.Size*2),
-		Size:               int64(len(payload)),
-	}
-	err := installer.Install(context.Background(), asset, nil)
-	if !errors.Is(err, ErrHashMismatch) {
-		t.Fatalf("install error = %v, want hash mismatch", err)
-	}
-	if launcher.calls != 0 {
-		t.Fatalf("launcher calls = %d, want 0", launcher.calls)
-	}
-	entries, readErr := os.ReadDir(directory)
-	if readErr != nil {
-		t.Fatal(readErr)
-	}
-	if len(entries) != 0 {
-		t.Fatalf("hash mismatch left downloaded files: %v", entries)
-	}
-}
-
-func TestInstallerReverifiesImmediatelyBeforeLaunch(t *testing.T) {
-	payload := []byte("verified installer payload")
-	digest := sha256.Sum256(payload)
-	client := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
-		return &http.Response{
-			StatusCode:    http.StatusOK,
-			Body:          io.NopCloser(bytes.NewReader(payload)),
-			ContentLength: int64(len(payload)),
-			Header:        make(http.Header),
-			Request:       request,
-		}, nil
-	})}
-	launcher := &fakeLauncher{}
-	directory := t.TempDir()
-	name := "QuotaVault-0.7.10-win-x64-Setup.exe"
-	stagedPath := filepath.Join(directory, stagedInstallerName)
-	installer := &Installer{
-		Client:      client,
-		DownloadDir: directory,
-		Version:     "0.7.9",
-		ExecutablePath: func() (string, error) {
-			if err := os.WriteFile(stagedPath, []byte("changed after first verification"), 0o600); err != nil {
-				return "", err
-			}
-			return os.Executable()
-		},
-		Launcher: launcher,
-	}
-	asset := Asset{
-		Name:               name,
-		BrowserDownloadURL: "https://release-assets.githubusercontent.com/update.exe",
-		Digest:             "sha256:" + hex.EncodeToString(digest[:]),
-		Size:               int64(len(payload)),
-	}
-	err := installer.Install(context.Background(), asset, nil)
-	if !errors.Is(err, ErrHashMismatch) {
-		t.Fatalf("second verification error = %v, want hash mismatch", err)
-	}
-	if launcher.calls != 0 {
-		t.Fatalf("launcher calls = %d, want 0", launcher.calls)
-	}
-	if _, statErr := os.Stat(stagedPath); !errors.Is(statErr, os.ErrNotExist) {
-		t.Fatalf("changed installer was not deleted: %v", statErr)
 	}
 }
 

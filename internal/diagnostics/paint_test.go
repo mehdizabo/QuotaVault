@@ -1,3 +1,5 @@
+// Reused from QuotaDock (https://github.com/jungdosa/QuotaDock), MIT License — Copyright (c) 2026 jungdosa.
+
 package diagnostics
 
 import (

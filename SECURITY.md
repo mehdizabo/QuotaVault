@@ -1,13 +1,15 @@
 # Security
 
-QuotaVault reads usage limits from tools you are already signed in to, and it runs on your own
-machine. This page explains what it touches, what it sends, and how to report a problem.
+QuotaVault is a macOS app (Wails v3: Go backend, React frontend) that reads usage limits from
+tools you are already signed in to, and it runs on your own Mac. This page explains what it
+touches, what it sends, and how to report a problem.
 
 ## Reporting a vulnerability
 
 Use GitHub's private reporting form:
-[**Report a vulnerability**](https://github.com/mehdizabo/QuotaVault/security/advisories/new).
-That keeps the report private until there is a fix.
+[**Report a vulnerability**](https://github.com/mehdizabo/QuotaVault/security/advisories/new)
+(<https://github.com/mehdizabo/QuotaVault/security/advisories>). That keeps the report private
+until there is a fix.
 
 Please do not open a public issue for anything exploitable. For ordinary bugs, a normal
 [issue](https://github.com/mehdizabo/QuotaVault/issues) is the right place.
@@ -17,8 +19,8 @@ a report as soon as I see it and tell you what I plan to do about it.
 
 ## What QuotaVault does with credentials
 
-It does not ask you for any. There is no login screen, no field to paste a session key, and
-no cookie extraction.
+It does not ask you for provider passwords. There is no login screen for the services it
+monitors, no field to paste a session key, and no cookie extraction.
 
 What it actually does, per provider:
 
@@ -31,6 +33,12 @@ What it actually does, per provider:
   the credentials itself.
 - **Antigravity.** Reads from the IDE's language server on `127.0.0.1`, after verifying the
   process it is talking to.
+- **Grok, OpenDesign and similar web-session providers.** Sign-in happens in an embedded
+  WebView, and usage is read from the account API over the same session. Where that session is
+  used for a credentialed fetch, it goes only to the exact hosts listed below.
+- **OpenCode, Token Harbor, Sideren, Wallet, AWS and Google Cloud.** OpenCode reads its local
+  credentials; API-key providers and the Wallet use keys you saved yourself; AWS and Google
+  Cloud use the official `aws` / `gcloud` CLIs already signed in on your Mac.
 
 Tokens, cookies, and raw credential-file contents are never drawn in the UI and never written
 to the log. Only normalized usage rates, plan labels validated against an allowlist, and reset
@@ -38,44 +46,66 @@ times reach the interface.
 
 ## Where it connects
 
-Outbound traffic is checked against an allowlist of exact hostnames over HTTPS. The list lives
-in `internal/security/security.go`, which is the thing to read if you want to be sure rather
-than take my word for it. At the time of writing it is:
+Outbound traffic is gated by allowlists in `internal/security/security.go`, which is the thing
+to read if you want to be sure rather than take my word for it. There are separate lists for
+different jobs, because a sign-in flow visits more hosts than it ever sends secrets to.
+
+**Provider credential requests (exact host match):**
 
 | Host | Purpose |
 |---|---|
 | `api.anthropic.com` | Claude usage |
 | `platform.claude.com` | Claude token refresh |
+| `grok.com` | Grok usage |
+
+**Update checks and downloads (exact host match, no credentials):**
+
+| Host | Purpose |
+|---|---|
 | `api.github.com` | Update check |
 | `github.com` | Release asset download, which redirects to the two hosts below |
 | `objects.githubusercontent.com` | Release asset download |
 | `release-assets.githubusercontent.com` | Release asset download |
 
-Update requests carry no credentials. Everything else stays on loopback. There is no
-telemetry, no analytics, and no crash reporting.
+**Sign-in WebView navigation (suffix match, for embedded logins):** the provider's own domains
+(`claude.ai`, `claude.com`, `anthropic.com`, `grok.com`, `x.ai`, `open-design.ai`) plus the
+Google OAuth and consent hosts it bounces through, `codebyai.net`, and `github.com` (a wallet
+service sign-in choice).
 
-A Grok provider is in development on `main` and adds `grok.com` to the same list. It is not
-in any release yet, so it is not in the binary you downloaded.
+**Credentialed auth fetch (exact host match, closed set):** `claude.ai`, `grok.com`,
+`open-design.ai`, `amr-api.open-design.ai`, `www.codebyai.net` — the in-session fetch that reads
+usage from the account API.
+
+**Links opened in your browser (suffix match):** official documentation and dashboard domains
+for the supported providers, plus `apps.apple.com` and `aws.amazon.com`.
+
+Separately, the optional multi-currency Wallet total fetches daily European Central Bank
+reference rates from `https://api.frankfurter.dev` (free, anonymous, cached for 12 hours with
+an offline fallback). It sends no credentials.
+
+Everything else stays on loopback (for example the Antigravity language server, and the phone
+web app served locally and through Tailscale Funnel). There is no telemetry, no analytics, and
+no crash reporting.
 
 ## Local files
 
 | Path | Contents |
 |---|---|
-| `%APPDATA%\QuotaVault\settings.json` | Your settings. Survives uninstall. Never synced. |
-| `%LOCALAPPDATA%\QuotaVault\quotavault.log` | Diagnostic log, capped at 1 MB. Secrets and email addresses are redacted before writing. |
-| `%LOCALAPPDATA%\QuotaVault\crash.log` | Written only after an abnormal exit. |
+| `~/Library/Application Support/QuotaVault/settings.json` | Your settings. Survives uninstall. Never synced. |
+| `~/Library/Application Support/QuotaVault/wallet.vault` | The encrypted API-key vault (`0600`). |
+| `~/Library/Application Support/QuotaVault/quotavault.log` | Diagnostic log, capped at 1 MB. Secrets and email addresses are redacted before writing. |
+| `~/Library/Application Support/QuotaVault/crash.log` | Written only after an abnormal exit, capped at 256 KB. |
 
-Neither log is transmitted anywhere. If you attach one to an issue, skim it first.
+The logs are never transmitted anywhere. If you attach one to an issue, skim it first.
 
 ## Wallet (saved API keys)
 
-The optional Wallet tab stores API keys you add yourself; QuotaVault does not ask for any.
+The optional Wallet stores API keys you add yourself; QuotaVault does not ask for any.
 
-- Secrets live in an AES-256-GCM encrypted vault (`wallet.vault` in the app data directory,
-  file mode `0600`, atomic writes, a fresh random nonce per save). The 256-bit master key is a
-  single generic-password item in the OS credential store (Apple Keychain on macOS, Credential
-  Manager on Windows, Secret Service on Linux). Earlier builds kept one keychain item per key;
-  those are folded into the vault on launch and the old copies deleted.
+- Secrets live in an AES-256-GCM encrypted vault (`wallet.vault`, file mode `0600`, atomic
+  writes, a fresh random nonce per save). The 256-bit master key is a single item in the macOS
+  login Keychain, gated by Touch ID. Earlier builds kept one keychain item per key; those are
+  folded into the vault on launch and the old copies deleted.
 - `settings.json` only ever holds the identifier, endpoint and masked preview (`sk••••1234`).
   The full key never crosses the UI bridge: Copy puts it on the clipboard from Go, and balance
   checks send it only in the `Authorization` header to the saved endpoint.
@@ -87,30 +117,28 @@ The optional Wallet tab stores API keys you add yourself; QuotaVault does not as
 
 ## Verifying a download
 
-Release binaries are currently **unsigned**, so Windows SmartScreen will warn you the first
-time you run one. That warning is expected and I would rather you verify the file than click
-through it.
+Release bundles are **ad-hoc signed but not notarized with an Apple Developer ID**, so on first
+launch Gatekeeper will warn that it cannot verify the app. That warning is expected; see the
+README's Gatekeeper section for the right-click → Open path. I would rather you verify the file
+than click through it.
 
-Every release ships `SHA256SUMS.txt`. In PowerShell:
+Every release ships a `.sha256` file (`<hash>  <filename>`) and the zip's checksum:
 
-```powershell
-Get-FileHash .\QuotaVault-<version>-win-x64-portable.exe -Algorithm SHA256
+```sh
+shasum -a 256 QuotaVault-v<version>-macos.zip
 ```
 
-Compare the result with the matching line in `SHA256SUMS.txt` from the same release.
+Compare the result with the matching `.sha256` from the same release.
 
-If you would rather not run an installer at all, the portable executable is a single file
-with nothing to uninstall.
-
-Code signing is being pursued. Until it is in place, checksums and the public build script in
-`build/windows/` are how you can check what you are running.
+If you would rather not trust a download at all, the release bundle is reproducible from
+source with `./scripts/build-release.sh`.
 
 ## Updates
 
 QuotaVault checks GitHub Releases once at startup and whenever you ask it to. There is no
 background polling and the check carries no credentials. A downloaded update is verified
-against the release asset's SHA-256 twice: after the download completes, and again
-immediately before the installer runs.
+against the release asset's SHA-256 twice: after the download completes, and again immediately
+before it is installed.
 
 ## Supported versions
 

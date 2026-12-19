@@ -11,7 +11,7 @@ import (
 )
 
 // WebProvider is the independently rendered Claude account held by
-// QuotaVault's isolated WebView2 profile. It deliberately exposes no account
+// QuotaVault's isolated WKWebView profile. It deliberately exposes no account
 // identity and never reads browser cookies directly.
 type WebProvider struct {
 	parent *Provider

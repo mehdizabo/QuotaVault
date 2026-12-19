@@ -4,11 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QuotaVault — see what's left of your Claude, Codex and Antigravity quota</title>
-<meta name="description" content="A Windows desktop widget showing how much Claude Code, OpenAI Codex and Google Antigravity quota you have left, and exactly when each resets. Free, open source, no telemetry.">
+<meta name="description" content="A macOS menu bar app showing how much Claude Code, OpenAI Codex and Google Antigravity quota you have left, and exactly when each resets. Free, open source, no telemetry.">
 <link rel="icon" href="icon-64.png">
 <meta property="og:title" content="QuotaVault">
-<meta property="og:description" content="See how much Claude, Codex and Antigravity quota you have left — and when it resets. A small Windows widget.">
-<meta property="og:image" content="https://jungdosa.github.io/QuotaVault/marketing/quotavault-normal-en.png">
+<meta property="og:description" content="See how much Claude, Codex and Antigravity quota you have left — and when it resets. A small macOS app.">
 <meta property="og:type" content="website">
 <style>
   :root {
@@ -24,14 +23,13 @@
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
-    font: 16px/1.65 -apple-system, "Segoe UI", system-ui, sans-serif;
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   .wrap { max-width: 760px; margin: 0 auto; padding: 0 24px 80px; }
   header { padding: 72px 0 40px; text-align: center; }
   h1 { font-size: 2.6rem; margin: 0 0 12px; letter-spacing: -0.02em; }
   .tag { color: var(--dim); font-size: 1.15rem; margin: 0 auto 28px; max-width: 30em; }
-  .shot { width: 100%; max-width: 539px; border-radius: 10px; border: 1px solid var(--line); }
   a { color: var(--link); }
   .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 32px 0 12px; }
   .btn {
@@ -41,7 +39,6 @@
   .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
   .note { color: var(--dim); font-size: 0.9rem; }
   h2 { font-size: 1.45rem; margin: 56px 0 14px; letter-spacing: -0.01em; }
-  h3 { font-size: 1.05rem; margin: 28px 0 8px; }
   table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 0.94rem; }
   th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--dim); font-weight: 600; }
@@ -56,7 +53,6 @@
   pre code { background: none; border: 0; padding: 0; }
   ul { padding-left: 1.2em; }
   li { margin: 6px 0; }
-  .langs { text-align: center; color: var(--dim); font-size: 0.9rem; margin-top: 10px; }
   footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--dim); font-size: 0.9rem; }
 </style>
 </head>
@@ -65,16 +61,13 @@
 
 <header>
   <h1>QuotaVault</h1>
-  <p class="tag">A small Windows widget that shows how much Claude, Codex and Antigravity
+  <p class="tag">A small macOS app that shows how much Claude, Codex and Antigravity
   quota you have <strong>left</strong> — and exactly when each one resets.</p>
-  <img class="shot" src="marketing/quotavault-demo.gif"
-       alt="QuotaVault showing usage bars and reset countdowns for Claude, Codex and Antigravity">
   <div class="cta">
     <a class="btn" href="https://github.com/mehdizabo/QuotaVault/releases">Download</a>
     <a class="btn ghost" href="https://github.com/mehdizabo/QuotaVault">Source on GitHub</a>
   </div>
-  <p class="note">Windows 10 22H2+ / 11 · MIT · free · no account</p>
-  <p class="note">or <code>winget install jungdosa.QuotaVault</code></p>
+  <p class="note">macOS 13+ · Apple silicon and Intel · MIT · free · no account</p>
 </header>
 
 <h2>What it does</h2>
@@ -120,71 +113,34 @@ tells you whether you are burning through the window faster than the clock is.</
 <a href="https://github.com/mehdizabo/QuotaVault/blob/main/SECURITY.md">SECURITY.md</a>,
 written to match the code rather than to sound reassuring.</p>
 
-<h2>Before you download</h2>
+<h2>Installing</h2>
 
-<p>The binaries are not code-signed yet, so Windows will show a
-<em>"Windows protected your PC"</em> dialog the first time you run one. That means Windows
-hasn't seen the file before, not that it found something wrong.</p>
+<p>Download the latest <code>QuotaVault-v&lt;version&gt;-macos.zip</code> from
+<a href="https://github.com/mehdizabo/QuotaVault/releases">Releases</a>, unzip it, and drag
+<code>QuotaVault.app</code> to <code>/Applications</code>.</p>
 
-<p>Every release ships <code>SHA256SUMS.txt</code>. In PowerShell:</p>
+<p>The app is ad-hoc signed but not yet notarized, so macOS may warn the first time you open
+it. That means Gatekeeper has not seen the file before, not that it found something wrong.
+If it refuses, right-click the app and choose <em>Open</em>, or clear the quarantine flag:</p>
 
-<pre><code>Get-FileHash .\QuotaVault-&lt;version&gt;-win-x64-portable.exe -Algorithm SHA256</code></pre>
+<pre><code>xattr -d com.apple.quarantine /Applications/QuotaVault.app</code></pre>
 
-<p>Compare that against the matching line in the release. You can also build from source —
-the release script is in <code>build/windows/</code>. If you would rather not run an
-installer, the portable executable is one file and deleting it is the whole uninstall.</p>
+<p>Every release ships a <code>.sha256</code> checksum next to the zip. To verify:</p>
 
-<h2 id="code-signing-policy">Code signing policy</h2>
+<pre><code>shasum -a 256 -c QuotaVault-v&lt;version&gt;-macos.zip.sha256</code></pre>
 
-<p>QuotaVault is maintained by one person,
-<a href="https://github.com/jungdosa">jungdosa</a>, who writes the code, reviews it and
-approves every release. Release artifacts are produced from the public source in this
-repository using the build script under <code>build/windows/</code>.</p>
+<p>You can also build from source with <code>./scripts/build-release.sh</code> (Go, Node and
+pnpm required). Uninstalling is just deleting the app.</p>
 
-<h3>Roles</h3>
-<table>
-  <tr><th>Role</th><th>Held by</th></tr>
-  <tr><td>Author</td><td>jungdosa</td></tr>
-  <tr><td>Reviewer</td><td>jungdosa</td></tr>
-  <tr><td>Release approver</td><td>jungdosa</td></tr>
-</table>
+<h2>Credits</h2>
 
-<h3>Release process</h3>
-<p>Release artifacts are built on GitHub Actions from the public source, using the same
-script in <code>build/windows/</code> that a local build uses, with the test suite gating
-every build and <code>SHA256SUMS.txt</code> produced alongside. Publishing a release is a
-deliberate manual step by the maintainer, and signing, once in place, will require the same
-per-release approval rather than running unattended.</p>
-
-<h3>Privacy</h3>
-<p>QuotaVault collects nothing. It has no telemetry, no analytics and no crash reporting, and
-it does not transmit any personal data. Diagnostic logs stay on your machine with secrets and
-email addresses redacted before they are written. Update checks reach GitHub without
-credentials attached.</p>
-
-<h3>Code signing</h3>
-<p id="signpath">QuotaVault uses the <a href="https://signpath.org/">SignPath Foundation</a>
-for code signing: free code signing is provided by <a href="https://about.signpath.io/">SignPath.io</a>,
-with a certificate issued by the SignPath Foundation. While the application is in progress the
-binaries remain unsigned, so verify downloads with the checksums below.</p>
-
-<h3>Verification</h3>
-<p>Each release carries SHA-256 checksums for its binaries,
-and the full source and build script are public. Verified integrity is checked twice during
-in-app updates: after the download and again immediately before the installer runs.</p>
-
-<h2>Languages</h2>
-<p>Twelve, following your Windows display language or picked in Settings: English, Korean,
-German, French, Italian, Indonesian, Portuguese (Brazil), Spanish (Spain and Latin America),
-Japanese, Simplified Chinese and Traditional Chinese.</p>
-
-<p class="langs">
-  <a href="https://github.com/mehdizabo/QuotaVault/blob/main/README.md">English</a> ·
-  <a href="https://github.com/mehdizabo/QuotaVault/blob/main/README.ko-KR.md">한국어</a> ·
-  <a href="https://github.com/mehdizabo/QuotaVault/blob/main/README.ja-JP.md">日本語</a> ·
-  <a href="https://github.com/mehdizabo/QuotaVault/blob/main/README.zh-CN.md">简体中文</a> ·
-  <a href="https://github.com/mehdizabo/QuotaVault/blob/main/README.zh-TW.md">繁體中文</a>
-</p>
+<p>QuotaVault is a macOS-focused fork and continuation of
+<a href="https://github.com/jungdosa/QuotaDock">QuotaDock</a> by jungdosa, which targeted
+Windows with Go and Fyne. The provider integrations and overall design descend from that
+project; this repository rebuilds the app for macOS on Wails v3. See
+<a href="https://github.com/mehdizabo/QuotaVault/blob/main/THIRD_PARTY.md">THIRD_PARTY.md</a>
+and <a href="https://github.com/mehdizabo/QuotaVault/blob/main/CHANGELOG.md">CHANGELOG.md</a>
+for details.</p>
 
 <footer>
   <p>MIT licensed. Provider logos are trademarks of Anthropic, OpenAI and Google, used only

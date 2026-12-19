@@ -45,34 +45,32 @@ func TestLiveReleasePayloadParses(t *testing.T) {
 	}
 }
 
-func TestLiveReleaseSelectsVerifiableInstaller(t *testing.T) {
+func TestLiveReleaseAssetsAreMacVerifiable(t *testing.T) {
 	release := loadLiveRelease(t)
 
-	version := DisplayVersion(release.TagName)
-	asset, ok := SelectInstallAsset(release)
-	if !ok {
-		t.Fatal("no installer asset was selected from the live release")
-	}
-	if want := "QuotaVault-" + version + "-win-x64-Setup.exe"; asset.Name != want {
-		t.Fatalf("selected asset=%q, want %q", asset.Name, want)
-	}
-	if asset.Size <= 0 {
-		t.Fatalf("selected asset size=%d", asset.Size)
-	}
-	if !security.IsAllowedUpdateURL(asset.BrowserDownloadURL) {
-		t.Fatalf("download URL %q is not an allowed update URL", asset.BrowserDownloadURL)
-	}
-
-	digest, ok := ParseSHA256Digest(asset.Digest)
-	if !ok {
-		t.Fatalf("live asset digest %q did not parse", asset.Digest)
-	}
-	if len(digest) != 64 {
-		t.Fatalf("parsed digest length=%d", len(digest))
+	if asset, ok := SelectMacAsset(release); ok {
+		if asset.Size <= 0 {
+			t.Fatalf("selected asset size=%d", asset.Size)
+		}
+		if !security.IsAllowedUpdateURL(asset.BrowserDownloadURL) {
+			t.Fatalf("download URL %q is not an allowed update URL", asset.BrowserDownloadURL)
+		}
+		digest, valid := ParseSHA256Digest(asset.Digest)
+		if !valid {
+			t.Fatalf("live asset digest %q did not parse", asset.Digest)
+		}
+		if len(digest) != 64 {
+			t.Fatalf("parsed digest length=%d", len(digest))
+		}
+		return
 	}
 
-	if !HasPortableAsset(release) {
-		t.Fatal("live release is missing the portable asset")
+	// The captured payload predates the macOS release, so it only carries
+	// Windows assets: none of them may ever be offered to the macOS updater.
+	for _, asset := range release.Assets {
+		if isMacAssetCandidate(asset.Name) {
+			t.Fatalf("macOS-shaped asset %q was not selected", asset.Name)
+		}
 	}
 }
 

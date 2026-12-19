@@ -1,6 +1,8 @@
 //go:build !windows
 
-package windows
+// Reused from QuotaDock (https://github.com/jungdosa/QuotaDock), MIT License — Copyright (c) 2026 jungdosa.
+
+package platform
 
 func CurrentWindowsBuild() (int, error) {
 	return 0, errUnsupportedPlatform

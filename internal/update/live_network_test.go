@@ -3,15 +3,13 @@ package update
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 )
 
 // TestLiveGitHubUpdateFlow exercises the real update path against the published
-// GitHub release: anonymous API fetch, version comparison, asset selection,
-// download, and SHA-256 verification. It stops short of running the installer
-// by injecting a fake launcher.
+// GitHub release: anonymous API fetch, version comparison, macOS asset
+// selection, download, and SHA-256 verification.
 //
 //	QUOTAVAULT_LIVE_UPDATE=1 go test ./internal/update -run TestLiveGitHubUpdateFlow -v
 //
@@ -41,9 +39,9 @@ func TestLiveGitHubUpdateFlow(t *testing.T) {
 	}
 	t.Logf("update detected: %s -> %s", from, DisplayVersion(result.Release.TagName))
 
-	asset, ok := SelectInstallAsset(result.Release)
+	asset, ok := SelectMacAsset(result.Release)
 	if !ok {
-		t.Fatal("no installer asset in the live release")
+		t.Fatal("no macOS update asset in the live release")
 	}
 	digest, ok := ParseSHA256Digest(asset.Digest)
 	if !ok {
@@ -51,36 +49,25 @@ func TestLiveGitHubUpdateFlow(t *testing.T) {
 	}
 	t.Logf("asset=%s size=%d sha256=%s", asset.Name, asset.Size, digest)
 
-	launcher := &fakeLauncher{}
-	directory := t.TempDir()
-	installer := &Installer{
-		DownloadDir:    directory,
-		Version:        from,
-		ExecutablePath: func() (string, error) { return filepath.Join(directory, "quotavault.exe"), nil },
-		Launcher:       launcher,
-	}
 	var stages []Stage
-	if err := installer.Install(ctx, asset, func(progress Progress) {
+	path, err := DownloadRelease(ctx, nil, asset, t.TempDir(), func(progress Progress) {
 		if len(stages) == 0 || stages[len(stages)-1] != progress.Stage {
 			stages = append(stages, progress.Stage)
 		}
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("live download and verification failed: %v", err)
 	}
-	t.Logf("stages=%v launcher calls=%d", stages, launcher.calls)
+	t.Logf("stages=%v file=%s", stages, path)
 
-	if launcher.calls != 1 {
-		t.Fatalf("launcher calls=%d, want 1", launcher.calls)
-	}
-	staged := filepath.Join(directory, stagedInstallerName)
-	info, statErr := os.Stat(staged)
+	info, statErr := os.Stat(path)
 	if statErr != nil {
-		t.Fatalf("staged installer missing: %v", statErr)
+		t.Fatalf("downloaded asset missing: %v", statErr)
 	}
 	if info.Size() != asset.Size {
-		t.Fatalf("staged size=%d, release asset size=%d", info.Size(), asset.Size)
+		t.Fatalf("downloaded size=%d, release asset size=%d", info.Size(), asset.Size)
 	}
-	if err := verifyInstallerHash(staged, digest); err != nil {
-		t.Fatalf("independent re-verification of the staged installer failed: %v", err)
+	if err := verifyDownloadedHash(path, digest); err != nil {
+		t.Fatalf("independent re-verification of the downloaded asset failed: %v", err)
 	}
 }

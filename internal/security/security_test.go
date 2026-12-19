@@ -48,7 +48,7 @@ func TestUpdateURLAllowlist(t *testing.T) {
 		"https://release-assets.githubusercontent.com/github-production-release-asset/file",
 		"https://api.github.com:443/repos/mehdizabo/QuotaVault/releases/latest",
 		// A release asset's browser_download_url is served from github.com itself.
-		"https://github.com/mehdizabo/QuotaVault/releases/download/v0.7.10/QuotaVault-0.7.10-win-x64-Setup.exe",
+		"https://github.com/mehdizabo/QuotaVault/releases/download/v1.0.0/QuotaVault-v1.0.0-macos.zip",
 	} {
 		if !IsAllowedUpdateURL(value) {
 			t.Errorf("expected update URL to be allowed: %s", value)

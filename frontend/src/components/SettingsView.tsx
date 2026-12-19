@@ -1713,6 +1713,13 @@ export function SettingsView({
                       ? "QuotaVault nasce per macOS ispirandosi a QuotaDock di jungdosa (MIT). Avvisi di copyright completi e licenze in LICENSE e THIRD_PARTY.md."
                       : "QuotaVault for macOS is inspired by QuotaDock by jungdosa (MIT License). Full copyright notices and license texts are included in LICENSE and THIRD_PARTY.md."}
                   </span>
+                  <button
+                    type="button"
+                    className="web-wizard-link"
+                    onClick={() => onOpenURL("https://github.com/jungdosa/QuotaDock")}
+                  >
+                    github.com/jungdosa/QuotaDock
+                  </button>
                 </div>
               </div>
             </Section>

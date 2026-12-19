@@ -725,23 +725,23 @@ const (
 	codexInstallURL      = "https://developers.openai.com/codex/cli/"
 	claudeInstallCommand = "npm install -g @anthropic-ai/claude-code"
 	codexInstallCommand  = "npm install -g @openai/codex"
-	claudeSearchPaths    = `PATH · %USERPROFILE%\.local\bin · %LOCALAPPDATA%\Programs\Claude`
-	codexSearchPaths     = `PATH · %LOCALAPPDATA%\Programs\OpenAI\Codex\bin`
-	grokInstallURL       = "https://docs.x.ai/docs/grok-build"
-	grokInstallCommand   = "winget install xAI.GrokBuild"
+	claudeSearchPaths    = `PATH · ~/.local/bin · /opt/homebrew/bin`
+	codexSearchPaths     = `PATH · ~/.codex/bin · /opt/homebrew/bin`
+	grokInstallURL       = "https://docs.grok.com/build/overview"
+	grokInstallCommand   = "curl -fsSL https://x.ai/cli/unified/install.sh | bash"
 	// Grok is read from the CLI credential file rather than a located
 	// executable, so the search hint names the file the app actually reads.
-	grokSearchPaths        = `%USERPROFILE%\.grok\auth.json`
+	grokSearchPaths        = `~/.grok/auth.json`
 	opencodeInstallURL     = "https://opencode.ai/docs/"
 	opencodeInstallCommand = "npm install -g opencode-ai"
 	// OpenCode is read from the CLI credential database rather than a located
 	// executable, so the search hint names the store the app actually reads.
-	opencodeSearchPaths       = `%USERPROFILE%\.local\share\opencode\opencode.db`
+	opencodeSearchPaths       = `~/.local/share/opencode/opencode.db`
 	tokenharborInstallURL     = "https://tokenharbor.ai/docs/"
 	tokenharborInstallCommand = "npm install -g tokenharbor"
 	// Token Harbor is read from the CLI key store rather than a located
 	// executable, so the search hint names the file the app actually reads.
-	tokenharborSearchPaths = `%USERPROFILE%\.tokenharbor\config.json`
+	tokenharborSearchPaths = `TOKEN_HARBOR_API_KEY · ~/.config/opencode/opencode.json · ~/.hermes/config.yaml`
 	// Sideren is read from the key stored for opencode, not from a CLI.
 	siderenInstallURL  = "https://docs.sideren.io/"
 	siderenSearchPaths = `~/.config/opencode/opencode.json · SIDEREN_API_KEY`
@@ -755,9 +755,8 @@ func connectionInstallDetails(id model.ProviderID) (name, installCommand, signIn
 	case model.IsClaudeAccount(id):
 		return "Claude CLI", claudeInstallCommand, "claude auth login", "claude --version", claudeSearchPaths
 	case id == model.ProviderAntigravity:
-		// Antigravity is an IDE integration: nothing to install, the app only
-		// talks to it (on macOS through the local LSP, since the agy CLI
-		// route exists on Windows only).
+		// On macOS the quota is read through the agy CLI (~/.local/bin/agy);
+		// the IDE/LSP route is Windows-only. Nothing to install either way.
 		return "Antigravity IDE", "", "", "agy --version", "PATH · ~/.local/bin/agy · Antigravity.app"
 	case id == model.ProviderGrok:
 		return "Grok CLI", grokInstallCommand, "grok login", "grok --version", grokSearchPaths

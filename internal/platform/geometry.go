@@ -1,5 +1,7 @@
-// Package windows owns Windows-only desktop behavior and its testable geometry rules.
-package windows
+// Reused from QuotaDock (https://github.com/jungdosa/QuotaDock), MIT License — Copyright (c) 2026 jungdosa.
+
+// Package platform owns platform-specific desktop behavior and its testable geometry rules.
+package platform
 
 import (
 	"cmp"
