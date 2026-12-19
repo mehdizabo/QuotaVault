@@ -62,23 +62,6 @@ func TestDigestParsing(t *testing.T) {
 	}
 }
 
-func TestAssetSelection(t *testing.T) {
-	digest := "sha256:" + strings.Repeat("a", 64)
-	setup := Asset{Name: "QuotaVault-0.7.10-win-x64-Setup.exe", Digest: digest}
-	portable := Asset{Name: "QuotaVault-0.7.10-win-x64-Portable.exe", Digest: digest}
-	if got, ok := SelectInstallAsset(Release{Assets: []Asset{portable, setup}}); !ok || got.Name != setup.Name {
-		t.Fatalf("setup selection = %+v, %v", got, ok)
-	}
-	portableOnly := Release{Assets: []Asset{portable}}
-	if _, ok := SelectInstallAsset(portableOnly); ok || !HasPortableAsset(portableOnly) {
-		t.Fatal("portable-only release was selected for automatic installation")
-	}
-	setup.Digest = ""
-	if _, ok := SelectInstallAsset(Release{Assets: []Asset{setup}}); ok {
-		t.Fatal("digest-less setup was selected for automatic installation")
-	}
-}
-
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) {
@@ -121,42 +104,5 @@ func TestCheckFailuresAreUnavailable(t *testing.T) {
 				t.Fatalf("failure status = %v, want unavailable", result.Status)
 			}
 		})
-	}
-}
-
-type fakeInstallRunner struct {
-	calls int
-}
-
-func (f *fakeInstallRunner) Install(context.Context, Asset, func(Progress)) error {
-	f.calls++
-	return nil
-}
-
-func TestPortableFlowOpensReleasePageWithoutInstalling(t *testing.T) {
-	digest := "sha256:" + strings.Repeat("a", 64)
-	release := Release{
-		HTMLURL: "https://github.com/mehdizabo/QuotaVault/releases/tag/v0.7.10",
-		Assets: []Asset{{
-			Name:   "QuotaVault-0.7.10-win-x64-Setup.exe",
-			Digest: digest,
-		}},
-	}
-	runner := &fakeInstallRunner{}
-	opened := ""
-	flow := Flow{
-		Portable:  true,
-		Installer: runner,
-		OpenRelease: func(raw string) error {
-			opened = raw
-			return nil
-		},
-	}
-	result, err := flow.Apply(context.Background(), release, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result != ReleasePageOpened || runner.calls != 0 || opened != release.HTMLURL {
-		t.Fatalf("portable result=%v installer calls=%d opened=%q", result, runner.calls, opened)
 	}
 }

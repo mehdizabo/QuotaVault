@@ -28,7 +28,7 @@ jobs:
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 12.16.1
 
       - name: Install frontend dependencies
         run: cd frontend && pnpm install --frozen-lockfile

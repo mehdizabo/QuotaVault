@@ -8,13 +8,25 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/mehdizabo/QuotaVault/internal/security"
 )
 
 var ErrHashMismatch = errors.New("update file SHA-256 mismatch")
+
+func ParseSHA256Digest(raw string) (string, bool) {
+	const prefix = "sha256:"
+	if len(raw) != len(prefix)+64 || !strings.EqualFold(raw[:len(prefix)], prefix) {
+		return "", false
+	}
+	digest := raw[len(prefix):]
+	decoded, err := hex.DecodeString(digest)
+	if err != nil || len(decoded) != 32 {
+		return "", false
+	}
+	return strings.ToLower(digest), true
+}
 
 type Stage int
 
@@ -26,12 +38,6 @@ const (
 type Progress struct {
 	Stage   Stage
 	Percent int
-}
-
-// isSafeSetupName guards the legacy Windows installer flow in flow.go. The
-// macOS update path never stages an executable; it downloads a .zip/.dmg.
-func isSafeSetupName(name string) bool {
-	return name != "" && name == filepath.Base(name) && strings.HasSuffix(strings.ToLower(name), "-setup.exe")
 }
 
 func securityURLAllowed(raw string) bool {
